@@ -64,7 +64,7 @@ def open_page(opened, is_phone):
     # A link wins over what's saved
     plan = from_link(opened.get("query"), cities, plant_ids) or clean(opened.get("saved"), cities, plant_ids)
     if opened["path"].rstrip("/") == "/planner":
-        page = planner_page()
+        page = planner_page(plan)
     else:
         page = week_page(cities, plants, plan, is_phone)
     return page, plan["city"], plan["plants"], plan["bed"]

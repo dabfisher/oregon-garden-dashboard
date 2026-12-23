@@ -1,4 +1,4 @@
-"""Opens the page 375px wide in a real browser: nothing may scroll sideways,
+"""Opens each tab 375px wide in a real browser: nothing may scroll sideways,
 and no text may be smaller than 12px.
 
 Uses the Edge or Chrome already on the computer, so it needs no extra package.
@@ -36,14 +36,17 @@ from dashboard.app import app
 @app.server.route("/phone-frame")
 def frame():
     return """<iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
+    <iframe id=planner src="/planner" style="width:375px;height:812px;border:0"></iframe>
     <iframe id=about src="/about" style="width:375px;height:812px;border:0"></iframe><script>
+    const inside = id => document.getElementById(id).contentDocument;
     const started = Date.now();
     const timer = setInterval(() => {
         const doc = document.getElementById("f").contentDocument;
         const charts = [...doc.querySelectorAll(".js-plotly-plot")]
             .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
-        const ready = charts === 2 && rows > 0 && doc.querySelector("#briefing p");
+        const ready = charts === 2 && rows > 0 && doc.querySelector("#briefing p")
+            && inside("planner").querySelector(".block");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();
@@ -53,17 +56,20 @@ def frame():
             const gridHidden = grid ? grid.scrollWidth - grid.clientWidth : -1;
             if (Date.now() - loaded < (gridHidden > 1 ? 10000 : 1500)) return;
             clearInterval(measure);
-            const about = document.getElementById("about").contentDocument.documentElement;
-            const wide = [...doc.querySelectorAll("body *")]
-                .filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
-                .map(e => e.id || e.className).slice(0, 5);
-            const small = [...doc.querySelectorAll("body *")]
-                .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
-                    && e.getClientRects().length && parseFloat(doc.defaultView.getComputedStyle(e).fontSize) < 12)
-                .map(e => e.textContent.slice(0, 30)).slice(0, 5);
+            const measured = {};
+            for (const id of ["f", "planner", "about"]) {
+                const page = inside(id), all = [...page.querySelectorAll("body *")];
+                measured[id] = {
+                    width: page.documentElement.scrollWidth,
+                    wide: all.filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
+                        .map(e => e.id || e.className).slice(0, 5),
+                    small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
+                            && e.getClientRects().length && parseFloat(page.defaultView.getComputedStyle(e).fontSize) < 12)
+                        .map(e => e.textContent.slice(0, 30)).slice(0, 5),
+                };
+            }
             fetch("/phone-result", {method: "POST", body: JSON.stringify({
-                ready: Boolean(ready), width: doc.documentElement.scrollWidth, wide: wide, small: small,
-                gridHidden: gridHidden, aboutWidth: about.scrollWidth})});
+                ready: Boolean(ready), pages: measured, gridHidden: gridHidden})});
         }, 200);
     }, 200);</script>"""
 
@@ -120,10 +126,11 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         time.sleep(0.2)
         page = json.loads(result.read_text())
         assert page["ready"], "the page didn't finish loading"
-        assert page["width"] <= 375, f"too wide: {page}"
-        assert page["aboutWidth"] <= 375, f"the About page is too wide: {page}"
-        assert page["wide"] == [], f"cut off on the right: {page['wide']}"
-        assert page["small"] == [], f"smaller than 12px: {page['small']}"
+        assert len(page["pages"]) == 3
+        for name, found in page["pages"].items():
+            assert found["width"] <= 375, f"{name} is too wide: {found}"
+            assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
+            assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
         # Chrome on Linux rounds the column widths up by 1px
         assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
     finally:

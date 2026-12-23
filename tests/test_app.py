@@ -44,6 +44,8 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     for callback in client.get("/_dash-dependencies").get_json():
         if callback["clientside_function"]:
             continue  # runs in the browser, not here
+        if "ALL" in str(callback) or "add-plant" in str(callback):
+            continue  # the Planner tab, tested on its own below
         name = callback["output"]
         if only and only not in name:
             continue
@@ -137,6 +139,8 @@ def test_callback_ids_exist(client):
     for callback in client.get("/_dash-dependencies").get_json():
         outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...")]
         for item in outputs + callback["inputs"] + callback["state"]:
+            if item["id"].startswith("{"):
+                continue  # one per plant in the bed, made by another callback
             assert f"'id': '{item['id']}'" in page, item["id"]
 
 
@@ -252,6 +256,60 @@ def test_bad_parts_of_a_link_are_dropped(client, query, expected):
 def test_address_without_a_plan_keeps_what_is_saved(client, query):
     saved = {"city": "Medford", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "counts": {"Kale": 9}}}
     assert open_tab(client, query=query, saved=saved)[1] == saved
+
+
+# ── Planner ───────────────────────────────────────────────────────────────────
+def draw(picked=(), width=4, length=8, counts=None, is_phone=False):
+    from dashboard.callbacks.planner import draw_bed
+    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class"]
+    result = dict(zip(keys, draw_bed({"width": width, "length": length, "counts": counts or {}},
+                                     list(picked), is_phone)))
+    return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
+
+
+def labels(drawn):
+    return [square.children for square in drawn["bed"][1]["props"]["children"] if square.className == "block"]
+
+
+def test_planner_draws_the_design(client):
+    bed = draw(["Basil", "Lettuce", "Pepper", "Tomato"], counts={"Basil": 4, "Lettuce": 6, "Pepper": 2, "Tomato": 2})
+    assert (bed["squares"], bed["fit"], bed["class"]) == ("32 squares", "Your picks fit, with 10 squares free.", "fits")
+    assert (bed["free"], bed["left_out"]) == ("10", "")
+    assert labels(bed) == ["Tomato"] * 2 + ["Pepper"] * 2 + ["Basil"] * 4 + ["Lettuce"] * 6
+    assert "2 tomato, 2 pepper, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
+
+
+@pytest.mark.parametrize("picked, width, length, counts, fit, fits", [
+    ([], 4, 8, {}, "The 20 starter plants are over by 15 squares.", False),
+    (["Tomato"], 2, 2, {}, "Your picks fit exactly.", True),
+    (["Tomato"], 1, 5, {}, "5 squares are free, but not in the right shape for tomato.", False),
+    (["Lettuce"], 1, 1, {"Lettuce": 2}, "Your picks are over by 1 square.", False),
+    (["Lettuce"], 1, 2, {}, "Your picks fit, with 1 square free.", True),
+    (["Lettuce"], 1, 1, {"Lettuce": 0}, "Nothing is in the bed yet.", True),
+])
+def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits):
+    bed = draw(picked, width, length, counts)
+    assert (bed["fit"], bed["class"]) == (fit, "fits" if fits else "over")
+    assert bool(bed["left_out"]) != fits
+
+
+def test_small_squares_use_the_list_numbers(client):
+    """On a phone a name won't fit in one square, so it shows its place in the list."""
+    phone = draw(["Lettuce", "Tomato"], is_phone=True)
+    assert labels(phone) == ["Tomato", "1"]
+    assert phone["rows_class"] == "bed-rows numbered"
+    assert draw(["Lettuce", "Tomato"])["rows_class"] == "bed-rows"
+
+
+def test_planner_lists_and_adds_plants(client):
+    from dashboard.callbacks.planner import add_plant, list_plants
+    from dashboard.almanac import COMMON_PLANTS
+    rows, options = list_plants(["Tomato"], {"counts": {"Tomato": 3}})
+    assert len(rows) == 1 and "value=3" in str(rows[0])
+    assert "Tomato" not in options and "Basil" in options
+    assert add_plant("Dahlia", ["Tomato"]) == (["Dahlia", "Tomato"], None)
+    # Nothing was picked, so the 20 on the screen stay
+    assert add_plant("Dahlia", [])[0] == sorted([*COMMON_PLANTS, "Dahlia"])
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────

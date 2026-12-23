@@ -11,7 +11,7 @@ import dash
 from apscheduler.schedulers.background import BackgroundScheduler
 from dashboard.about import about_page
 # Importing these registers their callbacks with Dash
-from dashboard.callbacks import open_page, briefing, six_weeks, year, plants, weather, sun_soil
+from dashboard.callbacks import open_page, briefing, six_weeks, year, plants, weather, sun_soil, planner
 from dashboard.layout import layout
 from dashboard.page import INDEX_STRING
 from scripts.ingest_forecast import run_forecast_ingest
