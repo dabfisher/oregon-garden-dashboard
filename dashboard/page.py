@@ -165,6 +165,12 @@ INDEX_STRING = f"""
             padding: 16px 16px 8px;
         }}
 
+        .chart-note {{
+            font-size: 0.8rem;
+            color: {COLORS["muted"]};
+            padding: 4px 0 8px;
+        }}
+
         /* ── Sidebar blocks ── */
         .sb-freeze {{
             background: white;

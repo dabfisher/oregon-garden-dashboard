@@ -53,6 +53,11 @@ layout = html.Div([
                     html.Span("Last 30 Days · Weekly Averages"),
                 ], className="sec-hed"),
                 dcc.Graph(id="temp-precip-chart", config={"displayModeBar": False}),
+                html.P(
+                    "Gardens need about 1 inch of rain a week. Half an inch or more needs "
+                    "light watering. From November to February, watering isn't needed.",
+                    className="chart-note",
+                ),
             ], className="chart-panel"),
 
             # 10-day forecast

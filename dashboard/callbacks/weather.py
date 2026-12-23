@@ -6,8 +6,37 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import pandas as pd
 
-from dashboard.helpers import get_con
+from dashboard import helpers
 from dashboard.theme import CHART_LAYOUT, COLORS
+
+
+# ── Watering labels ───────────────────────────────────────────────────────────
+# Oregon's rainy season: beds don't need watering, however dry one week is.
+WINTER_MONTHS = (11, 12, 1, 2)
+
+WATERING_COLORS = {
+    "OK ✓":   COLORS["moss"],
+    "Light":  COLORS["gold"],
+    "Needed": COLORS["terracotta"],
+    "Not needed<br>in winter": COLORS["slate"],
+}
+WATERING_LEGEND = {
+    "OK ✓":   "no watering needed",
+    "Light":  "light watering needed",
+    "Needed": "watering needed",
+    "Not needed<br>in winter": "not needed in winter",
+}
+
+
+def watering_label(irrigation_status, month):
+    """Short label for a week. model.py sets the status from inches of rain."""
+    if month in WINTER_MONTHS:
+        return "Not needed<br>in winter"
+    return {
+        "No irrigation needed": "OK ✓",
+        "Light irrigation needed": "Light",
+        "Irrigation needed": "Needed",
+    }[irrigation_status]
 
 
 # ── Temp + Precip + Irrigation ────────────────────────────────────────────────
@@ -19,27 +48,25 @@ def update_temp_precip(selected_city):
     if not selected_city:
         return {}
 
-    con = get_con()
-    # Try irrigation_tracker first for clean weekly data
-    irr = con.execute("""
-        SELECT week_start, total_rainfall, irrigation_status
-        FROM irrigation_tracker
-        WHERE city = ?
-        ORDER BY week_start
-    """, [selected_city]).df()
-
-    # Weekly avg temps from six_weeks_weather (last 30 days)
+    today = helpers.today()
+    con = helpers.get_con()
+    # Only full weeks: a part week always looks dry, so it would say "Needed"
+    # whatever the weather. This week counts, because the forecast completes it.
     temps = con.execute("""
         SELECT
-            DATE_TRUNC('week', date) AS week_start,
-            AVG(temp_max) AS avg_high,
-            AVG(temp_min) AS avg_low,
-            SUM(precipitation) AS total_precip
-        FROM six_weeks_weather
-        WHERE city = ? AND date >= CURRENT_DATE - 30 AND date < CURRENT_DATE
-        GROUP BY week_start
-        ORDER BY week_start
-    """, [selected_city]).df()
+            DATE_TRUNC('week', w.date)::DATE AS week_start,
+            AVG(w.temp_max) AS avg_high,
+            AVG(w.temp_min) AS avg_low,
+            ANY_VALUE(i.total_rainfall) AS total_precip,
+            ANY_VALUE(i.irrigation_status) AS irrigation_status
+        FROM six_weeks_weather w
+        JOIN irrigation_tracker i
+          ON i.city = w.city AND i.week_start = DATE_TRUNC('week', w.date)
+        WHERE w.city = ?
+        GROUP BY DATE_TRUNC('week', w.date)
+        HAVING COUNT(w.precipitation) = 7 AND MIN(w.date) <= ?
+        ORDER BY 1
+    """, [selected_city, today]).df()
     con.close()
 
     if temps.empty:
@@ -49,18 +76,6 @@ def update_temp_precip(selected_city):
     temps["avg_high"]   = temps["avg_high"].round(1)
     temps["avg_low"]    = temps["avg_low"].round(1)
     temps["total_precip"] = temps["total_precip"].round(2)
-
-    # Merge irrigation status
-    if not irr.empty:
-        irr["week_start"] = pd.to_datetime(irr["week_start"])
-        temps = temps.merge(irr[["week_start", "total_rainfall", "irrigation_status"]],
-                            on="week_start", how="left")
-        temps["total_precip"] = temps["total_rainfall"].combine_first(temps["total_precip"])
-        temps["irrigation_status"] = temps["irrigation_status"].fillna("Unknown")
-    else:
-        temps["irrigation_status"] = temps["total_precip"].apply(
-            lambda x: "No irrigation needed" if x >= 0.5 else "Irrigation needed"
-        )
 
     week_labels = temps["week_start"].dt.strftime("%b %d")
 
@@ -97,48 +112,31 @@ def update_temp_precip(selected_city):
         textfont=dict(color=COLORS["slate"], size=11, family="DM Mono"),
     ), row=1, col=1)
 
-    # Precip bars — color by irrigation status
-    bar_colors = []
-    for _, row in temps.iterrows():
-        s = str(row["irrigation_status"]).lower()
-        is_needed = "needed" in s and "no" not in s
-        bar_colors.append(COLORS["terracotta"] if is_needed else COLORS["moss"])
-
-    fig.add_trace(go.Bar(
-        x=week_labels,
-        y=temps["total_precip"],
-        name="Weekly Precip (in)",
-        marker_color=COLORS["slate"],
-        marker_opacity=0.8,
-        # Label inside bar if tall enough, handled via texttemplate
-        texttemplate="%{y:.1f}\"",
-        textposition="inside",
-        insidetextanchor="middle",
-        textfont=dict(size=10, family="DM Mono", color="white"),
-        constraintext="none",
-    ), row=2, col=1)
-
-    # Irrigation status as colored annotations under each precip bar
-    for i, (_, row) in enumerate(temps.iterrows()):
-        s = str(row["irrigation_status"]).lower()
-        is_needed = "needed" in s and "no" not in s
-        fig.add_annotation(
-            x=week_labels.iloc[i],
-            y=-0.25,
-            yref="y2",
-            text="Needed" if is_needed else "OK ✓",
-            showarrow=False,
-            font=dict(
-                size=9, family="Lato",
-                color=COLORS["terracotta"] if is_needed else COLORS["forest"],
-            ),
-            bgcolor="#fff3ee" if is_needed else "#eef6ee",
-            borderpad=2,
-        )
+    # Rain bars: one trace per watering status, so the legend explains the colors
+    temps["watering"] = [
+        watering_label(status, week.month)
+        for status, week in zip(temps["irrigation_status"], temps["week_start"])
+    ]
+    for label, color in WATERING_COLORS.items():
+        weeks = temps[temps["watering"] == label]
+        if weeks.empty:
+            continue
+        fig.add_trace(go.Bar(
+            x=weeks["week_start"].dt.strftime("%b %d"),
+            y=weeks["total_precip"],
+            name=f"Rain: {WATERING_LEGEND[label]}",
+            marker_color=color,
+            # Above the bar, so a dry week's label still has room
+            text=[f'{v:.1f}"<br>{label}' for v in weeks["total_precip"]],
+            textposition="outside",
+            textfont=dict(size=11, color=COLORS["text"]),
+            cliponaxis=False,
+            hovertemplate="%{x}: %{y:.2f} in<extra></extra>",
+        ), row=2, col=1)
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=300,
+        height=360,
         showlegend=True,
         legend=dict(orientation="h", y=1.05, x=0, font=dict(size=10)),
         margin=dict(l=10, r=10, t=20, b=50),
@@ -148,9 +146,11 @@ def update_temp_precip(selected_city):
     fig.update_yaxes(
         title_text="in", row=2, col=1,
         gridcolor="#f0e8d8", zeroline=False, rangemode="tozero",
-        range=[0, temps["total_precip"].max() * 1.5] if temps["total_precip"].max() > 0 else [0, 1],
+        range=[0, max(1, temps["total_precip"].max()) * 1.7],
     )
-    fig.update_xaxes(showgrid=False)
+    fig.update_xaxes(
+        showgrid=False, categoryorder="array", categoryarray=list(week_labels),
+    )
 
     return fig
 
@@ -164,14 +164,14 @@ def update_forecast_chart(selected_city):
     if not selected_city:
         return {}
 
-    con = get_con()
+    con = helpers.get_con()
     df = con.execute("""
         SELECT date, temp_max, temp_min, precipitation
         FROM six_weeks_weather
-        WHERE city = ? AND date >= CURRENT_DATE
+        WHERE city = ? AND date >= ?
         ORDER BY date
         LIMIT 10
-    """, [selected_city]).df()
+    """, [selected_city, helpers.today()]).df()
     con.close()
 
     if df.empty:

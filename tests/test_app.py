@@ -99,6 +99,17 @@ def test_every_callback_works(client, city):
     assert "Tomato" in results["export-download.data"]["content"]
 
 
+def test_watering_labels():
+    """The status is the point of the rain chart. Winter weeks must not ask
+    for watering, even dry ones."""
+    from dashboard.callbacks.weather import watering_label
+    assert watering_label("Irrigation needed", 7) == "Needed"
+    assert watering_label("Light irrigation needed", 7) == "Light"
+    assert watering_label("No irrigation needed", 7) == "OK ✓"
+    for month in (11, 12, 1, 2):
+        assert watering_label("Irrigation needed", month) == "Not needed<br>in winter"
+
+
 def test_header_year_is_current(client):
     """The year was once typed in by hand and would have gone stale."""
     results = run_callbacks(client, CITIES[0], [])

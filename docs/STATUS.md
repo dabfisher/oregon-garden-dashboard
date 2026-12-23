@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-23 (session 10: all of Phase 3 in one run)
 **Branch:** `phase-3`, local only. One commit per item, named "phase3 #N". Danny reviews at the end; don't merge.
-**Done:** items 1-2: Per-plant planting windows; Honest "What to plant this week".
-**Tested:** 125 checks pass, 1 skipped by design, including a 2027 build.
-**Next:** item 3: Watering signal.
+**Done:** items 1-3: Per-plant planting windows; Honest "What to plant this week"; Watering signal.
+**Tested:** 126 checks pass, 1 skipped by design, including a 2027 build.
+**Next:** item 4: Lead with the answer.
 **Skipped:** nothing.
 
 **Resume from here:** the full brief is the Phase 3 list in `docs/ROADMAP.md` plus these limits: new packages allowed are `dash-ag-grid` and one small sun-time package; don't touch the weather and history CSVs, the ingest scripts' API calls, `main`, or Render.
