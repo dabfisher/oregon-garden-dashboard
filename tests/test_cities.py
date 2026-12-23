@@ -1,8 +1,4 @@
-"""Checks on data/cities.csv, the list all three ingest scripts read.
-
-The ingest scripts are not imported here: ingest_sun.py calls its API as soon
-as it is imported.
-"""
+"""Checks on data/cities.csv, the list all three ingest scripts read."""
 
 from pathlib import Path
 
