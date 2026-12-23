@@ -365,7 +365,7 @@ app.layout = html.Div([
         html.Div([
             html.Div("Oregon", className="mag-flag-title"),
             html.Div("Garden", className="mag-flag-title"),
-            html.Div("Intelligence · 2026", className="mag-flag-sub"),
+            html.Div(id="header-year", className="mag-flag-sub"),
         ], className="mag-flag"),
 
         html.Div(id="header-date", className="mag-date-block"),
@@ -604,6 +604,7 @@ def populate_city_dropdown(_):
 # ── Header date ──────────────────────────────────────────────────────────────
 @app.callback(
     Output("header-date", "children"),
+    Output("header-year", "children"),
     Input("city-dropdown", "id"),
 )
 def update_header_date(_):
@@ -611,7 +612,7 @@ def update_header_date(_):
     return [
         html.Div(now.strftime("%A"), className="mag-date-dow"),
         html.Div(now.strftime("%B %d, %Y"), className="mag-date-full"),
-    ]
+    ], f"Intelligence · {now.year}"
 
 
 # ── Today's stats bar ─────────────────────────────────────────────────────────
