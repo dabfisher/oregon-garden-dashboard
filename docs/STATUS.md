@@ -7,7 +7,6 @@
 **Tested**
 - 88 checks pass locally, 1 skipped by design. The app tests fail on a deliberately broken query or layout.
 - Split step 2: the page, layout and 616 callback runs match the old version exactly.
-- With the date faked to 2027-01-01, the header shows 2027.
 - The 5:55 and 6:00am jobs both ran cleanly on Render on 2026-12-23.
 - Not tested: live runs of the historical and sun scripts (slow, not rerun on purpose).
 
