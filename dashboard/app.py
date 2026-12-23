@@ -8,7 +8,6 @@ import subprocess
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import dash
-import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
 # Importing these registers their callbacks with Dash
 from dashboard.callbacks import header, weather, seasonal, plants
@@ -56,7 +55,7 @@ if os.environ.get("WEB_CONCURRENCY", "1") == "1" and not is_debug_watcher:
     try:
         scheduler = BackgroundScheduler(
             daemon=True,
-            timezone=pytz.timezone("America/Los_Angeles"),
+            timezone="America/Los_Angeles",
         )
         # Separate jobs, so a weather API outage can't block the rebuild.
         scheduler.add_job(rebuild_model, "cron", hour=5, minute=55)

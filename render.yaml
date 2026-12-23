@@ -9,7 +9,7 @@ services:
     plan: starter
     region: oregon
     branch: main
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     buildCommand: pip install -r requirements.txt
     # app.py builds the database at startup, but only while WEB_CONCURRENCY is 1,
     # which is Render's default on this plan.
