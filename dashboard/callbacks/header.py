@@ -1,7 +1,7 @@
 # header.py
 # City list, date and today's stats bar
 
-from dash import callback, html, Input, Output
+from dash import callback, clientside_callback, html, Input, Output
 
 from dashboard import helpers
 from dashboard.helpers import fmt_time, get_con
@@ -20,6 +20,16 @@ def populate_city_dropdown(_):
     ).fetchall()
     con.close()
     return [{"label": r[0], "value": r[0]} for r in cities], "Portland"
+
+
+# ── Phone or not ──────────────────────────────────────────────────────────────
+# Charts are drawn on the server, which can't see the screen. The browser reports
+# its width once when the page loads. 768 matches the CSS in page.py.
+clientside_callback(
+    "function(_) { return window.innerWidth < 768; }",
+    Output("is-phone", "data"),
+    Input("city-dropdown", "id"),
+)
 
 
 # ── Header date ──────────────────────────────────────────────────────────────

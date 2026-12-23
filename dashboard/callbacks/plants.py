@@ -143,8 +143,9 @@ def update_plant_cards(selected_city, selected_plants):
     Output("gantt-chart", "figure"),
     Input("city-dropdown", "value"),
     Input("selected-plants-store", "data"),
+    Input("is-phone", "data"),
 )
-def update_gantt(selected_city, selected_plants):
+def update_gantt(selected_city, selected_plants, is_phone):
     if not selected_city:
         return {}
     if not selected_plants:
@@ -165,7 +166,7 @@ def update_gantt(selected_city, selected_plants):
             xaxis=dict(
                 range=[f"{year}-01-01", f"{year}-12-31"],
                 tickformat="%b",
-                dtick="M1",
+                dtick="M2" if is_phone else "M1",
                 ticklabelmode="period",
                 showgrid=True,
                 gridcolor="#f0e8d8",
@@ -276,7 +277,7 @@ def update_gantt(selected_city, selected_plants):
     fig.update_xaxes(
         range=[f"{year}-01-01", f"{year}-12-31"],
         tickformat="%b",
-        dtick="M1",
+        dtick="M2" if is_phone else "M1",
         ticklabelmode="period",
         showgrid=True,
         gridcolor="#f0e8d8",

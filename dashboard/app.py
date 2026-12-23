@@ -16,7 +16,11 @@ from dashboard.page import INDEX_STRING
 from scripts.ingest_forecast import run_forecast_ingest
 
 # Initialize the app
-app = dash.Dash(__name__)
+# Without the viewport tag, phones pretend to be wide and shrink the whole page
+app = dash.Dash(
+    __name__,
+    meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"}],
+)
 server = app.server
 app.index_string = INDEX_STRING
 app.layout = layout

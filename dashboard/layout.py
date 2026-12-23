@@ -44,6 +44,7 @@ layout = html.Div([
 
     # ── Hidden stores ──
     dcc.Store(id="selected-plants-store", data=[]),
+    dcc.Store(id="is-phone"),
 
     # ── Body ──
     html.Div([
@@ -161,12 +162,12 @@ layout = html.Div([
                 # Rows are tracked by name, so a selection survives sorting and filtering
                 getRowId="params.data.Plant",
                 columnDefs=[
-                    {"field": "Plant", "flex": 1, "minWidth": 80, "wrapText": True, "autoHeight": True,
+                    {"field": "Plant", "flex": 1, "minWidth": 66, "wrapText": True, "autoHeight": True,
                      "cellStyle": {"lineHeight": "1.25", "paddingTop": "6px", "paddingBottom": "6px"}},
-                    {"field": "Season", "width": 64},
-                    {"field": "Type", "width": 76},
-                    {"field": "Sow", "width": 48, "headerTooltip": "Sow direct, or weeks to start indoors"},
-                    {"field": "Pollinators", "width": 74},
+                    {"field": "Season", "width": 60},
+                    {"field": "Type", "width": 73},
+                    {"field": "Sow", "width": 46, "headerTooltip": "Sow direct, or weeks to start indoors"},
+                    {"field": "Pollinators", "width": 72},
                 ],
                 defaultColDef={
                     "filter": "agTextColumnFilter",

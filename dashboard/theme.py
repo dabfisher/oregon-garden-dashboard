@@ -29,7 +29,9 @@ CHART_LAYOUT = dict(
     font=dict(family="Lato, sans-serif", color=COLORS["text"], size=11),
     title_font=dict(family="Playfair Display, serif", size=15, color=COLORS["text"]),
     margin=dict(l=20, r=20, t=40, b=20),
+    # Above the plot. Plotly grows the top margin to fit, so it can't cover data.
     legend=dict(
+        orientation="h", x=0, xanchor="left", y=1.02, yanchor="bottom",
         bgcolor="rgba(245,240,232,0.8)",
         bordercolor=COLORS["border"],
         borderwidth=1,

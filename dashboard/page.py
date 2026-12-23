@@ -350,6 +350,31 @@ INDEX_STRING = f"""
             font-size: 0.8rem !important;
         }}
 
+        /* ── Phones ── */
+        @media (max-width: 767px) {{
+            .mag-header {{ flex-wrap: wrap; }}
+            .mag-flag {{ padding: 12px 16px; }}
+            .mag-flag-title {{ font-size: 1.2rem; }}
+            .mag-date-block {{ flex: 1; padding: 0 16px; border-left: none; }}
+            .mag-city-block {{
+                width: 100%;
+                margin-left: 0;
+                padding: 10px 16px;
+                border-left: none;
+                border-top: 1px solid rgba(255,255,255,0.15);
+            }}
+            .mag-body {{ flex-direction: column; }}
+            .mag-main {{ padding: 16px 12px; border-right: none; }}
+            .mag-sidebar {{ width: 100%; padding: 16px 12px; }}
+            .week-panel {{ padding: 14px; }}
+            .week-lists {{ grid-template-columns: 1fr; gap: 14px; }}
+            .today-bar {{ display: grid; grid-template-columns: 1fr 1fr; }}
+            .today-stat:nth-child(2) {{ border-right: none; }}
+            .today-stat:nth-child(-n+2) {{ border-bottom: 1px solid {COLORS["border"]}; }}
+            .chart-panel {{ padding: 12px 8px 8px; }}
+            .sec-hed {{ flex-wrap: wrap; gap: 2px 12px; }}
+        }}
+
         /* ── Footer: data credits ── */
         .mag-footer {{
             padding: 16px 28px;

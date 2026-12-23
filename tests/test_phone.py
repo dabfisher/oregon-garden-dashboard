@@ -1,0 +1,116 @@
+"""Opens the page 375px wide in a real browser: nothing may scroll sideways.
+
+Uses the Edge or Chrome already on the computer, so it needs no extra package.
+The page loads in a 375px frame, because browsers won't make a window that
+narrow. The frame measures the page and reports back to the test server.
+Run `python scripts/model.py` first.
+"""
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+BROWSERS = [
+    "google-chrome", "chromium", "chrome", "msedge",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+]
+
+SERVER = r'''
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from flask import request
+from dashboard.app import app
+
+@app.server.route("/phone-frame")
+def frame():
+    return """<iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe><script>
+    const started = Date.now();
+    const timer = setInterval(() => {
+        const doc = document.getElementById("f").contentDocument;
+        const charts = doc.querySelectorAll(".js-plotly-plot .main-svg").length;
+        const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
+        const ready = charts > 0 && rows > 0 && doc.querySelector("#this-week h2");
+        if (!ready && Date.now() - started < 40000) return;
+        clearInterval(timer);
+        setTimeout(() => {
+            const wide = [...doc.querySelectorAll("body *")]
+                .filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
+                .map(e => e.id || e.className).slice(0, 5);
+            const grid = doc.querySelector("#plant-grid .ag-center-cols-viewport");
+            fetch("/phone-result", {method: "POST", body: JSON.stringify({
+                ready: Boolean(ready), width: doc.documentElement.scrollWidth, wide: wide,
+                gridHidden: grid ? grid.scrollWidth - grid.clientWidth : -1})});
+        }, 1500);
+    }, 200);</script>"""
+
+@app.server.route("/phone-result", methods=["POST"])
+def result():
+    Path(sys.argv[3]).write_bytes(request.get_data())
+    return "ok"
+
+app.run(port=int(sys.argv[2]))
+'''
+
+
+def wait_for(check, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if check():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def answers(port):
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def test_no_sideways_scroll_on_a_phone(tmp_path):
+    browser = next((path for name in BROWSERS if (path := shutil.which(name))), None)
+    if not browser:
+        # GitHub's machines have Chrome, so a skip there would hide a lost check
+        assert not os.environ.get("CI"), "no browser found"
+        pytest.skip("needs Edge or Chrome")
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    result = tmp_path / "result.json"
+    # WEB_CONCURRENCY=2 skips the startup rebuild, forecast refresh and scheduler
+    server = subprocess.Popen(
+        [sys.executable, "-c", SERVER, str(ROOT), str(port), str(result)],
+        cwd=ROOT, env={**os.environ, "WEB_CONCURRENCY": "2"},
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    window = None
+    try:
+        assert wait_for(lambda: answers(port), 30), "the app didn't start"
+        window = subprocess.Popen(
+            [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run",
+             f"--user-data-dir={tmp_path / 'profile'}", f"http://127.0.0.1:{port}/phone-frame"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        assert wait_for(lambda: result.exists() and result.stat().st_size, 60), "the browser never reported"
+        time.sleep(0.2)
+        page = json.loads(result.read_text())
+        assert page["ready"], "the page didn't finish loading"
+        assert page["width"] <= 375, f"too wide: {page}"
+        assert page["wide"] == [], f"cut off on the right: {page['wide']}"
+        assert page["gridHidden"] == 0, f"{page['gridHidden']}px of the plant picker is cut off"
+    finally:
+        for process in (window, server):
+            if process:
+                process.terminate()
+                process.wait(10)

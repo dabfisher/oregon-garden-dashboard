@@ -45,19 +45,22 @@ def client(tmp_path_factory):
         yield server.test_client()
 
 
-def run_callbacks(client, city, plants):
+def run_callbacks(client, city, plants, is_phone=False):
     """Run every callback as the browser would. Returns {component.property: value}."""
     table_rows = [{"Plant": name} for name in plants]
     values = {
         "city-dropdown.id": "city-dropdown",
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
+        "is-phone.data": is_phone,
         "plant-grid.selectedRows": table_rows,
         "clear-button.n_clicks": 1,
         "export-button.n_clicks": 1,
     }
     results = {}
     for callback in client.get("/_dash-dependencies").get_json():
+        if callback["clientside_function"]:
+            continue  # runs in the browser, not here
         name = callback["output"]
         outputs = [dict(zip(("id", "property"), o.rsplit(".", 1)))
                    for o in name.strip(".").split("...")]
@@ -85,11 +88,12 @@ def test_page_loads(client):
     assert client.get("/_dash-layout").status_code == 200
 
 
+@pytest.mark.parametrize("is_phone", [False, True])
 @pytest.mark.parametrize("city", CITIES)
-def test_every_callback_works(client, city):
+def test_every_callback_works(client, city, is_phone):
     """An error in one callback leaves a blank panel, and nothing else would
     report it."""
-    results = run_callbacks(client, city, ["Tomato", "Broccoli"])
+    results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
     for chart in CHARTS:
         assert results[f"{chart}.figure"].get("data"), f"{chart} is empty for {city}"
     assert "°F" in str(results["today-stats-bar.children"])

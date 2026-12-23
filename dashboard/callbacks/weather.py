@@ -42,9 +42,10 @@ def watering_label(irrigation_status, month):
 # ── Temp + Precip + Irrigation ────────────────────────────────────────────────
 @callback(
     Output("temp-precip-chart", "figure"),
-    Input("city-dropdown", "value")
+    Input("city-dropdown", "value"),
+    Input("is-phone", "data"),
 )
-def update_temp_precip(selected_city):
+def update_temp_precip(selected_city, is_phone):
     if not selected_city:
         return {}
 
@@ -136,10 +137,9 @@ def update_temp_precip(selected_city):
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=360,
+        height=440 if is_phone else 380,
         showlegend=True,
-        legend=dict(orientation="h", y=1.05, x=0, font=dict(size=10)),
-        margin=dict(l=10, r=10, t=20, b=50),
+        margin=dict(l=10, r=10, t=20, b=30),
         bargap=0.3,
     )
     fig.update_yaxes(title_text="°F", row=1, col=1, gridcolor="#f0e8d8", zeroline=False)
@@ -158,9 +158,10 @@ def update_temp_precip(selected_city):
 # ── 10-day forecast ───────────────────────────────────────────────────────────
 @callback(
     Output("forecast-chart", "figure"),
-    Input("city-dropdown", "value")
+    Input("city-dropdown", "value"),
+    Input("is-phone", "data"),
 )
-def update_forecast_chart(selected_city):
+def update_forecast_chart(selected_city, is_phone):
     if not selected_city:
         return {}
 
@@ -216,7 +217,7 @@ def update_forecast_chart(selected_city):
         mode="text", name="High",
         text=[f"{int(v)}°" for v in df["temp_max"]],
         textposition="top center",
-        textfont=dict(color=COLORS["terracotta"], size=14, family="DM Mono"),
+        textfont=dict(color=COLORS["terracotta"], size=11 if is_phone else 14, family="DM Mono"),
     ))
 
     # Low temps
@@ -225,13 +226,16 @@ def update_forecast_chart(selected_city):
         mode="text", name="Low",
         text=[f"{int(v)}°" for v in df["temp_min"]],
         textposition="bottom center",
-        textfont=dict(color=COLORS["slate"], size=14, family="DM Mono"),
+        textfont=dict(color=COLORS["slate"], size=11 if is_phone else 14, family="DM Mono"),
     ))
 
     # Precip annotations below x-axis
     for _, row in df.iterrows():
         p = row["precipitation"]
-        label = f"🌧 {p:.2f}\"" if p > 0.01 else "☁ —"
+        if is_phone:  # ten columns, about 30px each
+            label = f'{p:.1f}"' if p > 0.01 else "—"
+        else:
+            label = f'🌧 {p:.2f}"' if p > 0.01 else "☁ —"
         color = COLORS["slate"] if p > 0.01 else COLORS["muted"]
         fig.add_annotation(
             x=row["date_str"],
@@ -242,11 +246,12 @@ def update_forecast_chart(selected_city):
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=190,
+        height=230,
         showlegend=True,
-        legend=dict(orientation="h", y=1.1, x=0, font=dict(size=10)),
-        margin=dict(l=10, r=10, t=20, b=40),
-        xaxis=dict(showgrid=False, zeroline=False),
+        margin=dict(l=10, r=10, t=20, b=30),
+        # Every third day on a phone, so the labels stay level and readable
+        xaxis=dict(showgrid=False, zeroline=False, tickangle=0,
+                   tickvals=list(df["date_str"][::3 if is_phone else 1])),
         yaxis=dict(
             showgrid=True, gridcolor="#f0e8d8", zeroline=False,
             range=[y_min - 10, y_max + 10],
