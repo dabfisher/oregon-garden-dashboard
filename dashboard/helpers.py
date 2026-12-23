@@ -5,6 +5,8 @@ from datetime import date, timedelta
 
 import duckdb
 
+from dashboard.planner import spaces
+
 
 def get_con():
     return duckdb.connect("data/weather.db", read_only=True)
@@ -13,6 +15,14 @@ def get_con():
 def today():
     """Today's date, in one place so a test or preview can pretend it's spring."""
     return date.today()
+
+
+def plant_spaces(con):
+    """{name: its space in each planner mode} for every plant, from A to Z."""
+    return {name: spaces(ground, vertical) for name, ground, vertical in con.execute("""
+        SELECT common_name, ground_per_sq_ft, vertical_per_sq_ft
+        FROM plants JOIN plant_spacing USING (plant_id) ORDER BY common_name
+    """).fetchall()}
 
 
 def week_rain(con, city, monday):

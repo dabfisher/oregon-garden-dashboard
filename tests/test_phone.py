@@ -97,7 +97,7 @@ def frame():
                     box.dispatchEvent(new view.Event("input", {bubbles: true}));
                 };
                 type("Basil", "9");
-                setTimeout(() => type("Garlic", "150"), 700);  // not a usable count, so it stays 1
+                setTimeout(() => type("Garlic", "1500"), 700);  // too many, so it stays 9
                 setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
                     reloaded: reloaded, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
@@ -173,7 +173,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert page["reloaded"], "the second tab kept its old plan"
         assert page["bed"] == {"width": 6, "length": 8, "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
         assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
-        assert page["help"].endswith("Garlic is still 1.")
+        assert page["help"].endswith("Garlic is still 9.")
         assert page["squares"] == "48 squares"
     finally:
         for process in (window, server):

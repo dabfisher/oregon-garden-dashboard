@@ -106,7 +106,7 @@ def export_selected_plants(_, selected_plants, selected_city):
                CASE WHEN p.direct_sow THEN 'Direct Sow'
                     ELSE CAST(p.weeks_indoor_before_transplant AS VARCHAR) || ' weeks indoor'
                END AS "Sow Method",
-               p.square_feet_needed AS "Sq Ft",
+               ROUND(1 / s.ground_per_sq_ft, 2) AS "Sq Ft",
                CASE WHEN pw.status = 'ok' THEN pw.window_type ELSE pw.status END AS "Window",
                pw.indoor_start AS "Start Indoors",
                pw.outdoor_start AS "Plant Outside From",
@@ -114,6 +114,7 @@ def export_selected_plants(_, selected_plants, selected_city):
                pw.repeat_every_weeks AS "Repeat Every (Weeks)"
         FROM plants p
         JOIN planting_windows pw USING (plant_id)
+        JOIN plant_spacing s USING (plant_id)
         WHERE pw.city = ? AND list_contains(?, p.common_name)
         ORDER BY p.common_name, pw.outdoor_start
     """, [selected_city, plants_shown(selected_plants)]).df()

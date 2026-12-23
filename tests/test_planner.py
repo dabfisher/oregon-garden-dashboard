@@ -6,11 +6,21 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from dashboard.planner import FOOTPRINTS, TALL, plan_bed
+from dashboard.planner import TALL, plan_bed, space, spaces, squares_for
 
-TOMATO, PEPPER = ("Tomato", 4, True), ("Pepper", 2, True)
-BASIL, LETTUCE, SQUASH = ("Basil", 1, False), ("Lettuce", 1, False), ("Zucchini", 9, False)
-PLANTS = pd.read_csv(Path(__file__).resolve().parent.parent / "data" / "plants.csv")
+DATA = Path(__file__).resolve().parent.parent / "data"
+PLANTS = pd.read_csv(DATA / "plants.csv").merge(pd.read_csv(DATA / "plant_spacing.csv"), on="plant_id")
+
+
+def plant(name, per_sq_ft, needs_support=False, trellis=False):
+    return name, space(per_sq_ft, trellis), needs_support
+
+
+# Made-up counts, to try each block size
+TOMATO, PEPPER = plant("Tomato", 0.25, True), plant("Pepper", 0.5, True)
+BASIL, LETTUCE, SQUASH = plant("Basil", 1), plant("Lettuce", 1), plant("Zucchini", 0.11)
+BROCCOLI, CARROT = plant("Broccoli", 0.25), plant("Carrot", 16)
+CUCUMBER_UP, MELON_UP = plant("Cucumber", 1, True, trellis=True), plant("Cantaloupe", 0.5, True, trellis=True)
 
 
 def bed(width, length, *plants):
@@ -21,7 +31,9 @@ def bed(width, length, *plants):
     assert len(squares) == len(set(squares)), "two plants share a square"
     assert all(0 <= r < width and 0 <= c < length for r, c in squares), "a plant is outside the bed"
     assert plan["free"] == width * length - len(squares)
-    assert len(plan["blocks"]) + sum(p["count"] for p in plan["left_out"]) == sum(count for _, count in plants)
+    planted = sum(b["plants"] for b in plan["blocks"])
+    assert planted + sum(p["count"] for p in plan["left_out"]) == sum(count for _, count in plants)
+    assert all(b["row"] == 0 and b["deep"] == 1 for b in plan["blocks"] if b["trellis"]), "a trellis away from the north edge"
     return plan
 
 
@@ -46,21 +58,21 @@ def test_exact_fit():
 def test_over_by_five():
     plan = bed(2, 4, (TOMATO, 2), (LETTUCE, 5))
     assert (plan["free"], plan["over"]) == (0, 5)
-    assert plan["left_out"] == [{"name": "Lettuce", "count": 5, "reason": "no room left", "too_big": False}]
+    assert plan["left_out"] == [{"name": "Lettuce", "count": 5, "reason": "no room left", "too_big": False, "trellis": False}]
 
 
 def test_block_too_big_for_a_narrow_bed():
     plan = bed(2, 20, (SQUASH, 1), (LETTUCE, 1))
     assert (plan["free"], plan["over"]) == (39, 0)
     assert plan["left_out"] == [
-        {"name": "Zucchini", "count": 1, "reason": "needs 3 by 3 feet, and the bed is 2 by 20", "too_big": True}]
+        {"name": "Zucchini", "count": 1, "reason": "needs 3 by 3 feet, and the bed is 2 by 20", "too_big": True, "trellis": False}]
 
 
 def test_enough_squares_but_the_wrong_shape():
     """8 of 9 squares wanted, but one 2 by 2 block leaves no room for another."""
-    plan = bed(3, 3, (("Broccoli", 4, False), 2))
+    plan = bed(3, 3, (BROCCOLI, 2))
     assert (plan["free"], plan["over"]) == (5, 0)
-    assert plan["left_out"] == [{"name": "Broccoli", "count": 1, "reason": "no room left", "too_big": False}]
+    assert plan["left_out"] == [{"name": "Broccoli", "count": 1, "reason": "no room left", "too_big": False, "trellis": False}]
 
 
 @pytest.mark.parametrize("width, length, plants", [
@@ -70,6 +82,12 @@ def test_enough_squares_but_the_wrong_shape():
 def test_another_order_is_tried_before_giving_up(width, length, plants):
     """Tall plants along the north edge leave no 3 by 3 space, but another layout does."""
     assert bed(width, length, *plants)["left_out"] == []
+
+
+def test_five_zucchini_fit_if_one_is_turned():
+    zucchini = plant("Zucchini", 0.167)
+    assert bed(4, 8, (zucchini, 5))["left_out"] == []
+    assert bed(4, 8, (zucchini, 6))["left_out"][0]["count"] == 1  # over, but still as full as it can be
 
 
 def test_nothing_in_the_bed():
@@ -89,28 +107,68 @@ def test_two_square_plants_turn_to_fit():
 
 
 def test_tall_plants_go_north():
-    plan = bed(8, 4, (LETTUCE, 4), (("Broccoli", 4, False), 2), (("Snap Pea", 1, True), 4), (("Sweet Corn", 1, False), 4))
+    plan = bed(8, 4, (LETTUCE, 4), (BROCCOLI, 2), (plant("Snap Pea", 1, True), 4), (plant("Sweet Corn", 1), 4))
     assert max(rows_of(plan, "Snap Pea") + rows_of(plan, "Sweet Corn")) < min(rows_of(plan, "Broccoli"))
     # Corn is taller than a trellised squash, so it stays north of it
-    plan = bed(8, 4, (("Winter Squash", 16, True), 1), (("Sweet Corn", 1, False), 4))
+    plan = bed(8, 4, (plant("Winter Squash", 0.067, True), 1), (plant("Sweet Corn", 1), 4))
     assert max(rows_of(plan, "Sweet Corn")) < min(rows_of(plan, "Winter Squash"))
 
 
 def test_big_before_small():
-    plan = bed(8, 4, (LETTUCE, 4), (("Broccoli", 4, False), 2))
+    plan = bed(8, 4, (LETTUCE, 4), (BROCCOLI, 2))
     assert max(rows_of(plan, "Broccoli")) < min(rows_of(plan, "Lettuce"))
 
 
-def test_every_plant_has_a_footprint():
-    assert set(PLANTS["square_feet_needed"]) <= set(FOOTPRINTS)
-    for squares, (across, deep) in FOOTPRINTS.items():
-        assert across * deep == squares
+def test_sixteen_to_a_square():
+    plan = bed(2, 2, (CARROT, 40))
+    assert [b["plants"] for b in plan["blocks"]] == [16, 16, 8]  # part of a square takes a whole one
+    assert plan["free"] == 1
+    plan = bed(1, 2, (CARROT, 40))
+    assert (plan["over"], plan["left_out"][0]["count"]) == (1, 8)
+
+
+def test_a_vine_takes_nine_squares():
+    plan = bed(3, 4, (SQUASH, 1), (LETTUCE, 3))
+    assert (plan["blocks"][0]["across"], plan["blocks"][0]["deep"]) == (3, 3)
+    assert plan["free"] == 0
+
+
+@pytest.mark.parametrize("per_sq_ft, across, deep", [
+    (16, 1, 1), (1, 1, 1), (0.922, 1, 1), (0.5, 1, 2), (0.444, 2, 2), (0.33, 2, 2), (0.25, 2, 2), (0.167, 2, 3),
+    (0.115, 3, 3), (0.11, 3, 3), (0.067, 4, 4), (0.05, 4, 5), (0.042, 4, 6), (0.028, 6, 6), (0.02, 7, 8),
+])
+def test_fractions_round_up_to_a_block(per_sq_ft, across, deep):
+    """One plant in 2.25 squares needs 3, and the nearest block is 2 by 2."""
+    assert (space(per_sq_ft)["across"], space(per_sq_ft)["deep"]) == (across, deep)
+
+
+def test_a_trellis_runs_along_the_north_edge():
+    plan = bed(4, 8, (LETTUCE, 4), (plant("Sweet Corn", 1), 1), (CUCUMBER_UP, 3), (MELON_UP, 2))
+    assert [(b["name"], b["across"]) for b in plan["blocks"][:5]] == [("Cantaloupe", 2)] * 2 + [("Cucumber", 1)] * 3
+    assert rows_of(plan, "Sweet Corn") == [0]  # tall, so it takes the last north square
+
+
+def test_a_full_trellis():
+    plan = bed(4, 4, (CUCUMBER_UP, 6), (LETTUCE, 1))
+    assert (plan["free"], plan["over"]) == (11, 0)
+    assert plan["left_out"] == [
+        {"name": "Cucumber", "count": 2, "reason": "no room left on the trellis", "too_big": False, "trellis": True}]
+    assert bed(4, 4, (plant("Grape", 0.167, True, trellis=True), 1))["left_out"][0]["reason"] == (
+        "needs 6 feet of trellis, and the bed is 4 long")
+
+
+def test_every_plant_fits_somewhere_in_both_modes():
+    for p in PLANTS.itertuples():
+        both = spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft)
+        assert squares_for(both["up"], both["start"]) <= squares_for(both["out"], both["start"]), p.common_name
+        for mode in ("out", "up"):
+            assert plan_bed(20, 40, [(p.common_name, both[mode], p.needs_support, both["start"])])["left_out"] == []
     assert TALL <= set(PLANTS["common_name"])
 
 
-@pytest.mark.parametrize("count", [1, 99])
+@pytest.mark.parametrize("count", [1, 999])
 def test_the_biggest_bed_is_quick(count):
-    plants = [((p.common_name, p.square_feet_needed, p.needs_support), count) for p in PLANTS.itertuples()]
+    plants = [(plant(p.common_name, p.ground_per_sq_ft, p.needs_support), count) for p in PLANTS.itertuples()]
     start = time.perf_counter()
     bed(20, 40, *plants)
     assert time.perf_counter() - start < 2

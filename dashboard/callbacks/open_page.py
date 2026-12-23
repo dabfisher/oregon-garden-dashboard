@@ -71,7 +71,7 @@ def open_page(opened, is_phone):
         ORDER BY common_name
     """).df().to_dict("records")
     plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
-    squares = dict(con.execute("SELECT common_name, square_feet_needed FROM plants ORDER BY common_name").fetchall())
+    spaces = helpers.plant_spaces(con)
     con.close()
 
     # A link wins over what's saved
@@ -80,7 +80,7 @@ def open_page(opened, is_phone):
     replaced = plan != saved and saved != clean(None, cities, plant_ids)
     can_save = opened.get("canSave", True)
     if opened["path"].rstrip("/") == "/planner":
-        page = planner_page(plan, squares, replaced, can_save)
+        page = planner_page(plan, spaces, replaced, can_save)
     else:
         page = week_page(cities, plants, plan, is_phone, replaced, can_save)
     return page, plan["city"], plan["plants"], plan["bed"]

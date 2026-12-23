@@ -9,7 +9,7 @@ from dashboard.almanac import plants_shown
 
 DEFAULT_CITY = "Portland"
 MAX_WIDTH, MAX_LENGTH = 20, 40  # feet
-MAX_COUNT = 99
+MAX_COUNT = 999
 
 
 def whole(value, low, high):
@@ -35,15 +35,15 @@ def clean(saved, cities, plant_ids):
         "bed": {
             "width": whole(bed.get("width"), 1, MAX_WIDTH) or 4,
             "length": whole(bed.get("length"), 1, MAX_LENGTH) or 8,
-            # One is the default, so it isn't kept
-            "counts": {name: n for name, n in counts.items() if n not in (None, 1)},
+            # The browser leaves out a count that is still the plant's starting one
+            "counts": {name: n for name, n in counts.items() if n is not None},
         },
     }
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
 # ?city=bend&plants=1,2,14&bed=4x8&n=1:2,2:2
-# Plants are plant_ids from plants.csv. n is how many of each; one is left out.
+# Plants are plant_ids from plants.csv. n is how many of each, unless it's the plant's starting count.
 def slug(city):
     return city.lower().replace(" ", "-")
 
