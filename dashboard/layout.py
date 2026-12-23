@@ -2,10 +2,14 @@
 # What is on each tab and where. callbacks/open_page.py builds the tab that was
 # opened, and the other callbacks fill it in.
 
+import json
+
 import dash_ag_grid as dag
 from dash import dcc, html
+from plotly.io.json import to_json_plotly
 
 from dashboard import helpers
+from dashboard.almanac import bed_plants
 from dashboard.saved_plan import MAX_LENGTH, MAX_WIDTH
 from dashboard.theme import COLORS
 
@@ -209,8 +213,8 @@ def bed_row(name, squares, count):
     ])
 
 
-def planner_page(plan, replaced, can_save):
-    bed = plan["bed"]
+def planner_page(plan, squares, replaced, can_save):
+    bed, shown = plan["bed"], bed_plants(plan["plants"])
     return [
         masthead("Planner"),
         link_notice(replaced),
@@ -233,7 +237,7 @@ def planner_page(plan, replaced, can_save):
                 html.Aside([
                     html.Strong("How the squares work"),
                     html.P("Each square is one foot. A plant takes the space its spacing needs: a tomato 4 squares, a pepper 2, lettuce 1. "
-                           "Tall plants go on the north edge so they don't shade the rest."),
+                           "Tall plants go toward the north edge when they fit there, so they shade the rest less."),
                     html.P("One square is the least a plant can take. Small crops such as carrots and radishes fit several to a square, "
                            "so count squares for those."),
                 ], className="note"),
@@ -242,16 +246,22 @@ def planner_page(plan, replaced, can_save):
                 html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")]),
                 html.Div([
                     html.H2("In this bed"),
-                    html.Ol(id="bed-rows", className="bed-rows"),
+                    html.Ol([bed_row(name, squares[name], bed["counts"].get(name, 1)) for name in shown], id="bed-rows", className="bed-rows"),
+                    html.P(id="count-help", className="caption over", role="alert"),
                     html.Div(["Free", html.Span(id="bed-free", className="total")], className="bed-free"),
-                    dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[], searchable=True, className="add-plant"),
-                    html.P(["Plants come from your picks on ", html.A("This week", href="/"), ". Change a count to see what fits; "
-                            "over the limit, the bed says by how much."], className="caption"),
+                    dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[name for name in squares if name not in shown],
+                                 searchable=True, className="add-plant"),
+                    html.P(["Plants come from your picks on ", html.A("This week", href="/"), ". Change a count to see what fits, "
+                            "or set it to 0 to leave a plant out."], className="caption"),
                 ]),
             ], className="section bed-plan"),
             save_section(can_save),
         ]),
         footer,
+        # For adding a row in the browser: see callbacks/planner.py
+        dcc.Store(id="plant-squares", data=squares),
+        dcc.Store(id="starter-plants", data=bed_plants([])),
+        dcc.Store(id="empty-row", data=json.loads(to_json_plotly(bed_row("%PLANT%", "%SQUARES%", 1)))),
     ]
 
 

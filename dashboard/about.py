@@ -33,7 +33,7 @@ BODY = f"""
 <section>
 <h2>The planner</h2>
 <p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. The space each one takes comes from this site's plant list, rounded to 1, 2, 4, 9 or 16 squares. One square is the least a plant can take, so for small crops such as carrots, count squares and not plants.</p>
-<p>Tall plants go along the north edge so they don't shade the rest. Then bigger plants are placed before smaller ones. It's one layout that works, not the only one. A tighter spacing for plants grown up a trellis is next.</p>
+<p>Tall plants go toward the north edge when they fit there, so they shade the rest less. Then bigger plants are placed before smaller ones. It's one layout that works, not the only one. A tighter spacing for plants grown up a trellis is next.</p>
 </section>
 
 <section>

@@ -297,8 +297,10 @@ def test_planner_draws_the_design(client):
 @pytest.mark.parametrize("picked, width, length, counts, fit, fits", [
     ([], 4, 8, {}, "The 20 starter plants are over by 15 squares.", False),
     (["Tomato"], 2, 2, {}, "Your picks fit exactly.", True),
-    (["Tomato"], 1, 5, {}, "5 squares are free, but not in the right shape for tomato.", False),
+    (["Tomato"], 1, 5, {}, "This bed is too narrow for tomato.", False),
     (["Lettuce"], 1, 1, {"Lettuce": 2}, "Your picks are over by 1 square.", False),
+    (["Zucchini"], 4, 8, {"Zucchini": 4}, "Your picks are over by 4 squares. 14 are still free, but not in the right shape for zucchini.", False),
+    (["Broccoli"], 3, 3, {"Broccoli": 2}, "5 squares are free, but this layout has no room for broccoli.", False),
     (["Lettuce"], 1, 2, {}, "Your picks fit, with 1 square free.", True),
     (["Lettuce"], 1, 1, {"Lettuce": 0}, "Nothing is in the bed yet.", True),
 ])
@@ -316,15 +318,19 @@ def test_small_squares_use_the_list_numbers(client):
     assert draw(["Lettuce", "Tomato"])["rows_class"] == "bed-rows"
 
 
-def test_planner_lists_and_adds_plants(client):
-    from dashboard.callbacks.planner import add_plant, list_plants
-    from dashboard.almanac import COMMON_PLANTS
-    rows, options = list_plants(["Tomato"], {"counts": {"Tomato": 3}})
-    assert len(rows) == 1 and "value=3" in str(rows[0])
+def test_large_beds_say_what_is_in_unlabeled_squares(client):
+    drawn = draw(["Garlic", "Tomato"], 1, 40, {"Garlic": 3, "Tomato": 0}, is_phone=True)
+    assert labels(drawn) == ["", "", ""]
+    assert "Row 1 from the north: 3 garlic" in str(drawn["bed"][-1])
+
+
+def test_planner_lists_the_plants(client):
+    page = open_tab(client, "/planner", saved={"plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
+    row, = find(page, "bed-rows")["children"]
+    assert "'value': 3" in str(row) and "× 4 sq ft" in str(row)
+    options = find(page, "add-plant")["options"]
     assert "Tomato" not in options and "Basil" in options
-    assert add_plant("Dahlia", ["Tomato"]) == (["Dahlia", "Tomato"], None)
-    # Nothing was picked, so the 20 on the screen stay
-    assert add_plant("Dahlia", [])[0] == sorted([*COMMON_PLANTS, "Dahlia"])
+    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 20
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────

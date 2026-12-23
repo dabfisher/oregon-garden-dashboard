@@ -89,9 +89,18 @@ def frame():
                 const width = other.getElementById("bed-width"), view = other.defaultView;
                 Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, "value").set.call(width, "6");
                 width.dispatchEvent(new view.Event("input", {bubbles: true}));
+                // Add a plant, then change a count straight away. Neither may undo the other.
+                view.dash_clientside.set_props("add-plant", {value: "Dahlia"});
+                const type = (plant, text) => {
+                    const box = [...other.querySelectorAll(".bed-rows li")].find(li => li.textContent.includes(plant)).querySelector("input");
+                    Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, "value").set.call(box, text);
+                    box.dispatchEvent(new view.Event("input", {bubbles: true}));
+                };
+                type("Basil", "9");
+                setTimeout(() => type("Garlic", "150"), 700);  // not a usable count, so it stays 1
                 setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
-                    reloaded: reloaded, bed: saved().bed, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
+                    reloaded: reloaded, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
             }, 200);
         }, 200);
     }, 200);</script>"""
@@ -162,7 +171,9 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
         assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
         assert page["reloaded"], "the second tab kept its old plan"
-        assert page["bed"] == {**plan["bed"], "width": 6}, "the new bed size wasn't saved"
+        assert page["bed"] == {"width": 6, "length": 8, "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
+        assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
+        assert page["help"].endswith("Garlic is still 1.")
         assert page["squares"] == "48 squares"
     finally:
         for process in (window, server):

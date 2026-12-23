@@ -17,7 +17,29 @@ def plan_bed(width, length, wanted):
     Tall plants go first, so they take the north rows and don't shade the rest.
     Then bigger blocks before smaller ones, because small ones fit in the gaps.
     Each block takes the first free place, reading from the north-west corner.
+
+    That can leave out a plant there is room for. If so, this tries filling from the
+    west end, and then ignoring height, and keeps the first layout that fits everything.
     """
+    def height(plant):
+        return 0 if plant[0] in TALL else 1 if plant[2] else 2
+
+    tall_first = sorted(wanted, key=lambda plant: (height(plant), -plant[1]))
+    big_first = sorted(wanted, key=lambda plant: (-plant[1], height(plant)))
+    over = max(0, sum(squares * count for _, squares, _, count in wanted) - width * length)
+    plan = first = fill(width, length, tall_first)
+    if not over and first["left_out"]:
+        for order, by_column in [(tall_first, True), (big_first, False), (big_first, True)]:
+            plan = fill(width, length, order, by_column)
+            if not plan["left_out"]:
+                break
+        else:
+            plan = first
+    return {**plan, "over": over}
+
+
+def fill(width, length, order, by_column=False):
+    """Places plants in this order, row by row from the north or column by column from the west."""
     taken = [[False] * length for _ in range(width)]
     blocks, left_out = [], []
     # Places only ever fill up, so each shape can carry on from its last place
@@ -25,7 +47,7 @@ def plan_bed(width, length, wanted):
 
     def place(across, deep):
         for spot in range(resume.get((across, deep), 0), width * length):
-            row, col = divmod(spot, length)
+            row, col = divmod(spot, width)[::-1] if by_column else divmod(spot, length)
             if row + deep <= width and col + across <= length and not any(
                     taken[r][c] for r in range(row, row + deep) for c in range(col, col + across)):
                 for r in range(row, row + deep):
@@ -35,7 +57,6 @@ def plan_bed(width, length, wanted):
         resume[across, deep] = width * length
         return None
 
-    order = sorted(wanted, key=lambda plant: (not (plant[2] or plant[0] in TALL), -plant[1]))
     for name, squares, _, count in order:
         across, deep = FOOTPRINTS[squares]
         shapes = [(across, deep)] if across == deep else [(across, deep), (deep, across)]
@@ -45,12 +66,10 @@ def plan_bed(width, length, wanted):
                     blocks.append({"name": name, "row": spot[0], "col": spot[1], "across": shape[0], "deep": shape[1]})
                     break
             else:
-                fits_empty = any(a <= length and d <= width for a, d in shapes)
-                reason = "no room left" if fits_empty else (
-                    f"needs {across} by {deep} feet, and the bed is {width} by {length}")
-                left_out.append({"name": name, "count": count - placed, "reason": reason})
+                too_big = not any(a <= length and d <= width for a, d in shapes)
+                reason = f"needs {across} by {deep} feet, and the bed is {width} by {length}" if too_big else "no room left"
+                left_out.append({"name": name, "count": count - placed, "reason": reason, "too_big": too_big})
                 break
 
     used = sum(b["across"] * b["deep"] for b in blocks)
-    return {"blocks": blocks, "left_out": left_out, "free": width * length - used,
-            "over": max(0, sum(squares * count for _, squares, _, count in wanted) - width * length)}
+    return {"blocks": blocks, "left_out": left_out, "free": width * length - used}

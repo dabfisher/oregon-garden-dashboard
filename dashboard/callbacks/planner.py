@@ -6,63 +6,70 @@ import math
 from dash import ALL, callback, clientside_callback, html, Input, Output, State
 
 from dashboard import helpers
-from dashboard.almanac import capitalize, in_prose, name_list, plants_shown
-from dashboard.layout import bed_row
+from dashboard.almanac import bed_plants, in_prose, name_list
 from dashboard.planner import plan_bed
 
 
-# ── The list ──────────────────────────────────────────────────────────────────
-# Rebuilt only when the plants change, so typing a count doesn't lose the cursor
-@callback(
+# ── Adding a plant ────────────────────────────────────────────────────────────
+# Done in the browser, and only adds one row. When the server rebuilt the list, a
+# count typed while it was working was lost. Before anything is picked, adding one
+# to the 20 starter plants picks all 21, so nothing on the screen disappears.
+clientside_callback(
+    """function(name, picked, options, squares, row, starters) {
+        const same = window.dash_clientside.no_update;
+        if (!name) return [same, same, same, same];
+        const filled = JSON.stringify(row).replaceAll('"%SQUARES%"', squares[name])
+            .replaceAll("%SQUARES%", squares[name]).replaceAll("%PLANT%", name);
+        const list = new window.dash_clientside.Patch().append([], JSON.parse(filled)).build();
+        return [list, [...(picked.length ? picked : starters), name], options.filter(o => o !== name), null];
+    }""",
     Output("bed-rows", "children"),
-    Output("add-plant", "options"),
-    Input("selected-plants-store", "data"),
-    State("bed-store", "data"),
-)
-def list_plants(picked, bed):
-    con = helpers.get_con()
-    squares = dict(con.execute("SELECT common_name, square_feet_needed FROM plants ORDER BY common_name").fetchall())
-    con.close()
-    shown = sorted(plants_shown(picked))
-    return ([bed_row(name, squares[name], bed["counts"].get(name, 1)) for name in shown],
-            [name for name in squares if name not in shown])
-
-
-# Before anything is picked, adding one to the 20 starter plants picks all 21, so
-# the list on the screen only ever grows by the plant that was added
-@callback(
     Output("selected-plants-store", "data", allow_duplicate=True),
+    Output("add-plant", "options"),
     Output("add-plant", "value"),
     Input("add-plant", "value"),
     State("selected-plants-store", "data"),
+    State("add-plant", "options"),
+    State("plant-squares", "data"),
+    State("empty-row", "data"),
+    State("starter-plants", "data"),
     prevent_initial_call=True,
 )
-def add_plant(name, picked):
-    if not name:
-        return picked, None
-    return sorted({*plants_shown(picked), name}), None
 
 
 # ── Size and counts ───────────────────────────────────────────────────────────
-# A size out of range keeps the last good one. An empty count means none.
+# Dash sends nothing for a number out of range, the same as for an empty box, so this
+# looks at the box itself. Empty means none; anything else unusable keeps the last count.
 clientside_callback(
     """function(width, length, counts, ids, old) {
-        const whole = (value, high) => Number.isInteger(value) && value >= 1 && value <= high;
+        const whole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
         const bed = {
-            width: whole(width, 20) ? width : old.width,
-            length: whole(length, 40) ? length : old.length,
+            width: whole(width, 1, 20) ? width : old.width,
+            length: whole(length, 1, 40) ? length : old.length,
             counts: {...old.counts},
         };
-        ids.forEach((id, i) => { bed.counts[id.plant] = Math.min(99, Math.max(0, Math.floor(counts[i]) || 0)); });
-        const totals = ids.map(id => String(id.squares * bed.counts[id.plant]));
-        // One is the default, so it isn't kept
-        ids.forEach(id => { if (bed.counts[id.plant] === 1) delete bed.counts[id.plant]; });
-        const help = whole(width, 20) && whole(length, 40) ? "" :
+        const kept = [], totals = [];
+        ids.forEach((id, i) => {
+            const before = old.counts[id.plant] ?? 1;
+            let count = counts[i];
+            if (!whole(count, 0, 99)) {
+                const box = document.getElementById(JSON.stringify(id, Object.keys(id).sort()));
+                const empty = !box || (box.value === "" && !box.validity.badInput);
+                count = empty ? 0 : before;
+                if (!empty) kept.push(`${id.plant} is still ${before}.`);
+            }
+            totals.push(String(id.squares * count));
+            // One is the default, so it isn't kept
+            if (count === 1) delete bed.counts[id.plant]; else bed.counts[id.plant] = count;
+        });
+        const size = whole(width, 1, 20) && whole(length, 1, 40) ? "" :
             `A bed can be 1 to 20 feet by 1 to 40 feet, in whole feet. This one is still ${bed.width} by ${bed.length}.`;
-        return [JSON.stringify(bed) === JSON.stringify(old) ? window.dash_clientside.no_update : bed, help, totals];
+        return [JSON.stringify(bed) === JSON.stringify(old) ? window.dash_clientside.no_update : bed, size,
+                kept.length ? `A count is a whole number from 0 to 99. ${kept.join(" ")}` : "", totals];
     }""",
     Output("bed-store", "data", allow_duplicate=True),
     Output("bed-help", "children"),
+    Output("count-help", "children"),
     Output({"type": "total", "plant": ALL}, "children"),
     Input("bed-width", "value"),
     Input("bed-length", "value"),
@@ -89,7 +96,7 @@ clientside_callback(
     State("is-phone", "data"),
 )
 def draw_bed(bed, picked, is_phone):
-    names = sorted(plants_shown(picked))
+    names = bed_plants(picked)  # the list's order, for the numbers
     con = helpers.get_con()
     plants = {name: rest for name, *rest in con.execute(
         "SELECT common_name, square_feet_needed, needs_support FROM plants").fetchall()}
@@ -113,15 +120,22 @@ def draw_bed(bed, picked, is_phone):
 
 def fit_sentence(plan, who):
     """(sentence, whether everything fits)"""
-    free = f"{plan['free']} square{'' if plan['free'] == 1 else 's'}"
+    def squares(n):
+        return f"{n} square{'' if n == 1 else 's'}"
+
+    are = "is" if plan["free"] == 1 else "are"
+    names = name_list([p["name"] for p in plan["left_out"]], 3) if plan["left_out"] else ""
+    too_big = [p["name"] for p in plan["left_out"] if p["too_big"]]
+    if too_big:
+        return f"This bed is too narrow for {name_list(too_big, 3)}.", False
     if plan["over"]:
-        return f"{who} are over by {plan['over']} square{'' if plan['over'] == 1 else 's'}.", False
+        spare = f" {plan['free']} {are} still free, but not in the right shape for {names}." if plan["free"] else ""
+        return f"{who} are over by {squares(plan['over'])}.{spare}", False
     if plan["left_out"]:
-        names = name_list([p["name"] for p in plan["left_out"]], 3)
-        return f"{capitalize(free)} {'is' if plan['free'] == 1 else 'are'} free, but not in the right shape for {names}.", False
+        return f"{squares(plan['free'])} {are} free, but this layout has no room for {names}.", False
     if not plan["blocks"]:
         return "Nothing is in the bed yet.", True
-    return (f"{who} fit, with {free} free." if plan["free"] else f"{who} fit exactly."), True
+    return (f"{who} fit, with {squares(plan['free'])} free." if plan["free"] else f"{who} fit exactly."), True
 
 
 def left_out_sentence(left_out):
@@ -136,12 +150,13 @@ def draw(plan, width, length, names, is_phone):
     becomes the plant's number in the list."""
     # The server can't measure text, so these are safe guesses: the narrowest the bed
     # gets on the screen, and about 7px a letter
-    square = min((280 if is_phone else 650) / length, 90, 900 / width)
-    numbered = False
+    square = min((330 if is_phone else 650) / length, 90, 900 / width)
+    edge = 8 if square >= 24 else 3  # borders and padding, as in almanac.css
+    numbered, blank = False, {}
 
     def label(block):
         nonlocal numbered
-        room, lines, line = block["across"] * square - 8, 1, 0
+        room, lines, line = block["across"] * square - edge, 1, 0
         for word in block["name"].split():
             if len(word) * 7.2 > room:
                 break
@@ -151,9 +166,13 @@ def draw(plan, width, length, names, is_phone):
         else:
             if lines * 16 <= block["deep"] * square - 6:
                 return block["name"]
-        numbered = True
         number = str(names.index(block["name"]) + 1)
-        return number if len(number) * 7.2 <= room else ""
+        if len(number) * 7.2 <= room:
+            numbered = True
+            return number
+        row = blank.setdefault(block["row"] + 1, {})
+        row[block["name"]] = row.get(block["name"], 0) + 1
+        return ""
 
     taken = {(r, c) for b in plan["blocks"] for r in range(b["row"], b["row"] + b["deep"])
              for c in range(b["col"], b["col"] + b["across"])}
@@ -170,12 +189,18 @@ def draw(plan, width, length, names, is_phone):
     drawing = [
         html.Div([html.Span("North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
         html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="img",
-                 **{"aria-label": f"Bed plan, {width} by {length} feet, from the north edge: {summary}. {plan['free']} squares free."},
+                 **{"aria-label": f"Bed plan, {width} by {length} feet, from the north edge: {summary}. {plan['free']} square{'' if plan['free'] == 1 else 's'} free."},
                  style={**size, "aspectRatio": f"{length} / {width}", "gridTemplateColumns": f"repeat({length}, minmax(0, 1fr))",
                         "gridTemplateRows": f"repeat({width}, minmax(0, 1fr))"}),
         html.Div([html.Span("South"), html.Span(f"{width} ft deep")], className="bed-edge", style=size),
     ]
     if numbered:
-        drawing.append(html.P("Numbers match the list." if square >= 23 else
-                              "Not every square has room for a label. Numbers match the list.", className="caption"))
+        drawing.append(html.P("Numbers match the list.", className="caption"))
+    if blank:
+        # A hover label is no use on a phone
+        drawing.append(html.Details([
+            html.Summary("What's in the squares too small to label"),
+            html.Ol([html.Li(f"Row {row} from the north: {', '.join(f'{n} {in_prose(name)}' for name, n in plants.items())}")
+                     for row, plants in sorted(blank.items())]),
+        ], className="bed-key"))
     return drawing, numbered

@@ -33,6 +33,11 @@ def plants_shown(selected):
     return selected or COMMON_PLANTS
 
 
+def bed_plants(picked):
+    """The same plants, in the order the Planner lists them."""
+    return picked or sorted(COMMON_PLANTS)
+
+
 def in_prose(name):
     return " ".join(w if w in PROPER_WORDS else w.lower() for w in name.split())
 
