@@ -47,6 +47,7 @@ layout = html.Div([
     html.Main([
         lead,
         html.Section(id="six-weeks", className="section"),
+        html.Section(id="year", className="section"),
     ]),
     footer,
 ], className="page")

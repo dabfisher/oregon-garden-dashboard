@@ -238,3 +238,34 @@ def test_frost_warning_reaches_the_page():
     assert row["what"] == "Transplant tomato outside"
     assert row["why"] == "By Jul 12."
     assert "31°F forecast May 22: wait" in row["warning"]
+
+
+# ── The year ──────────────────────────────────────────────────────────────────
+def test_year_shows_every_window(client):
+    """Broccoli has a spring and a fall window; losing one would hide half of
+    the advice."""
+    year = str(run_callbacks(client, "Portland", ["Broccoli"], only="year.children")["year.children"])
+    assert year.count("'bar outside") == 2
+    assert "spring and fall" in year
+
+
+def test_repeat_sowings_are_ticks(client):
+    year = str(run_callbacks(client, "Portland", ["Bush Bean"], only="year.children")["year.children"])
+    assert "sow every 2 weeks" in year
+    assert year.count("'tick'") >= 3
+
+
+def test_plant_without_a_window_is_explained(client):
+    """A plant that can't ripen in a city must say so, not leave a gap."""
+    year = text_of(run_callbacks(client, "Astoria", ["Luffa", "Tomato"], only="year.children")["year.children"])
+    assert "too short or cool" in year
+    assert "choose early varieties and protect" in year
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_bars_stay_inside_the_year(client, city):
+    names = pd.read_csv(ROOT / "data" / "plants.csv")["common_name"].tolist()
+    year = str(run_callbacks(client, city, names, only="year.children")["year.children"])
+    bars = re.findall(r"'left': '([\d.]+)%', 'width': '([\d.]+)%'", year)
+    assert len(bars) > 300
+    assert all(0 <= float(left) and float(left) + float(width) <= 100.5 for left, width in bars)

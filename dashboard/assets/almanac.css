@@ -74,6 +74,43 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .agenda .water .when { color: var(--frost); }
 .agenda .empty .when, .agenda .empty .what { color: var(--muted); }
 
+/* 5. The year. Every row shares --names, so all the dates line up. */
+.key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
+.key i { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: middle; }
+.key-indoors { border: 1.5px solid var(--ink); }
+.key-outside { background: var(--outside); }
+.key-frost { background: var(--frost-tint); }
+.key .key-soil { height: 0; border-top: 2px solid var(--soil); }
+.year-plot { --names: 148px; position: relative; margin-top: 40px; }
+.year-line, .plant-row { display: grid; grid-template-columns: var(--names) minmax(0, 1fr); }
+.band { position: relative; height: 92px; border-bottom: 1px solid var(--ink); font-size: 12px; }
+.band img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.frost-likely { position: absolute; top: 0; bottom: 0; background: var(--frost-tint); }
+.frost-date { position: absolute; top: 6px; padding: 0 6px; color: var(--frost); white-space: nowrap; }
+.frost-date, .soil-peak { line-height: 16px; }
+.soil-peak { position: absolute; transform: translateX(-50%); padding-top: 8px; color: var(--soil-text); white-space: nowrap; }
+.months { position: relative; height: 22px; font-size: 12px; color: var(--muted); }
+.months span { position: absolute; top: 4px; }
+.plant-rows { margin-top: 14px; }
+.plant-row { min-height: 46px; align-items: center; border-bottom: 1px solid var(--rule-light); }
+.plant-name { font-size: 17px; line-height: 1.2; }
+.plant-note { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.track { position: relative; height: 46px; }
+.no-window { display: flex; align-items: center; padding-right: 12px; font-family: var(--sans); font-size: 13px; line-height: 1.3; color: var(--muted); }
+.bar { position: absolute; top: 18px; height: 10px; }
+.bar.indoors { border: 1.5px solid var(--ink); }
+.bar.outside { background: var(--outside); }
+.bar::before { content: ""; position: absolute; inset: -14px 0; } /* easier to tap */
+.bar:hover::after, .bar:focus::after { content: attr(data-tip); position: absolute; z-index: 3; bottom: 18px; left: 0;
+    width: max-content; max-width: 260px; padding: 2px 6px; background: var(--ground); border-bottom: 1px solid var(--ink);
+    font: 13px/1.4 var(--sans); color: var(--ink); }
+.bar.tip-left:hover::after, .bar.tip-left:focus::after { left: auto; right: 0; }
+.tick { position: absolute; top: 14px; height: 18px; border-left: 1.5px solid var(--outside); pointer-events: none; }
+.year-overlay { position: absolute; top: 0; bottom: 0; left: var(--names); right: 0; pointer-events: none; }
+.today-line { position: absolute; top: -10px; bottom: 0; border-left: 1.5px solid var(--ink); }
+.today-line span { position: absolute; bottom: 100%; font: 600 12px/1.3 var(--sans); }
+.year-caption { margin-top: 10px; }
+
 /* Phones. 768 matches the check in callbacks/header.py. */
 @media (max-width: 767px) {
     .page { padding: 24px 20px 48px; }
@@ -84,4 +121,12 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     h2 { font-size: 26px; }
     .briefing p { font-size: 20px; }
     .agenda li { grid-template-columns: minmax(0, 1fr); }
+    .year-plot { --names: 112px; }
+    .months span:nth-child(even) { display: none; }
+    .plant-name { font-size: 16px; padding-right: 8px; }
+    .plant-row { padding: 4px 0; }
+    .bar:hover::after, .bar:focus::after { max-width: 130px; }
+    .frost-date { padding: 0 3px; }
+    .frost-date.spring { transform: translateX(-100%); } /* inside the shading, clear of the curve */
+    .band .soil-peak { top: auto !important; bottom: 3px; padding: 0; }
 }
