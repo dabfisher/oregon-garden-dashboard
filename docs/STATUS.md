@@ -1,17 +1,17 @@
 # Status
 
 **Date:** 2026-12-23 (session 2, continued)
-**Branch + last commit:** `docs/attribution-and-rules` @ `1acdb1a` (plus the commit updating this file). Not pushed. Earlier work is merged to `main`.
+**Branch + last commit:** `main`, merged by pull request from `docs/attribution-and-rules` @ `1acdb1a` (plus the commit updating this file).
 **Done:** data credits in the dashboard footer and README; `CLAUDE.md`; `docs/ROADMAP.md`.
 
 **Tested**
 - App loads in a browser with the footer at the bottom of the page. All 13 callbacks return 200.
 - Both footer links are in the rendered page and open the right sites (HTTP 200).
 
-**Decision needed: how to publish this branch**
-- A. Push it, open a pull request with `gh`, then merge. **My pick:** leaves a reviewable record.
-- B. Merge locally and push, as last time.
-- C. Keep it local for now.
+**Decision needed: what to do next**
+- A. Data tests and CI, the next step in `docs/ROADMAP.md`. **My pick.**
+- B. Make "CC BY 4.0" in the footer link to the license. One line; the README already has the link.
+- C. Fix the one-degree rounding mismatch from the Parking lot.
 
 **Risks**
 - Open-Meteo's free API is for non-commercial use. Monetizing needs a paid plan.
