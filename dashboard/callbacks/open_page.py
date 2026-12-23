@@ -25,7 +25,11 @@ clientside_callback(
             saved = JSON.parse(localStorage.getItem("garden-plan"));
         } catch (e) {}
         window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
-        window.addEventListener("storage", e => { if (e.key === "garden-plan") location.reload(); });
+        // Not when only the theme changed: page.py shows that without a reload
+        const plan = text => { const {city, plants, bed} = JSON.parse(text) || {}; return JSON.stringify([city, plants, bed]); };
+        window.addEventListener("storage", e => {
+            if (e.key === "garden-plan" && plan(e.oldValue) !== plan(e.newValue)) location.reload();
+        });
         // Dash's copy control is a plain div, so give it a button's keys
         document.addEventListener("keydown", e => {
             if (e.target.id === "copy-link" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); }
@@ -99,7 +103,8 @@ clientside_callback(
         if (window.gardenPlan === undefined && !opened.query) window.gardenPlan = text;
         if (window.gardenPlan === text) return same;
         window.gardenPlan = text;
-        return plan;
+        const theme = window.gardenTheme.choice;
+        return theme === "auto" ? plan : {...plan, theme: theme};
     }""",
     Output("garden-plan", "data"),
     Input("city-store", "data"),
@@ -147,7 +152,7 @@ clientside_callback(
 # Reloading with nothing saved is the surest way back to a fresh page
 clientside_callback(
     """function(clicks) {
-        if (clicks && confirm("Clear your city, plants and bed from this browser?")) {
+        if (clicks && confirm("Clear your city, plants, bed and choice of colors from this browser?")) {
             try { localStorage.removeItem("garden-plan"); } catch (e) {}
             location.reload();
         }

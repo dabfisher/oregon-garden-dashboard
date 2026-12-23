@@ -4,7 +4,10 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 /* Dash's own controls use its purple unless told otherwise */
-body { --Dash-Fill-Interactive-Strong: var(--frost); --Dash-Stroke-Strong: var(--rule); --Dash-Text-Strong: var(--ink); }
+body { --Dash-Fill-Interactive-Strong: var(--frost); --Dash-Fill-Interactive-Weak: var(--frost-tint); --Dash-Fill-Inverse-Strong: var(--ground);
+    --Dash-Fill-Primary-Hover: var(--rule-light); --Dash-Fill-Primary-Active: var(--rule-light); --Dash-Fill-Disabled: var(--rule-light);
+    --Dash-Stroke-Strong: var(--rule); --Dash-Stroke-Weak: var(--rule-light);
+    --Dash-Text-Primary: var(--ink); --Dash-Text-Strong: var(--ink); --Dash-Text-Weak: var(--muted); --Dash-Text-Disabled: var(--muted); }
 body { background: var(--ground); color: var(--ink); font-family: var(--serif); font-size: 20px; line-height: 1.45; }
 a, .text-link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover, .text-link:hover { color: var(--frost); }
@@ -25,6 +28,11 @@ a:hover, .text-link:hover { color: var(--frost); }
 .masthead nav a { padding: 4px 0; color: var(--muted); text-decoration: none; }
 .masthead nav a:hover { color: var(--frost); }
 .masthead nav a[aria-current] { font-weight: 600; color: var(--ink); text-decoration: underline; }
+.theme-control { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.theme-control button { padding: 4px 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.theme-control button:hover { color: var(--frost); }
+[data-choice=auto] [data-pick-theme=auto], [data-choice=light] [data-pick-theme=light], [data-choice=dark] [data-pick-theme=dark] {
+    font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .masthead-name { font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
 
 /* Sections: a reading column, with a narrow margin for side notes */
@@ -90,7 +98,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .year-plot { --names: 148px; position: relative; margin-top: 40px; }
 .year-line, .plant-row { display: grid; grid-template-columns: var(--names) minmax(0, 1fr); }
 .band { position: relative; height: 92px; border-bottom: 1px solid var(--ink); font-size: 12px; }
-.band img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.soil-curve { position: absolute; inset: 0; background: var(--soil); mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
 .frost-likely { position: absolute; top: 0; bottom: 0; background: var(--frost-tint); }
 .frost-date { position: absolute; top: 6px; padding: 0 6px; color: var(--frost); white-space: nowrap; }
 .frost-date, .soil-peak { line-height: 16px; }
@@ -250,5 +258,9 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     .footer { margin-top: 48px; }
     .about .steps li { grid-template-columns: minmax(0, 1fr); }
     .intro { font-size: 20px; }
-    .masthead nav { width: 100%; margin: 6px 0 0; font-size: 14px; }
+    /* The tabs and the theme share one line, so both are a little tighter */
+    .masthead { column-gap: 10px; }
+    .masthead-date { width: 100%; }
+    .masthead nav { gap: 11px; margin: 6px 0 0; }
+    .theme-control { margin-left: auto; }
 }

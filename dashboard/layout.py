@@ -15,13 +15,14 @@ from dashboard.theme import COLORS
 
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
 TABS = [("This week", "/"), ("Planner", "/planner"), ("How this works", "/about")]  # about.py uses these too
+THEMES = ["Auto", "Light", "Dark"]
 
 GRID_THEME = f"""themeQuartz.withParams({{
     fontFamily: "'Instrument Sans', Arial, sans-serif", fontSize: 13, headerFontSize: 12, spacing: 5, cellHorizontalPadding: 5,
     backgroundColor: '{COLORS["ground"]}', foregroundColor: '{COLORS["ink"]}', accentColor: '{COLORS["outside"]}',
     headerBackgroundColor: '{COLORS["ground"]}', headerTextColor: '{COLORS["muted"]}', headerColumnResizeHandleDisplay: 'none',
     borderColor: '{COLORS["rule-light"]}', wrapperBorder: false, wrapperBorderRadius: 0, borderRadius: 0,
-    rowHoverColor: '{COLORS["rule-light"]}', selectedRowBackgroundColor: 'rgba(63,107,58,0.1)'
+    rowHoverColor: '{COLORS["rule-light"]}', selectedRowBackgroundColor: '{COLORS["outside-tint"]}', browserColorScheme: 'inherit'
 }})"""
 
 
@@ -48,6 +49,12 @@ def long_date():
     return f"{today:%A, %B} {today.day}, {today.year}"
 
 
+def theme_buttons():
+    """Auto · Light · Dark. The script in page.py handles the clicks."""
+    buttons = [html.Button(name, type="button", **{"data-pick-theme": name.lower()}) for name in THEMES]
+    return [buttons[0], " · ", buttons[1], " · ", buttons[2]]
+
+
 def masthead(current):
     return html.Header([
         html.Div("The Garden Almanac · Oregon", className="masthead-name"),
@@ -55,6 +62,7 @@ def masthead(current):
         html.Nav([
             html.A(name, href=href, **({"aria-current": "page"} if name == current else {})) for name, href in TABS
         ], **{"aria-label": "Sections"}),
+        html.Div(theme_buttons(), id="theme-control", className="theme-control", role="group", **{"aria-label": "Colors"}),
     ], className="masthead")
 
 
@@ -140,6 +148,8 @@ sun_and_soil = html.Section([
     html.Div([
         dcc.Graph(id="daylight-chart", config={"displayModeBar": False}),
         dcc.Graph(id="temperature-chart", config={"displayModeBar": False}),
+        dcc.Store(id="daylight-figure"),
+        dcc.Store(id="temperature-figure"),
     ], className="charts"),
     html.P("Daylight: the steps are the clock changes in March and November. Temperature: average highs and lows since 1940, "
            "and soil in the top 3 inches, smoothed over a week.",
@@ -276,6 +286,7 @@ def layout():
     return html.Div([
         dcc.Store(id="opened"),
         dcc.Store(id="is-phone"),
+        dcc.Store(id="theme"),  # light or dark, set when it changes: see callbacks/theme.py
         # The open page's plan. open_page.py fills these, then saves every change to garden-plan.
         dcc.Store(id="city-store"),
         dcc.Store(id="selected-plants-store"),

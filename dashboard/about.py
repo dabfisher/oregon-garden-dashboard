@@ -2,7 +2,7 @@
 # The "How this works" page at /about. Plain HTML: it has nothing to click on, so
 # it doesn't need Dash, and opening it doesn't start the dashboard's callbacks.
 
-from dashboard.layout import GITHUB, TABS, long_date
+from dashboard.layout import GITHUB, TABS, THEMES, long_date
 from dashboard.page import HEAD
 
 RULES = f"{GITHUB}/blob/main/docs/PLANTING_RULES.md"
@@ -77,6 +77,7 @@ BODY = f"""
 def about_page():
     current = ' aria-current="page"'
     tabs = "".join(f'<a href="{href}"{current if href == "/about" else ""}>{name}</a>' for name, href in TABS)
+    themes = " · ".join(f'<button type="button" data-pick-theme="{name.lower()}">{name}</button>' for name in THEMES)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -92,6 +93,7 @@ def about_page():
         <div class="masthead-name">The Garden Almanac · Oregon</div>
         <div class="masthead-date">{long_date()}</div>
         <nav aria-label="Sections">{tabs}</nav>
+        <div class="theme-control" role="group" aria-label="Colors">{themes}</div>
     </header>
     <main>{BODY}</main>
     <footer class="footer">

@@ -2,7 +2,8 @@
 # The almanac's colors and fonts, used by the CSS and by the Plotly charts
 
 # Color only where it means something. Everything else is ink on paper.
-COLORS = {
+# These two sets are the only place colors are written. They become CSS variables.
+LIGHT = {
     "ground":     "#FBFAF7",
     "ink":        "#1B1D1A",
     "muted":      "#5E625A",
@@ -15,6 +16,28 @@ COLORS = {
     "outside":    "#3F6B3A",  # plant outside
     "outside-tint": "rgba(63,107,58,0.12)",
 }
+DARK = {
+    "ground":     "#161813",
+    "ink":        "#E9E7DF",
+    "muted":      "#A2A69B",
+    "rule":       "#3A3D35",
+    "rule-light": "#2A2D26",
+    "frost":      "#86AEDB",
+    "frost-tint": "rgba(134,174,219,0.16)",
+    "soil":       "#D9A35A",
+    "soil-text":  "#D9A35A",
+    "outside":    "#86B77A",
+    "outside-tint": "rgba(134,183,122,0.14)",
+}
+
+# What the rest of the code uses: COLORS["ink"] is "var(--ink)", whichever set is showing.
+# Plotly can't read variables, so callbacks/theme.py fills them in for the charts.
+COLORS = {name: f"var(--{name})" for name in LIGHT}
+
+
+def css_variables(colors, scheme):
+    return " ".join(f"--{name}: {value};" for name, value in colors.items()) + f" color-scheme: {scheme};"
+
 
 SERIF = "Newsreader, Georgia, serif"
 SANS = "'Instrument Sans', Arial, sans-serif"
