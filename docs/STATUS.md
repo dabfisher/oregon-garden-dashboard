@@ -1,21 +1,22 @@
 # Status
 
-**Date:** 2026-12-23 (session 2, continued)
-**Branch + last commit:** `main`, merged by pull request from `docs/attribution-and-rules` @ `1acdb1a` (plus the commit updating this file).
-**Done:** data credits in the dashboard footer and README; `CLAUDE.md`; `docs/ROADMAP.md`.
+**Date:** 2026-12-23 (session 3)
+**Branch + last commit:** `test/data-checks-ci` @ `3cf86b5` (plus the docs commit updating this file). Pull request #2, not merged.
+**Done:** data tests, GitHub Actions, optional build date in `model.py`, stop rule, Phase 2 and 3 decisions. Phase 1 is complete.
 
 **Tested**
-- App loads in a browser with the footer at the bottom of the page. All 13 callbacks return 200.
-- Both footer links are in the rendered page and open the right sites (HTTP 200).
+- 67 checks pass locally, 1 skipped by design, for today's build and a 2027-01-15 build.
+- GitHub Actions is green on push and on the pull request, using only the tracked CSVs.
+- Today's 10 tables hold the same data before and after the `model.py` change.
 
-**Decision needed: what to do next**
-- A. Data tests and CI, the next step in `docs/ROADMAP.md`. **My pick.**
-- B. Make "CC BY 4.0" in the footer link to the license. One line; the README already has the link.
-- C. Fix the one-degree rounding mismatch from the Parking lot.
+**Decision needed: which Phase 2 item goes first**
+- A. One city list in `data/cities.csv`. Small, and later work builds on it. **My pick.**
+- B. Scheduled model rebuild, so Jan 1 needs no manual step.
+- C. Split `dashboard/app.py`. The biggest job.
 
 **Risks**
-- Open-Meteo's free API is for non-commercial use. Monetizing needs a paid plan.
 - `model.py` must be rerun by hand after Jan 1.
+- Open-Meteo's free API is for non-commercial use. Monetizing needs a paid plan.
 - Render is suspended. Before resuming, check that its Python version supports the pins.
 
-**Next 20-minute task:** pytest checks and CI: row counts, six cities, nulls, unique city + date, and a 2027 date.
+**Next 20-minute task:** merge pull request #2, then plan `data/cities.csv`.
