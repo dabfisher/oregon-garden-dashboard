@@ -279,6 +279,7 @@ con.execute("""
             p.growing_season,
             p.ideal_temp_min_f,
             p.max_viable_temp_f,
+            p.osu_coast_warm_crop,
             CAST(p.days_to_maturity AS INTEGER) AS days_to_maturity,
             -- Halfway from survivable to ideal, but never below 45 or above 60
             LEAST(60, GREATEST(45, (p.min_viable_temp_f + p.ideal_temp_min_f) / 2)) AS start_soil,
@@ -393,7 +394,12 @@ con.execute("""
     )
     SELECT * FROM usable
     UNION ALL
-    SELECT city, plant_id, 'None', NULL, NULL, NULL, NULL, 'season too short or cool'
+    -- OSU lists some warm crops for the coast that our numbers rule out there,
+    -- so say "marginal" instead of contradicting it. Astoria is our only coast city.
+    SELECT city, plant_id, 'None', NULL, NULL, NULL, NULL,
+           CASE WHEN city = 'Astoria' AND osu_coast_warm_crop
+                THEN 'marginal: choose early varieties and protect'
+                ELSE 'season too short or cool' END
     FROM plant_city
     WHERE NOT EXISTS (
         SELECT 1 FROM usable u

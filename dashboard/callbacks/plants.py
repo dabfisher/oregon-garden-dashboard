@@ -227,7 +227,7 @@ def update_gantt(selected_city, selected_plants):
 
     rows = []
     pollinator_labels = {}  # common_name -> emoji string
-    no_window = []          # plants whose season is too short or cool here
+    no_window = {}          # common_name -> why it has no dates here
     previous_end = {}       # common_name -> end of its earlier window
     for _, row in df.iterrows():
         name = row["common_name"]
@@ -240,7 +240,7 @@ def update_gantt(selected_city, selected_plants):
             pollinator_labels[name] = {"icons": icons}
 
         if row["status"] != "ok":
-            no_window.append(name)
+            no_window[name] = row["status"].capitalize()
             continue
 
         when = f"{row['outdoor_start']:%b} {row['outdoor_start'].day} to {row['last_planting']:%b} {row['last_planting'].day}"
@@ -280,10 +280,10 @@ def update_gantt(selected_city, selected_plants):
         type="category", categoryorder="array", categoryarray=names,
         range=[len(names) - 0.5, -0.5],
     )
-    for name in no_window:
+    for name, reason in no_window.items():
         fig.add_annotation(
             x=0.5, xref="paper", y=name, yref="y",
-            text=f"Season too short or cool in {selected_city}",
+            text=f"{selected_city}: {reason}",
             showarrow=False, font=dict(size=11, color=COLORS["muted"]),
         )
 

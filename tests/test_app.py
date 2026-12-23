@@ -117,6 +117,7 @@ def test_chart_and_export_show_both_windows(client):
 
 def test_plant_without_a_window_is_explained(client):
     """A plant that can't ripen in a city must say so, not leave a gap."""
-    results = run_callbacks(client, "Astoria", ["Habanero"])
-    assert "too short or cool in Astoria" in str(results["gantt-chart.figure"]["layout"])
-    assert "too short or cool" in results["export-download.data"]["content"]
+    results = run_callbacks(client, "Astoria", ["Luffa", "Tomato"])
+    for reason in ["too short or cool", "choose early varieties and protect"]:
+        assert reason in str(results["gantt-chart.figure"]["layout"])
+        assert reason in results["export-download.data"]["content"]

@@ -181,6 +181,14 @@ def test_fall_window_exists(built, pattern):
     assert missing == []
 
 
+def test_marginal_only_on_the_coast(built):
+    """The label comes from OSU's coast column, so it can't apply inland."""
+    con, _ = built
+    assert con.execute(
+        "SELECT DISTINCT city FROM planting_windows WHERE status LIKE 'marginal%'"
+    ).fetchall() == [("Astoria",)]
+
+
 def test_two_windows_never_overlap(built):
     """Overlapping bars hide each other on the chart."""
     con, _ = built

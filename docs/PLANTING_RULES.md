@@ -83,8 +83,12 @@ From when soil cools to 55°F until it reaches 40°F, or December 15 at the late
 Eight weeks from the first day outside (our choice). OSU says to plant berries in early spring. Fall planting also works in western Oregon but isn't shown.
 
 ### 8. No workable window
-A window under 7 days is dropped. A plant with none left shows "Season too short or cool":
-- **Astoria (34):** most tomatoes, all peppers, melons and winter squash, plus eggplant, okra and others
+A window under 7 days is dropped. A plant with none left shows one of two messages.
+
+**"Marginal: choose early varieties and protect"** (Astoria only, 17 plants): most tomatoes, plus all peppers, pumpkin and winter squash. Our numbers rule these out, but EM 9027 gives planting dates for them on the coast. `osu_coast_warm_crop` in `plants.csv` marks them. Danny chose this wording on 2026-12-23.
+
+**"Season too short or cool":**
+- **Astoria (17):** melons, eggplant, okra, sweet potato, lima bean and others. EM 9027 calls those five "not suitable" on the coast.
 - **Bend (8):** Sweet Potato, Habanero, Butternut Squash, Cumin, Watermelon, Honeydew, Luffa, Bitter Melon
 - **Eugene (4):** Sweet Potato, Habanero, Cumin, Luffa
 - **Portland and Hood River (3 each):** Habanero, Cumin, Luffa
@@ -133,7 +137,7 @@ OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 da
 - **(f)** **Biggest vegetable mismatch.** The formula says there's time, but growth slows more in fall than 14 days allows for. PNW 548 also stops at July for winter carrots.
 - **(g)** We wait for soil to cool to 55°F. OSU allows September.
 
-**Biggest mismatch overall, outside the 24 rows: tomatoes in Astoria.** We say the season is too short or cool. OSU lists May to June for the coast. Our soil data only reaches 57.5°F there on June 18, too late for a 75-day tomato. OSU also says coastal air and soil may be too cool for warm crops, so varieties and protection matter. Cherry Tomato does get a window.
+**Biggest mismatch overall, outside the 24 rows: tomatoes in Astoria.** We find no workable window; OSU lists May to June for the coast. The page says "Marginal" (rule 8). Our soil data only reaches 57.5°F there on June 18, too late for a 75-day tomato. OSU also says coastal air and soil may be too cool for warm crops, so varieties and protection matter. Cherry Tomato does get a window.
 
 ## Missing data
 Columns that would replace a guess:
