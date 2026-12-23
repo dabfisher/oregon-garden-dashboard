@@ -26,7 +26,7 @@ python scripts/ingest_forecast.py   # live forecast; overwrites tracked data/wea
 python scripts/model.py             # builds data/weather.db from the CSVs
 python dashboard/app.py             # http://127.0.0.1:8050
 ```
-There are no automated tests yet.
+**Tests:** `pip install -r requirements-dev.txt`, then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
 
 ## Folder map
 - `scripts/ingest_forecast.py`: Open-Meteo, 30 past days + 10 forecast days. Also rebuilds the weather and irrigation tables.
@@ -34,6 +34,7 @@ There are no automated tests yet.
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
 - `dashboard/app.py`: Dash layout, callbacks and the 6am Pacific forecast refresh.
+- `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
 - `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`.
 

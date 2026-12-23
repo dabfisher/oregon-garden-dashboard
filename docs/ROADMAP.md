@@ -1,11 +1,11 @@
 # Roadmap
 
-## Phase 1: Trustworthy and runnable (now)
+## Phase 1: Trustworthy and runnable (done)
 - [x] Runs from a fresh clone using only the README
 - [x] Data sources credited
-- [ ] **Next:** data tests + CI
+- [x] Data tests + CI
 
-## Phase 2: Easier to maintain
+## Phase 2: Easier to maintain (next)
 - [ ] Split `dashboard/app.py` into smaller files
 - [ ] Reliable ingest: the historical and sun scripts should reject partial pulls, as the forecast script does
 - [ ] One city list: move it into `data/cities.csv`, read by all three ingest scripts (it's hardcoded in each today)
