@@ -1,0 +1,65 @@
+"""Checks on data/plant_spacing.csv, and that the checks catch bad rows."""
+
+import sys
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from check_spacing import biggest_changes, problems
+
+SPACING = pd.read_csv(ROOT / "data" / "plant_spacing.csv")
+PLANTS = pd.read_csv(ROOT / "data" / "plants.csv")
+
+
+def test_the_spacing_table_is_sound():
+    assert problems(SPACING, PLANTS) == []
+
+
+@pytest.mark.parametrize("plant_id, column, value, said", [
+    (1, "ground_per_sq_ft", None, "ground_per_sq_ft is missing"),
+    (1, "ground_per_sq_ft", 40, "outside 0.02 to 16"),
+    (1, "vertical_per_sq_ft", 0.1, "more room on a trellis"),
+    (1, "in_row_in", 2000, "in_row_in"),
+    (1, "source_url", None, "no source_url"),
+    (1, "confidence", "guess", "unknown confidence"),
+    (69, "source_url", "https://example.com", "estimated, but names a source"),
+    (1, "notes", None, "no note"),
+    (1, "plant_id", 2, "listed twice"),
+    (1, "plant_id", 9999, "not in plants.csv"),
+])
+def test_bad_rows_are_caught(plant_id, column, value, said):
+    bad = SPACING.copy()
+    bad.loc[bad["plant_id"] == plant_id, column] = value
+    assert any(said in problem for problem in problems(bad, PLANTS))
+
+
+def test_a_missing_plant_is_caught():
+    assert problems(SPACING[SPACING["plant_id"] != 1], PLANTS) == ["no spacing row: plant_id 1"]
+
+
+@pytest.mark.parametrize("name, ground, vertical", [
+    ("Carrot", 16, None), ("Lettuce", 4, None), ("Bush Bean", 9, None), ("Broccoli", 1, None),
+    ("Tomato", 0.33, 1), ("Cucumber", 0.444, 1), ("Pole Bean", 0.444, 8), ("Pumpkin", 0.042, None),
+])
+def test_well_known_counts(name, ground, vertical):
+    """Read from the charts by hand, so a shifted row or column can't slip in."""
+    row = SPACING.set_index("plant_id").loc[PLANTS.set_index("common_name").loc[name, "plant_id"]]
+    assert row["ground_per_sq_ft"] == ground
+    assert pd.isna(row["vertical_per_sq_ft"]) if vertical is None else row["vertical_per_sq_ft"] == vertical
+
+
+def test_vines_on_the_ground_match_the_published_rows():
+    """A derived vine is 144 square inches over (in the row x between rows)."""
+    vines = SPACING[SPACING["notes"].str.contains("Vine on the ground")]
+    assert len(vines) == 11
+    worked_out = 144 / vines["in_row_in"] / vines["between_rows_in"]
+    assert (worked_out - vines["ground_per_sq_ft"]).abs().max() < 0.001
+
+
+def test_biggest_changes_are_ranked():
+    top = biggest_changes(SPACING, PLANTS)
+    assert len(top) == 20 and top["change"].is_monotonic_decreasing
