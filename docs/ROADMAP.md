@@ -10,7 +10,7 @@
 - [x] Reliable ingest: all three scripts reject a pull with a missing city and keep the old CSV
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [x] Scheduled model rebuild, so a new year needs no manual step
-- [ ] Dependency upgrades. Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, APScheduler 3.11 and requests 2.34 are done; gunicorn 27 and Plotly 7 are left, one pull request each
+- [ ] Dependency upgrades. Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, APScheduler 3.11, requests 2.34 and gunicorn 27 are done; Plotly 7 is left
 
 ## Phase 3: Correct and clear (after Phase 2)
 From the 2026-12-23 review of the live site:
@@ -37,6 +37,7 @@ Orchestration (Airflow or Dagster) comes after Phase 4.
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
+- **Slow Open-Meteo delays startup:** the app fetches the forecast before it serves pages. In the gunicorn test, API timeouts and retries stretched some starts to about 50 seconds.
 - **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
 - **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.
 - **Feb 29 is missing in leap years:** building for 2028 gives 365 days per city, because the stored 2026 sun times have no Feb 29.

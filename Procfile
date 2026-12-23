@@ -1,1 +1,1 @@
-web: gunicorn dashboard.app:server
+web: gunicorn --no-control-socket dashboard.app:server

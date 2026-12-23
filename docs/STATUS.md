@@ -1,22 +1,23 @@
 # Status
 
 **Date:** 2026-12-23 (session 8)
-**Branch + last commit:** `chore/upgrade-dash-apscheduler-requests`, pull request open, not merged yet.
-**Done:** Dash 4.0.0 to 4.5.2, APScheduler 3.10.4 to 3.11.4, requests 2.32.5 to 2.34.2. `render.yaml` now says `checksPass`: Render deploys only after CI passes.
+**Branch + last commit:** `chore/upgrade-gunicorn`, pull request open, not merged yet.
+**Done**
+- Live since 7:03am: Dash 4.5.2, APScheduler 3.11.4, requests 2.34.2 (pull request #10). No downtime.
+- In this pull request: gunicorn 25.1.0 to 27.0.1.
 
-**Fix worth an interview story:** `app.py` imported `pytz`, but `requirements.txt` never listed it. It came along with APScheduler 3.10, and 3.11 dropped it, so a clean install crashed at startup. Upgrading inside the old `.venv` would have hidden this. The app now uses Python's built-in time zones.
+**Fixes worth an interview story**
+- **The outage, reproduced:** with gunicorn's control socket on, 3 of 20 Linux starts froze at the same log line as the 2026-12-23 outage. With it off, 0 of 60 did. Strong evidence, not proof. Test run: GitHub Actions 51365917349.
+- **Hidden dependency:** `app.py` used `pytz`, which only APScheduler 3.10 installed. A clean install of 3.11 crashed; the old `.venv` would have hidden it.
 
 **Tested**
-- 88 checks pass in a clean install, 1 skipped by design.
-- The layout and 519 callback runs match the old versions exactly, for all 6 cities.
-- In Edge, charts, plant table, city switch, Clear and CSV export match the live site.
-- Not tested: gunicorn with these versions (it doesn't run on Windows), so the Render deploy is the first full test.
+- Live site after #10: all 13 callbacks work for all 6 cities, one database build in the logs.
+- gunicorn 27.0.1 on Linux with Render's default settings: 20 clean starts, all callbacks work.
+- Not tested: the 5:55 and 6:00am jobs on the new versions. Check the Render logs on 2026-12-24.
 
-**Decision needed: which major upgrade goes first**
-- A. gunicorn 25 to 27. `--no-control-socket` still exists in 27.0.1. **My pick:** no change to the page.
-- B. Plotly 6 to 7. New chart engine, so every chart needs a visual check.
+**Decision needed:** merge the gunicorn pull request (**my pick**, then watch the deploy) or wait. The live site already has the control socket off, so it isn't urgent.
 
 **Risks**
 - If `WEB_CONCURRENCY` goes above 1 (for example on a bigger plan), the app skips its startup build and has no database. If that build fails, the app doesn't start.
 
-**Next 20-minute task:** merge this, watch the deploy, then plan the gunicorn upgrade.
+**Next 20-minute task:** merge gunicorn, then try Plotly 6.5.2 to 7.2.0 in a scratch copy. First check that Dash 4.5.2 works with it. Charts must work but needn't look identical: Danny plans to rebuild the visuals.
