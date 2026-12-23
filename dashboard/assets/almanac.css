@@ -134,6 +134,9 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .text-link { font: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; }
 
 /* Saving, under the picker and the planner */
+.link-notice { margin-top: 12px; }
+.opening { visibility: hidden; animation: appear 0s 3s forwards; }
+@keyframes appear { to { visibility: visible; } }
 .save { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; border-top: 1px solid var(--rule); padding-top: 16px; }
 .save p { max-width: 640px; font-size: 19px; }
 .save-links { display: flex; gap: 22px; font: 14px/1.4 var(--sans); }

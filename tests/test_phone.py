@@ -1,5 +1,6 @@
-"""Opens each tab 375px wide in a real browser: nothing may scroll sideways,
-and no text may be smaller than 12px.
+"""Opens each tab 375px wide in a real browser: nothing may scroll sideways, and no
+text may be smaller than 12px. Also checks that a saved plan comes back, that a
+change is saved, and that a second open tab picks it up.
 
 Uses the Edge or Chrome already on the computer, so it needs no extra package.
 The page loads in a 375px frame, because browsers won't make a window that
@@ -35,7 +36,12 @@ from dashboard.app import app
 
 @app.server.route("/phone-frame")
 def frame():
-    return """<iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
+    return """<script>
+    localStorage.setItem("garden-plan", JSON.stringify({city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
+        bed: {width: 4, length: 8, counts: {Tomato: 2}}}));
+    const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
+    </script>
+    <iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
     <iframe id=planner src="/planner" style="width:375px;height:812px;border:0"></iframe>
     <iframe id=about src="/about" style="width:375px;height:812px;border:0"></iframe><script>
     const inside = id => document.getElementById(id).contentDocument;
@@ -68,8 +74,20 @@ def frame():
                         .map(e => e.textContent.slice(0, 30)).slice(0, 5),
                 };
             }
-            fetch("/phone-result", {method: "POST", body: JSON.stringify({
-                ready: Boolean(ready), pages: measured, gridHidden: gridHidden})});
+            const back = {picked: doc.getElementById("picked-plants").textContent,
+                          city: doc.getElementById("city-dropdown").textContent, plan: saved()};
+            inside("planner").body.dataset.old = "yes";  // gone once that tab reloads
+            doc.getElementById("clear-button").click();
+            const changed = Date.now();
+            const change = setInterval(() => {
+                const other = inside("planner");
+                const reloaded = other.body && !other.body.dataset.old && Boolean(other.querySelector(".block"));
+                if (!(reloaded && saved().plants.length === 0) && Date.now() - changed < 10000) return;
+                clearInterval(change);
+                fetch("/phone-result", {method: "POST", body: JSON.stringify({
+                    ready: Boolean(ready), pages: measured, gridHidden: gridHidden,
+                    back: back, after: saved(), reloaded: reloaded})});
+            }, 200);
         }, 200);
     }, 200);</script>"""
 
@@ -133,6 +151,12 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
             assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
         # Chrome on Linux rounds the column widths up by 1px
         assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
+
+        plan = {"city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "counts": {"Tomato": 2}}}
+        assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
+        assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
+        assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
+        assert page["reloaded"], "the second tab kept its old plan"
     finally:
         for process in (window, server):
             if process:

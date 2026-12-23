@@ -123,7 +123,7 @@ def picker(plants, picked, is_phone):
         html.Aside([
             html.Strong("What picking does"),
             html.P("The briefing, the six weeks and the year above follow the plants you pick here."),
-            html.P("Your city and plants are saved in this browser, so they'll be here next time."),
+            html.P("Your city and plants are saved further down, with a link to copy as a backup."),
         ], className="note"),
     ], className="section with-note")
 
@@ -154,28 +154,35 @@ footer = html.Footer([
 ], className="footer")
 
 
-def save_section():
+def save_section(can_save):
     return html.Section([
-        html.P(["Saved in this browser: your city, plants and bed. ",
-                html.Span("To keep them anywhere else, copy the link: it holds the whole plan.", className="quiet")]),
+        html.P(["Saved in this browser: your city, plants and bed. " if can_save else
+                "This browser isn't letting the page save. ",
+                html.Span("To keep them anywhere else, copy the link: it holds the whole plan." if can_save else
+                          "To keep your plan, copy the link: it holds all of it.", className="quiet")]),
         html.Div([
-            # Clipboard is a plain div, so it needs a real button inside for the keyboard
-            dcc.Clipboard(id="copy-link", children=html.Button("Copy link to this plan", className="text-link"),
-                          copied_children=html.Button("Link copied", className="text-link")),
+            # open_page.py makes this work from the keyboard
+            dcc.Clipboard(id="copy-link", children="Copy link to this plan", copied_children="Link copied", className="text-link"),
             html.Button("Start over", id="start-over", className="text-link quiet"),
         ], className="save-links"),
     ], className="section save")
 
 
-def week_page(cities, plants, plan, is_phone):
+def link_notice(replaced):
+    return html.P("This plan came from a link. It replaced the one saved in this browser.",
+                  className="caption link-notice", role="status") if replaced else None
+
+
+def week_page(cities, plants, plan, is_phone, replaced, can_save):
     return [
         masthead("This week"),
+        link_notice(replaced),
         html.Main([
             lead(cities, plan["city"]),
             html.Section(id="six-weeks", className="section"),
             html.Section(id="year", className="section"),
             picker(plants, plan["plants"], is_phone),
-            save_section(),
+            save_section(can_save),
             weather,
             sun_and_soil,
         ]),
@@ -202,10 +209,11 @@ def bed_row(name, squares, count):
     ])
 
 
-def planner_page(plan):
+def planner_page(plan, replaced, can_save):
     bed = plan["bed"]
     return [
         masthead("Planner"),
+        link_notice(replaced),
         html.Main([
             html.Section([
                 html.Div([
@@ -241,19 +249,27 @@ def planner_page(plan):
                             "over the limit, the bed says by how much."], className="caption"),
                 ]),
             ], className="section bed-plan"),
-            save_section(),
+            save_section(can_save),
         ]),
         footer,
     ]
 
 
-layout = html.Div([
-    dcc.Store(id="opened"),
-    dcc.Store(id="is-phone"),
-    # The open page's plan. open_page.py fills these, then saves every change to garden-plan.
-    dcc.Store(id="city-store"),
-    dcc.Store(id="selected-plants-store"),
-    dcc.Store(id="bed-store"),
-    dcc.Store(id="garden-plan", storage_type="local"),
-    html.Div(id="page", className="page"),
-])
+# Shown until the server has built the tab. The line stays hidden for three seconds, so
+# it's only seen if something is wrong.
+def opening_page():
+    return [masthead(None), html.P("Opening the almanac. If this stays, reload the page.", className="intro opening")]
+
+
+# A function, so the date is today's and not the day the server started
+def layout():
+    return html.Div([
+        dcc.Store(id="opened"),
+        dcc.Store(id="is-phone"),
+        # The open page's plan. open_page.py fills these, then saves every change to garden-plan.
+        dcc.Store(id="city-store"),
+        dcc.Store(id="selected-plants-store"),
+        dcc.Store(id="bed-store"),
+        dcc.Store(id="garden-plan", storage_type="local"),
+        html.Div(opening_page(), id="page", className="page"),
+    ])

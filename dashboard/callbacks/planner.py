@@ -54,9 +54,11 @@ clientside_callback(
             counts: {...old.counts},
         };
         ids.forEach((id, i) => { bed.counts[id.plant] = Math.min(99, Math.max(0, Math.floor(counts[i]) || 0)); });
+        const totals = ids.map(id => String(id.squares * bed.counts[id.plant]));
+        // One is the default, so it isn't kept
+        ids.forEach(id => { if (bed.counts[id.plant] === 1) delete bed.counts[id.plant]; });
         const help = whole(width, 20) && whole(length, 40) ? "" :
             `A bed can be 1 to 20 feet by 1 to 40 feet, in whole feet. This one is still ${bed.width} by ${bed.length}.`;
-        const totals = ids.map(id => String(id.squares * bed.counts[id.plant]));
         return [JSON.stringify(bed) === JSON.stringify(old) ? window.dash_clientside.no_update : bed, help, totals];
     }""",
     Output("bed-store", "data", allow_duplicate=True),
