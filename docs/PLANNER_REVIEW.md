@@ -1,0 +1,78 @@
+# Planner and saving: review
+
+For Danny, 2026-12-23. Two pull requests: #17 (tabs, saving, shared links) and #18 (the planner). The target was the Planner picture in your zip, "D. Planner tab (v1) + save". `docs/design/planner.html` didn't exist. I left the zip where it was and didn't commit it.
+
+## Check it in 5 minutes
+On https://oregon-garden-dashboard.onrender.com:
+
+1. **Pick a city and three plants** on This week, then close the browser tab. Open the site again: they should still be there.
+2. **Open Planner.** Your three plants are in the bed. Change the size and a count. The sentence, the drawing and the list should agree.
+3. **Make it too full:** set a tomato's count to 12. The sentence turns ochre and says by how much, and the reason is under the bed.
+4. **Click "Copy link to this plan"** and open it in a private window. You should see the same city, plants and bed.
+5. **On your phone:** open the link. On an iPhone, tap Share, then "Add to Home Screen". On Android, use the browser menu.
+6. **Click "Start over"** when you're done. It asks first.
+
+## Pictures
+| | Desktop | Phone |
+|---|---|---|
+| Planner with the 20 starter plants | [picture](images/planner/starter-desktop.png) | [picture](images/planner/starter-phone.png) |
+| A bed that fits, as in your design | [picture](images/planner/fits-desktop.png) | [picture](images/planner/fits-phone.png) |
+| An over-full bed | [picture](images/planner/over-desktop.png) | [picture](images/planner/over-phone.png) |
+| A shared link opened fresh | [picture](images/planner/link-desktop.png) | [picture](images/planner/link-phone.png) |
+
+## How it works
+- **Saving** is in the browser, with no account. The browser sends the saved plan to the server when a page opens, and the server builds the page from it. So a default can't be saved over your plan while the page loads.
+- **A link** holds everything: `?city=bend&plants=1,2,14&bed=4x8&n=1:2`. The part after `?` disappears once it's read. Otherwise reloading or bookmarking would bring the old plan back over later changes.
+- **The layout** puts tall plants on the north rows, then bigger plants before smaller ones, each in the first free place. If something is left out but there are enough squares, it tries three other orders before giving up.
+
+## Where it differs from the picture or your brief
+- **The date stays at the top.** Your picture leaves it out, but the dates on This week depend on it.
+- **Numbers on small squares.** A name won't fit in one square on a phone, so the block shows the plant's number in the list.
+- **Tall plants don't always get the north edge.** If the bed only works another way, fitting everything wins.
+- **Tall plants** aren't only those with `needs_support`. Corn, sunflowers and a few others are listed in `planner.py`, because `plants.csv` has no height column and you asked for no new columns.
+- **"In this bed" is in alphabetical order,** except that a plant you add goes at the end until you reopen the page.
+- **Dots on the ruler:** two dates a day apart become one longer dot.
+- **The arrow beside the city** was already live from #16.
+
+## Not sure about
+- **The first thing people see is "over by 15 squares".** The 20 starter plants need 47 squares and a 4 by 8 bed has 32. It's true, but a gentler start might be a smaller starter bed.
+- **Opening someone's link replaces your saved plan,** as you asked. The page says so, but there's no way back. "Go back to my own plan" is in the Parking lot.
+- **Where `square_feet_needed` came from.** The page says "this site's plant list". I found no source for the numbers in the repo. One square is the minimum, so a single carrot takes a whole square.
+- **To take a plant out of the bed,** set its count to 0, or unpick it on This week.
+- **Safari can clear saved data** after about a week without a visit, and an iPhone home screen app keeps its own copy. "How this works" says to keep the link.
+
+## Tests
+294 checks pass and 2 are skipped by design. A real browser saves a plan, reopens it, changes it with a second tab open, adds a plant and types a count straight after. I also typed quickly in Edge 63 times with no mismatch, and repeated it with server replies delayed by up to 2 seconds.
+
+## What the reviewers found
+### Tabs, saving and links (8 findings, all fixed)
+| # | Finding | Fix |
+|---|---|---|
+| 1 | **A second open tab saved its old plan over a newer one,** and brought back a plan after "Start over" | The other tab reloads as soon as the plan changes |
+| 2 | Opening a link replaced a saved plan without saying so | The page says so |
+| 3 | No test would have noticed if saving stopped working | A real browser now saves, reopens and changes a plan |
+| 4 | "Copy link" lost the keyboard's place and wasn't announced | Works from the keyboard and is announced |
+| 5 | With saving blocked, "Start over" did nothing and the page still said "Saved" | Both fixed |
+| 6 | "They'll be here next time" promised too much | Reworded |
+| 7 | If the server failed, the page was blank | It shows the heading and says to reload |
+| 8 | Both tabs had the same browser title | The Planner has its own |
+
+### The planner
+9 findings, all fixed, with two limits noted below.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | **Typing while an added plant loaded could leave the drawing wrong** | Rows are added in the browser, not by the server |
+| 2 | **A count typed at that moment was lost,** and so was the cursor | Same fix |
+| 3 | **Typing 150 saved 0** and said everything fit | It keeps the last good count and says so |
+| 4 | Plants that fit were refused | Other layouts are tried first |
+| 5 | "Over by 4" while 14 squares were free made no sense | It says both, and says when a bed is too narrow |
+| 6 | Big beds on a phone were mostly unlabeled | A list by row, under the drawing |
+| 7 | Corn could end up south of squash and shade it | The tallest plants go first, and the wording promises less |
+| 8 | Screen reader wording, a faint focus mark, no hint on removing a plant | Fixed |
+| 9 | The tests missed all of this | Tests added |
+
+- **Limit:** four orders aren't every order, so a tight bed can still be refused when a cleverer layout exists. The page then says "this layout has no room", not that it can't be done.
+- **Limit:** clearing a box right after typing something unusable, such as -3, keeps the last good count instead of 0. The page says which count it kept.
+
+**Fixing these turned up one more, in saving:** opening a tab saved the plan it had just read, which could overwrite a newer one and reload the other tab while you typed. Now a page saves only after a change, or when it was opened from a link.
