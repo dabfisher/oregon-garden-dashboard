@@ -52,8 +52,7 @@ def run_callbacks(client, city, plants):
         "city-dropdown.id": "city-dropdown",
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
-        "plant-table.selected_rows": list(range(len(plants))),
-        "plant-table.data": table_rows,
+        "plant-grid.selectedRows": table_rows,
         "clear-button.n_clicks": 1,
         "export-button.n_clicks": 1,
     }
@@ -94,7 +93,7 @@ def test_every_callback_works(client, city):
     for chart in CHARTS:
         assert results[f"{chart}.figure"].get("data"), f"{chart} is empty for {city}"
     assert "°F" in str(results["today-stats-bar.children"])
-    assert results["plant-table.data"]
+    assert len(results["plant-grid.rowData"]) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
     assert results["plant-cards.children"]
     assert f"This week in {city}" in str(results["this-week.children"])
     assert "Tomato" in results["export-download.data"]["content"]
@@ -130,6 +129,20 @@ def test_top_section_in_every_season(client, monkeypatch, day):
     text = str(run_callbacks(client, "Portland", [])["this-week.children"])
     expected = {2: "Onion", 5: "Tomato", 8: "Lettuce", 11: "Garlic"}[day.month]
     assert expected in text
+
+
+def test_filters_match_the_grid(client):
+    """The filters compare text with the grid's own short labels. If one is
+    renamed without the other, the filter would hide every plant."""
+    from dashboard.callbacks.plants import filter_plant_grid
+    results = run_callbacks(client, "Portland", [])
+    rows = results["plant-grid.rowData"]
+    assert set(results["growing-season-filter.options"]) == {row["Season"] for row in rows}
+    assert set(results["harvest-type-filter.options"]) == {row["Type"] for row in rows}
+    model = filter_plant_grid("Cool", "Herb", "🐝")
+    assert {column: rule["filter"] for column, rule in model.items()} == {
+        "Season": "Cool", "Type": "Herb", "Pollinators": "🐝"}
+    assert any(row["Season"] == "Cool" and row["Type"] == "Herb" and "🐝" in row["Pollinators"] for row in rows)
 
 
 def test_watering_line():

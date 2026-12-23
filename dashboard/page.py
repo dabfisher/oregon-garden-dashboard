@@ -94,7 +94,7 @@ INDEX_STRING = f"""
             min-width: 0;
         }}
         .mag-sidebar {{
-            width: 290px;
+            width: 420px;
             flex-shrink: 0;
             padding: 24px 20px;
             background: {COLORS["panel"]};
@@ -252,6 +252,19 @@ INDEX_STRING = f"""
             padding-bottom: 6px;
             margin-bottom: 12px;
         }}
+
+        .plant-search {{
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 7px;
+            border: 1px solid {COLORS["border"]};
+            border-radius: 4px;
+            font-family: 'Lato', sans-serif;
+            font-size: 0.9rem;
+        }}
+
+        /* The filters above the grid already show what's filtered */
+        #plant-grid .ag-filter-icon {{ display: none; }}
 
         /* ── Plant cards (sidebar) ── */
         .plant-card {{

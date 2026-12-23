@@ -1,7 +1,7 @@
 # plants.py
 # Plant table, selection, cards, planting windows chart and CSV export
 
-from dash import callback, dcc, html, Input, Output, State
+from dash import callback, dcc, html, Input, Output, Patch, State
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
@@ -19,71 +19,78 @@ def pollinator_icons(plant):
     ]))
 
 
-# ── Plant table ───────────────────────────────────────────────────────────────
+# ── Plant picker ──────────────────────────────────────────────────────────────
 @callback(
-    Output("plant-table", "data"),
-    Output("plant-table", "columns"),
+    Output("plant-grid", "rowData"),
     Output("growing-season-filter", "options"),
     Output("harvest-type-filter", "options"),
-    Input("city-dropdown", "value"),
-    Input("growing-season-filter", "value"),
-    Input("harvest-type-filter", "value"),
-    Input("pollinator-filter", "value"),
+    Input("plant-grid", "id"),
 )
-def update_plant_table(selected_city, growing_season, harvest_type, pollinator):
-    if not selected_city:
-        return [], [], [], []
+def load_plant_grid(_):
     con = helpers.get_con()
-    season_opts = [{"label": r[0], "value": r[0]} for r in
-        con.execute("SELECT DISTINCT growing_season FROM plants ORDER BY growing_season").fetchall()]
-    type_opts = [{"label": r[0], "value": r[0]} for r in
-        con.execute("SELECT DISTINCT harvest_type FROM plants ORDER BY harvest_type").fetchall()]
-    query = """
+    # Short words, so all five columns fit without sideways scrolling
+    df = con.execute("""
         SELECT
             common_name AS "Plant",
-            plant_family AS "Family",
-            growing_season AS "Season",
-            harvest_type AS "Type",
+            REPLACE(growing_season, ' Season', '') AS "Season",
+            REPLACE(harvest_type, 'Vegetable', 'Veg') AS "Type",
             CASE WHEN direct_sow THEN 'Direct'
-                 ELSE CAST(weeks_indoor_before_transplant AS VARCHAR) || 'wk'
+                 ELSE CAST(CAST(weeks_indoor_before_transplant AS INTEGER) AS VARCHAR) || ' wk'
             END AS "Sow",
             CASE WHEN attracts_bees        THEN '🐝' ELSE '' END ||
             CASE WHEN attracts_butterflies THEN '🦋' ELSE '' END ||
             CASE WHEN attracts_hummingbirds THEN '🌺' ELSE '' END AS "Pollinators"
-        FROM plants WHERE 1=1
-    """
-    params = []
-    if growing_season:
-        query += " AND growing_season = ?"; params.append(growing_season)
-    if harvest_type:
-        query += " AND harvest_type = ?"; params.append(harvest_type)
-    if pollinator == "bees":
-        query += " AND attracts_bees = true"
-    elif pollinator == "butterflies":
-        query += " AND attracts_butterflies = true"
-    elif pollinator == "hummingbirds":
-        query += " AND attracts_hummingbirds = true"
-    query += " ORDER BY common_name"
-    df = con.execute(query, params).df()
+        FROM plants
+        ORDER BY common_name
+    """).df()
     con.close()
-    return df.to_dict("records"), [{"name": c, "id": c} for c in df.columns], season_opts, type_opts
+    return df.to_dict("records"), sorted(df["Season"].unique()), sorted(df["Type"].unique())
+
+
+# The grid always holds every plant and hides the ones that don't match. That
+# keeps picked plants picked while you filter for the next one.
+@callback(
+    Output("plant-grid", "filterModel"),
+    Input("growing-season-filter", "value"),
+    Input("harvest-type-filter", "value"),
+    Input("pollinator-filter", "value"),
+)
+def filter_plant_grid(season, harvest_type, pollinator):
+    def rule(kind, value):
+        return {"filterType": "text", "type": kind, "filter": value}
+
+    model = {}
+    if season:
+        model["Season"] = rule("equals", season)
+    if harvest_type:
+        model["Type"] = rule("equals", harvest_type)
+    if pollinator:
+        model["Pollinators"] = rule("contains", pollinator)
+    return model
+
+
+@callback(
+    Output("plant-grid", "dashGridOptions"),
+    Input("plant-search", "value"),
+)
+def search_plant_grid(text):
+    options = Patch()
+    options["quickFilterText"] = text or ""
+    return options
 
 
 # ── Store selected plants ─────────────────────────────────────────────────────
 @callback(
     Output("selected-plants-store", "data"),
-    Input("plant-table", "selected_rows"),
-    State("plant-table", "data"),
+    Input("plant-grid", "selectedRows"),
 )
-def store_selected_plants(selected_rows, table_data):
-    if not selected_rows or not table_data:
-        return []
-    return [table_data[i]["Plant"] for i in selected_rows]
+def store_selected_plants(selected_rows):
+    return [row["Plant"] for row in selected_rows or []]
 
 
 # ── Clear selection ───────────────────────────────────────────────────────────
 @callback(
-    Output("plant-table", "selected_rows"),
+    Output("plant-grid", "selectedRows"),
     Input("clear-button", "n_clicks"),
     prevent_initial_call=True,
 )
