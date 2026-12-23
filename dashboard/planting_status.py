@@ -2,8 +2,7 @@
 # What to do with each plant on a given day, worked out from its planting windows
 
 from datetime import timedelta
-
-import pandas as pd
+from itertools import groupby
 
 START_INDOORS = "Start indoors"
 SOW_AGAIN = "Sow again"
@@ -65,8 +64,18 @@ def plant_actions(plant, windows, today):
     if upcoming:
         when, what = min(upcoming)
         return [(f"Not yet: starts {day(when)}", what)]
-    first = min(w["indoor_start"] or w["outdoor_start"] for w in windows)
-    return [(TOO_LATE, f"Next starts around {day(first)}")]
+    return [(TOO_LATE, f"Next starts around {day(next_start(windows, today))}")]
+
+
+def next_start(windows, today):
+    """The next date anything starts, or None. After the last one of the year,
+    that's next year's first, on about the same date."""
+    starts = [d for w in windows for d in (w["indoor_start"], w["outdoor_start"]) if d]
+    if not starts:
+        return None
+    later = [d for d in starts if d > today]
+    # 365 days on is close enough for "around", and safe on Feb 29
+    return min(later) if later else min(starts) + timedelta(days=365)
 
 
 def frost_warning(plant, forecast):
@@ -84,7 +93,9 @@ def frost_warning(plant, forecast):
 
 def load_plants(con, city, names):
     """[(plant, its windows), ...] in name order."""
-    df = con.execute("""
+    # Plain rows, not a DataFrame: pandas turns an empty interval into NaN, which
+    # counts as true and breaks the date maths
+    result = con.execute("""
         SELECT p.common_name, p.plant_family, p.planting_pattern, p.direct_sow,
                p.weeks_indoor_before_transplant, p.min_viable_temp_f,
                p.attracts_bees, p.attracts_butterflies, p.attracts_hummingbirds,
@@ -94,12 +105,10 @@ def load_plants(con, city, names):
         JOIN planting_windows w USING (plant_id)
         WHERE w.city = ? AND list_contains(?, p.common_name)
         ORDER BY p.common_name, w.outdoor_start
-    """, [city, list(names)]).df()
-    for column in ["indoor_start", "outdoor_start", "last_planting_date"]:
-        df[column] = [None if pd.isna(d) else pd.Timestamp(d).date() for d in df[column]]
-    df = df.astype(object)
-    df["repeat_every_weeks"] = [None if pd.isna(n) else int(n) for n in df["repeat_every_weeks"]]
-    groups = [rows.to_dict("records") for _, rows in df.groupby("common_name", sort=True)]
+    """, [city, list(names)])
+    columns = [c[0] for c in result.description]
+    rows = [dict(zip(columns, row)) for row in result.fetchall()]
+    groups = [list(g) for _, g in groupby(rows, key=lambda r: r["common_name"])]
     return [(windows[0], windows) for windows in groups]
 
 
@@ -118,5 +127,6 @@ def week_plan(con, city, names, today):
         warning = None
         if goes_outside:
             warning = frost_warning(plant, forecast) if forecast else "No forecast: check for frost"
-        plan.append({"plant": plant, "actions": actions, "warning": warning})
+        plan.append({"plant": plant, "actions": actions, "warning": warning,
+                     "next_start": next_start(windows, today)})
     return plan

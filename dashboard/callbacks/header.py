@@ -1,10 +1,9 @@
 # header.py
 # City list, date and today's stats bar
 
-from datetime import datetime
-
 from dash import callback, html, Input, Output
 
+from dashboard import helpers
 from dashboard.helpers import fmt_time, get_con
 from dashboard.theme import COLORS
 
@@ -30,7 +29,7 @@ def populate_city_dropdown(_):
     Input("city-dropdown", "id"),
 )
 def update_header_date(_):
-    now = datetime.now()
+    now = helpers.today()
     return [
         html.Div(now.strftime("%A"), className="mag-date-dow"),
         html.Div(now.strftime("%B %d, %Y"), className="mag-date-full"),
@@ -49,15 +48,15 @@ def update_today_bar(selected_city):
     con = get_con()
     today_row = con.execute("""
         SELECT temp_max, temp_min FROM six_weeks_weather
-        WHERE city = ? AND date = CAST(CURRENT_DATE AS DATE)
+        WHERE city = ? AND date = ?
         LIMIT 1
-    """, [selected_city]).fetchone()
+    """, [selected_city, helpers.today()]).fetchone()
 
     sun_row = con.execute("""
         SELECT sunrise, sunset FROM daily_data
-        WHERE city = ? AND date = CAST(CURRENT_DATE AS DATE)
+        WHERE city = ? AND date = ?
         LIMIT 1
-    """, [selected_city]).fetchone()
+    """, [selected_city, helpers.today()]).fetchone()
     con.close()
 
     high_str = f"{int(today_row[0])}°F" if today_row else "—"

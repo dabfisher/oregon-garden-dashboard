@@ -43,6 +43,9 @@ layout = html.Div([
         # ── Main column ──
         html.Div([
 
+            # The answer first: what to do this week
+            html.Div(id="this-week", className="week-panel"),
+
             # Today's stats bar
             html.Div(id="today-stats-bar", className="today-bar"),
 

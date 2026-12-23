@@ -96,6 +96,7 @@ def test_every_callback_works(client, city):
     assert "°F" in str(results["today-stats-bar.children"])
     assert results["plant-table.data"]
     assert results["plant-cards.children"]
+    assert f"This week in {city}" in str(results["this-week.children"])
     assert "Tomato" in results["export-download.data"]["content"]
 
 
@@ -108,6 +109,36 @@ def test_watering_labels():
     assert watering_label("No irrigation needed", 7) == "OK ✓"
     for month in (11, 12, 1, 2):
         assert watering_label("Irrigation needed", month) == "Not needed<br>in winter"
+
+
+def test_top_section_before_any_plants_are_picked(client):
+    """A first-time visitor must get an answer without picking anything. A
+    misspelled name in the starter list would silently drop that plant."""
+    from dashboard.callbacks.this_week import COMMON_PLANTS
+    names = set(pd.read_csv(ROOT / "data" / "plants.csv")["common_name"])
+    assert set(COMMON_PLANTS) <= names
+    text = str(run_callbacks(client, "Bend", [])["this-week.children"])
+    for part in ["This week in Bend", "Start indoors", "Plant outside", "Sow again", "Plant for fall", "Watering:"]:
+        assert part in text
+
+
+@pytest.mark.parametrize("day", [date(date.today().year, m, 20) for m in (2, 5, 8, 11)])
+def test_top_section_in_every_season(client, monkeypatch, day):
+    """Run on four dates, because the lists are empty for most of winter."""
+    from dashboard import helpers
+    monkeypatch.setattr(helpers, "today", lambda: day)
+    text = str(run_callbacks(client, "Portland", [])["this-week.children"])
+    expected = {2: "Onion", 5: "Tomato", 8: "Lettuce", 11: "Garlic"}[day.month]
+    assert expected in text
+
+
+def test_watering_line():
+    from dashboard.callbacks.this_week import watering_line
+    assert "not needed in winter" in watering_line((0.0, 7), date(2026, 1, 15))
+    assert "add about 0.7 in" in watering_line((0.3, 7), date(2026, 7, 15))
+    assert "not needed" in watering_line((1.2, 7), date(2026, 7, 15))
+    # No data must not read as "no rain"
+    assert "no rain data" in watering_line((None, 0), date(2026, 7, 15))
 
 
 def test_header_year_is_current(client):

@@ -126,6 +126,52 @@ INDEX_STRING = f"""
             margin: 20px 0;
         }}
 
+        /* ── This week ── */
+        .week-panel {{
+            background: white;
+            border: 1px solid {COLORS["border"]};
+            border-top: 4px solid {COLORS["forest"]};
+            border-radius: 2px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }}
+        .week-hed {{
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 4px 16px;
+            margin-bottom: 14px;
+        }}
+        .week-hed h2 {{
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+        }}
+        .week-hed span {{ font-size: 0.8rem; color: {COLORS["muted"]}; }}
+        .week-lists {{
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px 20px;
+        }}
+        .week-list h3 {{
+            font-size: 0.85rem;
+            color: {COLORS["forest"]};
+            border-bottom: 1px solid {COLORS["border"]};
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+        }}
+        .week-list ul {{ list-style: none; }}
+        .week-list li {{ font-size: 0.8rem; line-height: 1.35; margin-bottom: 5px; }}
+        .week-none {{ font-size: 0.8rem; color: {COLORS["muted"]}; }}
+        .week-warning {{ color: {COLORS["terracotta"]}; font-weight: 700; }}
+        .week-next {{ font-size: 0.9rem; margin-top: 12px; }}
+        .week-water {{
+            font-size: 0.9rem;
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px solid {COLORS["border"]};
+        }}
+
         /* ── Today stats bar ── */
         .today-bar {{
             display: flex;

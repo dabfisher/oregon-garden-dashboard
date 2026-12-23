@@ -1,12 +1,13 @@
 # seasonal.py
 # Seasonal conditions chart and the average last freeze card
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from dash import callback, Input, Output
 import plotly.graph_objects as go
 import pandas as pd
 
+from dashboard import helpers
 from dashboard.helpers import get_con, time_to_decimal
 from dashboard.theme import CHART_LAYOUT, COLORS
 
@@ -144,7 +145,7 @@ def update_seasonal_chart(selected_city):
         ))
 
     # Today line — use add_shape to avoid plotly annotation mean bug
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    today_str = helpers.today().strftime("%Y-%m-%d")
     fig.add_shape(
         type="line", xref="x", yref="paper",
         x0=today_str, x1=today_str, y0=0, y1=1,

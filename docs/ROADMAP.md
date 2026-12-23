@@ -17,7 +17,7 @@ From the 2026-12-23 review of the live site:
 - [x] Per-plant planting windows instead of group averages; a window ends at the last good planting date, not at maturity; fall crops for cool-season plants. Rules and OSU spot check: [PLANTING_RULES.md](PLANTING_RULES.md).
 - [x] An honest "What to plant this week": account for season, frost dates, and indoor start vs sowing outside ("start indoors", "sow outside", "not yet").
 - [x] Show the watering signal: color rain bars by irrigation status (`update_temp_precip` already works out `bar_colors` but never uses it) and keep the OK/Needed labels visible.
-- [ ] Lead with the answer: this week's actions for the selected city at the top, with suggestions before any plants are picked.
+- [x] Lead with the answer: this week's actions for the selected city at the top, with suggestions before any plants are picked.
 - [ ] Plant picker: a search box and readable columns. Dash will drop its built-in table in a future major version and recommends AG Grid, so switch here.
 - [ ] Works on a phone.
 - [ ] Chart cleanup: simplify Seasonal Conditions, fix clipped labels and legends over data, readable legend titles.
