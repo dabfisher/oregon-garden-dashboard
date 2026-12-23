@@ -220,6 +220,12 @@ def test_unusable_saved_plan_falls_back(client, saved):
     assert open_tab(client, saved=saved)[1] == fresh
 
 
+def test_starting_counts_are_not_kept(client):
+    """The page drops them, so keeping one would make opening the page look like a change."""
+    saved = {"plants": ["Carrot"], "bed": {"counts": {"Carrot": 16, "Tomato": 3}}}
+    assert open_tab(client, saved=saved)[1]["bed"]["counts"] == {"Tomato": 3}
+
+
 # ── Shared links ──────────────────────────────────────────────────────────────
 PLANT_IDS = pd.read_csv(ROOT / "data" / "plants.csv").set_index("common_name")["plant_id"].to_dict()
 
@@ -329,6 +335,17 @@ def test_grow_up_puts_climbers_on_a_trellis(client):
     assert draw(["Lettuce"], mode="up")["trellis"] == "Nothing in this bed is on a trellis."
     full = draw(["Tomato"], 4, 4, {"Tomato": 6}, mode="up")
     assert full["fit"] == "The trellis is full, with no room for tomato. 12 squares are free in the rest of the bed."
+
+
+@pytest.mark.parametrize("picked, width, length, counts, fit", [
+    # Counted in squares this is over by one, but the trellis is the limit
+    (["Tomato"], 4, 8, {"Tomato": 33}, "The trellis is full, with no room for tomato. 24 squares are free in the rest of the bed."),
+    (["Marionberry"], 20, 3, {}, "The trellis is too short for marionberry. 60 squares are free in the rest of the bed."),
+    (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "The trellis is full, with no room for tomato. The bed is also over by 2 squares."),
+    (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "The trellis is full, with no room for tomato."),
+])
+def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
+    assert draw(picked, width, length, counts, mode="up")["fit"] == fit
 
 
 def test_small_squares_use_the_list_numbers(client):

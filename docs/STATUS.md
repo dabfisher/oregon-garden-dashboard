@@ -7,9 +7,11 @@
 
 **Starter plants on a 4 by 8 bed (32 squares):** Grow out needs 31, Grow up 25. With the old spacing they needed 47.
 
-**Tested:** 355 checks pass, 2 skipped by design. Both modes looked at in Edge at 1280px and 375px.
+**Tested:** 362 checks pass, 2 skipped by design. Both modes looked at in Edge at 1280px and 375px.
 
-**Fix worth an interview story:** the first data checks passed made-up errors, such as lavender at 4 to a square. They now recompute every derived count from its published inches.
+**Fixes worth an interview story**
+- With a full trellis the page blamed the plants' shape. A reviewer's 6,000 random beds passed; reading the sentences is what found it.
+- The first data checks passed made-up errors, such as lavender at 4 to a square. They now recompute every derived count from its published inches.
 
 **Decision needed:** should tomatoes have to go on the trellis in Grow up? Options: yes, or let staked ones stand anywhere. Pick: yes for now; it keeps tall plants north.
 
