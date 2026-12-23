@@ -16,11 +16,44 @@ A live weather analytics pipeline that helps Oregon gardeners know when to plant
 
 ## Pipeline Architecture
 ```
-Open-Meteo API → ingest.py → weather_raw.csv → model.py → weather.db → app.py → Dashboard
+Open-Meteo forecast API  → ingest_forecast.py   → weather_raw.csv          ─┐
+Open-Meteo archive API   → ingest_historical.py → temp_soil_historical.csv  ├→ model.py → weather.db → app.py → Dashboard
+sunrisesunset.io API     → ingest_sun.py        → sun_times.csv             │
+Maintained by hand       ─────────────────────→   plants.csv               ─┘
 ```
+`weather.db` is not in the repo. It is built on your machine from the CSVs in `data/`.
 
-## How to run
-1. Install dependencies: `pip install -r requirements.txt`
-2. Run ingestion: `python scripts/ingest.py`
-3. Build models: `python scripts/model.py`
-4. Launch dashboard: `python dashboard/app.py`
+## How to run (Windows, Python 3.15)
+You need [Git](https://git-scm.com/download/win) and [Python 3.15](https://www.python.org/downloads/). Run these in PowerShell.
+
+1. Clone the repo:
+   ```powershell
+   git clone https://github.com/dabfisher/oregon-garden-dashboard.git
+   cd oregon-garden-dashboard
+   ```
+2. Create and activate a virtual environment:
+   ```powershell
+   py -3.15 -m venv .venv
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
+   .venv\Scripts\Activate.ps1
+   ```
+   The middle line lets the activation script run in this window only.
+3. Install dependencies:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+4. Pull the latest forecast:
+   ```powershell
+   python scripts/ingest_forecast.py
+   ```
+5. Build the database:
+   ```powershell
+   python scripts/model.py
+   ```
+6. Start the dashboard, then open http://127.0.0.1:8050:
+   ```powershell
+   python dashboard/app.py
+   ```
+   Press Ctrl+C to stop it.
+
+Run every command from the repo folder. The historical, sun and plant data are already included, so you don't need to run the other ingest scripts.
