@@ -1,0 +1,285 @@
+plant_id,ground_per_sq_ft,vertical_per_sq_ft,in_row_in,between_rows_in,source,source_url,confidence,notes
+1,0.33,1,24,36,Kentucky Extension ID-248; UC Master Gardeners square foot chart,https://publications.mgcafe.uky.edu/files/ID248.pdf; https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Range is 0.33 to 0.44 without close support; the low end is used. On a stake or cage: 1, from UC."
+2,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+3,0.167,,24,36,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,"24 in between plants x 36 in between rows. A bush, not a vine."
+4,0.444,1,9,36,OSU Extension EC 871; Kentucky Extension ID-248,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://publications.mgcafe.uky.edu/files/ID248.pdf,derived,"9 in between plants x 36 in between rows. Vine on the ground. Kentucky gives 0.33 to 0.44. On a trellis: 1, from Kentucky."
+5,9,,4,18,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+6,4,,12,36,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart. Plant at least 4 squares together so it pollinates.
+7,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+8,1,,24,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+9,9,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+10,4,,6,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+11,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+12,16,,1,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+13,9,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+14,1,,18,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+15,1,,24,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+16,1,,24,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+17,9,9,2,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,The chart asks for a trellis or support; bush peas get the same count.
+18,9,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"9 for small types, 4 for large."
+19,9,,3,12,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,For full-size bulbs from sets. UC gives 16.
+20,1,,12,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Wisconsin agrees. UC gives 4.
+21,1,,12,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+22,0.067,0.5,36,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"36 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+23,0.042,,48,72,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,48 in between plants x 72 in between rows. Vine on the ground. No vertical count: most pumpkins are too heavy for a trellis.
+24,4,,12,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+25,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,"UC gives 1, Phipps 9."
+26,4,,8,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+27,4,,7.5,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+28,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+29,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+30,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"OSU's hill system gives 12 to 15 in, which is roomier."
+31,0.33,1,24,36,Kentucky Extension ID-248; UC Master Gardeners square foot chart,https://publications.mgcafe.uky.edu/files/ID248.pdf; https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Range is 0.33 to 0.44 without close support; the low end is used. On a stake or cage: 1, from UC."
+32,0.33,1,24,36,Kentucky Extension ID-248; UC Master Gardeners square foot chart,https://publications.mgcafe.uky.edu/files/ID248.pdf; https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Range is 0.33 to 0.44 without close support; the low end is used. On a stake or cage: 1, from UC."
+33,0.33,1,24,36,Kentucky Extension ID-248; UC Master Gardeners square foot chart,https://publications.mgcafe.uky.edu/files/ID248.pdf; https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Range is 0.33 to 0.44 without close support; the low end is used. On a stake or cage: 1, from UC."
+34,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+35,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+36,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+37,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+38,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+39,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
+40,0.167,,24,36,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,"24 in between plants x 36 in between rows. A bush, not a vine."
+41,0.067,0.5,36,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"36 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+42,0.067,0.5,36,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"36 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+43,0.067,0.5,36,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"36 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+44,0.067,0.5,36,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"36 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+45,0.067,0.5,36,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"36 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+46,0.167,,24,36,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,"24 in between plants x 36 in between rows. A bush, not a vine."
+47,1,,24,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+48,1,,18,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+49,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+50,4,,5,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 4 to 6 in apart. Bush types.
+51,0.444,8,18,18,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"18 in between plants x 18 in between rows. On a trellis: 8, from Phipps."
+52,9,,4,18,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+53,2.0,9,2,36,OSU Extension EC 871; Kentucky Extension ID-248,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://publications.mgcafe.uky.edu/files/ID248.pdf,derived,"2 in between plants x 36 in between rows. Climbing type left on the ground. On a trellis: 9, from Kentucky."
+54,2.0,9,2,36,OSU Extension EC 871; Kentucky Extension ID-248,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://publications.mgcafe.uky.edu/files/ID248.pdf,derived,"2 in between plants x 36 in between rows. Climbing type left on the ground. On a trellis: 9, from Kentucky."
+55,2.0,9,2,36,OSU Extension EC 871; Kentucky Extension ID-248,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://publications.mgcafe.uky.edu/files/ID248.pdf,derived,"2 in between plants x 36 in between rows. Climbing type left on the ground. On a trellis: 9, from Kentucky."
+56,4,,,,Wisconsin Extension square foot chart,https://taylor.extension.wisc.edu/files/2025/01/Square-Foot-Gardening-Edit-2013.pdf,sourced,Count from the chart.
+57,16,,,,WSU cool season chart,https://s3.wp.wsu.edu/uploads/sites/2056/2018/10/Cool-Season-Planting-Chart-for-Companion.pdf,sourced,Count from the chart.
+58,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+59,1,,9,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 6 to 12 in apart.
+60,0.25,,24,24,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,24 in between plants x 24 in between rows.
+61,4,,5,12,WSU cool season chart,https://s3.wp.wsu.edu/uploads/sites/2056/2018/10/Cool-Season-Planting-Chart-for-Companion.pdf,sourced,Count from the chart.
+62,9,,3,12,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,UC gives 4.
+63,4,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+64,16,,3,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 3 in apart.
+65,1,,,,,,estimated,A root about 4 in across under leaves about 12 in wide.
+66,4,,5,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 5 in apart.
+67,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+68,4,,4.5,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"9 for small types, 4 for large."
+69,9,,,,,,estimated,"No chart lists it. Treated like garlic, which is planted and grows the same way."
+70,16,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+71,1,,12,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 12 in apart.
+72,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,"From 12 in apart. It gets much wider with age, so allow more if it stays for years."
+73,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+74,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Mint spreads; keep it in a pot or it takes the bed.
+75,0.25,,24,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 2 ft apart.
+76,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+77,0.64,,15,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 15 in apart.
+78,0.25,,24,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 2 ft apart.
+79,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+80,1,,11,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 10 to 12 in apart.
+81,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 18 in apart.
+82,1,,,,,,estimated,An upright plant about 12 in wide.
+83,0.25,,,,,,estimated,A grass clump about 24 in wide.
+84,4,,,,Phipps Conservatory square foot guide,https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,sourced,Count from the chart.
+85,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 18 in apart.
+86,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+87,0.64,,15,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 to 18 in apart.
+88,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 to 24 in apart.
+89,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 18 in apart.
+90,0.444,,18,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 18 in apart.
+91,0.111,,36,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 3 ft apart.
+92,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+93,0.64,,15,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 15 in apart.
+94,1,,10,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 10 in apart.
+95,1,,10,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 10 in apart.
+96,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,"UC gives 1, Phipps 9."
+97,4,,,,,,estimated,A thin annual about 6 in wide.
+98,9,,,,,,estimated,"A narrow upright annual, about 4 in."
+99,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 to 24 in apart.
+100,0.198,0.444,27,108,OSU Extension EC 1306,https://extension.oregonstate.edu/catalog/ec-1306-growing-raspberries-your-home-garden,derived,"2 to 2.5 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways. In a trellised hedgerow about 1 ft wide it needs only the row length."
+101,0.111,,36,108,OSU Extension EM 9179,https://extension.oregonstate.edu/catalog/pub/em9179,derived,"3 ft in the row for many cultivars. Rows are set by walking room, so the space is the in-row distance both ways."
+102,0.132,0.364,33,120,OSU Extension EC 1303,https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EC1303.pdf,derived,"Erect types, 2.5 to 3 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways. On wires: the row length by 1 ft."
+103,0.082,,42,108,OSU Extension EM 9182,https://extension.oregonstate.edu/catalog/em-9182-growing-berries-oregon-coast-gooseberries-currants-other-minor-berry-crops,derived,"3 to 4 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways."
+104,0.082,,42,108,OSU Extension EM 9182,https://extension.oregonstate.edu/catalog/em-9182-growing-berries-oregon-coast-gooseberries-currants-other-minor-berry-crops,derived,"3 to 4 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways."
+105,0.111,,,,,,estimated,A shrub about 3 ft wide.
+106,0.062,0.25,48,120,OSU Extension EC 1303,https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EC1303.pdf,derived,"Trailing types, 3 to 5 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways. On wires: the row length by 1 ft."
+107,0.062,0.25,48,120,OSU Extension EC 1303,https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EC1303.pdf,derived,"Trailing types, 3 to 5 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways. On wires: the row length by 1 ft."
+108,0.062,0.25,48,120,OSU Extension EC 1303,https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EC1303.pdf,derived,"Trailing types, 3 to 5 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways. On wires: the row length by 1 ft."
+109,0.028,0.167,72,,OSU Extension EC 1639,https://extension.oregonstate.edu/catalog/ec-1639-growing-table-grapes,derived,6 ft in the row. Too big for most beds. On wires: 6 ft of row by 1 ft.
+110,0.063,,,,,,estimated,A spreading shrub about 4 ft wide.
+111,0.028,,72,,OSU Extension EM 9182,https://extension.oregonstate.edu/catalog/em-9182-growing-berries-oregon-coast-gooseberries-currants-other-minor-berry-crops,derived,About 6 ft apart. Too big for most beds.
+112,0.111,,,,,,estimated,An arching shrub about 3 ft wide when pruned.
+113,0.111,,36,108,OSU Extension EM 9182,https://extension.oregonstate.edu/catalog/em-9182-growing-berries-oregon-coast-gooseberries-currants-other-minor-berry-crops,derived,"3 ft in the row as a hedge. Rows are set by walking room, so the space is the in-row distance both ways."
+114,0.049,,,,,,estimated,"No source gives it. Treated like black currant, a parent: 4 to 5 ft."
+115,0.062,0.25,48,120,OSU Extension EC 1303,https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EC1303.pdf,derived,"Trailing types, 3 to 5 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways. On wires: the row length by 1 ft."
+116,0.063,,,,,,estimated,A spreading shrub about 4 ft wide.
+117,0.063,,,,,,estimated,A spreading shrub about 4 ft wide.
+118,1,,,,,,estimated,A low mat; one plant fills about 12 in.
+119,0.64,,15,36,OSU Extension EM 9182,https://extension.oregonstate.edu/catalog/em-9182-growing-berries-oregon-coast-gooseberries-currants-other-minor-berry-crops,derived,"1 to 1.5 ft in the row. Rows are set by walking room, so the space is the in-row distance both ways."
+120,4,,,,,,estimated,"No chart lists alpine types. The strawberry count, for a plant of about 6 to 8 in."
+121,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"OSU's hill system gives 12 to 15 in, which is roomier."
+122,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"OSU's hill system gives 12 to 15 in, which is roomier."
+123,0.05,0.5,48,60,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"48 in between plants x 60 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+124,0.115,0.5,26,48,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"26 in between plants x 48 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+125,0.115,0.5,26,48,OSU Extension EC 871; Phipps Conservatory square foot guide,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,derived,"26 in between plants x 48 in between rows. Vine on the ground. On a trellis: 1 per 2 squares, from Phipps."
+126,1,,,,,,estimated,A tall single stem with leaves about 12 in wide.
+127,1,,10,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 8 to 12 in apart.
+128,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+129,1,,10,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 8 to 12 in apart.
+130,1,,11,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 10 to 12 in apart.
+131,1,,9,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 8 to 10 in apart.
+132,1,,9,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 8 to 10 in apart.
+133,2,2,7,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,"From 6 to 8 in apart. The same count on a trellis, which it needs."
+134,2,,,,,,estimated,A narrow upright annual about 8 in wide.
+135,2,,,,,,estimated,A slim plant about 8 in wide.
+136,4,,,,,,estimated,A low plant about 6 in wide.
+137,4,,,,,,estimated,A low plant about 6 in wide.
+138,2,,,,,,estimated,An upright plant about 8 in wide.
+139,2,,,,,,estimated,An upright plant about 8 in wide.
+140,1,,11,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 10 to 12 in apart.
+141,4,,,,,,estimated,A low plant about 6 in wide.
+142,1,,,,,,estimated,A mound about 12 in wide.
+143,1,,12,,UC Master Gardeners bulb chart,https://www.ccfruitandnuts.ucanr.edu/sites/default/files/2022-01/362568.pdf,derived,From 1 ft apart. Tuberous types.
+144,0.852,,13,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 12 to 14 in apart.
+145,1,,11,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 10 to 12 in apart.
+146,0.44,,,,,,estimated,A small shrub about 18 in wide.
+147,1,,12,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 12 in apart. Tall types need more.
+148,9,,4,,UC Master Gardeners bulb chart,https://www.ccfruitandnuts.ucanr.edu/sites/default/files/2022-01/362568.pdf,derived,From 4 in apart.
+149,0.44,,,,,,estimated,A clump about 18 in wide.
+150,4,,,,,,estimated,"A corm with upright leaves, about 6 in apart."
+151,0.44,,,,,,estimated,A rosette about 18 in wide.
+152,0.44,,,,,,estimated,A rosette about 18 in wide.
+153,0.44,,,,,,estimated,A rosette about 18 in wide.
+154,0.44,,,,,,estimated,A rosette about 18 in wide.
+155,1,,,,,,estimated,A mound about 12 in wide.
+156,1,,12,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 12 in apart.
+157,0.64,,15,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 12 to 18 in apart.
+158,0.529,,16.5,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 15 to 18 in apart. Large types need more.
+159,0.25,,,,,,estimated,Fronds about 24 in across.
+160,1,,12,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 12 in apart. Listed as Lenten rose.
+161,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 18 in apart.
+162,1,,12,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 10 to 14 in apart. Listed as rudbeckia.
+163,2,,8,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 in apart.
+164,1,,10,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 to 12 in apart. Listed as tickseed.
+165,1,,11,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 10 to 12 in apart.
+166,4,,6,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 6 in apart.
+167,1,,12,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 10 to 14 in apart. Listed as rudbeckia.
+168,1,,11.5,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 to 15 in apart.
+169,0.444,,18,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 to 24 in apart. Listed as anise hyssop.
+170,1,,11,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 10 to 12 in apart.
+171,0.44,,,,,,estimated,A mound about 18 in wide.
+172,0.922,,12.5,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 10 to 15 in apart.
+173,0.44,,,,,,estimated,A tall clump about 18 in wide.
+174,1,,,,,,estimated,A clump about 12 in wide.
+175,1,,,,,,estimated,A clump about 12 in wide.
+176,0.852,,13,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 12 to 14 in apart.
+177,1,,10,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 to 12 in apart.
+178,0.44,,,,,,estimated,A tall clump about 18 in wide.
+179,0.44,,,,,,estimated,A tall clump about 18 in wide.
+180,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+181,1,,12,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 1 ft apart. For giant allium; small types fit closer.
+182,4,,6,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 4 to 8 in apart.
+183,4,,5,,Colorado Extension fall bulbs,https://extension.colostate.edu/resource/fall-planted-bulbs-and-corms/,derived,From 4 to 6 in apart.
+184,2,,7.5,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 6 to 9 in apart.
+185,9,,4,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 4 in apart.
+186,1,,,,,,estimated,Sources differ widely by type. A bearded iris fan spreads to about 12 in.
+187,2,,8,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 in apart. Listed as garden lilies.
+188,2,,8,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 in apart. Listed as garden lilies.
+189,2,,8,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 8 in apart. Listed as garden lilies.
+190,4,,5,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 4 to 6 in apart.
+191,9,,4,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 4 in apart.
+192,4,,,,,,estimated,A bulb with leaves about 6 in across.
+193,9,,3.5,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 3 to 4 in apart.
+194,4,,,,,,estimated,A mound about 6 in wide.
+195,16,,,,,,estimated,"A slim corm, about 3 in apart."
+196,16,,,,,,estimated,"A slim corm, about 3 in apart."
+197,4,,,,,,estimated,"An upright corm, about 6 in apart."
+198,0.735,,14,,Georgia Extension B1424 table 4,https://fieldreport.caes.uga.edu/wp-content/uploads/2022/05/B1424-herbaceous-perennials-table-4.pdf,derived,From 14 in apart.
+199,4,,,,,,estimated,"A corm with upright leaves, about 6 in apart."
+200,4,,5,,Illinois Extension spring bulbs,https://extension.illinois.edu/flowers/spring-flowering-bulbs,derived,From 4 to 6 in apart.
+201,4,,12,36,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart. Plant at least 4 squares together so it pollinates.
+202,4,,12,36,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart. Plant at least 4 squares together so it pollinates.
+203,4,,12,36,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart. Plant at least 4 squares together so it pollinates.
+204,1,,12,36,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+205,0.049,,54,54,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,54 in between plants x 54 in between rows. A very large perennial.
+206,0.44,,,,,,estimated,Grows about 18 in wide and spreads.
+207,0.33,,36,48,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Range is 0.33 to 0.44; the low end is used. OSU's rows give it far more room.
+208,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+209,1,,,,,,estimated,A head about 10 in across.
+210,1,,12,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 12 in apart. Listed as endive.
+211,1,,12,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 12 in apart. Listed as endive.
+212,1,,12,,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,From 12 in apart. Listed as endive.
+213,9,,,,,,estimated,A rosette about 4 in across.
+214,4,,,,,,estimated,A clump about 6 in across.
+215,4,,,,,,estimated,A rosette about 6 in across.
+216,4,,,,,,estimated,A rosette about 6 in across.
+217,9,,,,Phipps Conservatory square foot guide,https://www.phipps.conservatory.org/assets/documents/Square_Foot_Gardening_Guide_2020.pdf,sourced,"Kentucky gives 16, for small leaves."
+218,1,,24,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+219,4,,,,,,estimated,Spreads to about 6 in.
+220,4,,,,,,estimated,Spreads to about 6 in.
+221,1,,,,,,estimated,A tall plant about 12 in wide.
+222,1,,,,,,estimated,A tall plant about 12 in wide.
+223,4,,,,,,estimated,An upright grass about 6 in wide.
+224,1,,,,,,estimated,A tall single stem with leaves about 12 in wide.
+225,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+226,1,,10,,Purdue Extension HO-99,https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html,derived,From 8 to 12 in apart.
+227,4,,4.5,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 3 to 6 in apart. Listed as perilla.
+228,1,,,,,,estimated,A sprawling plant about 12 in wide.
+229,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+230,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+231,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+232,1,,,,,,estimated,A bushy basil relative about 12 in wide.
+233,1,,,,,,estimated,A branching plant about 12 in wide.
+234,0.44,,,,,,estimated,A shrub about 18 in wide.
+235,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+236,1,,,,,,estimated,A branching plant about 12 in wide.
+237,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Mint spreads; keep it in a pot or it takes the bed.
+238,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Mint spreads; keep it in a pot or it takes the bed.
+239,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Mint spreads; keep it in a pot or it takes the bed.
+240,4,,,,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Mint spreads; keep it in a pot or it takes the bed.
+241,1,,,,,,estimated,"A spreading mint for wet soil, about 12 in."
+242,4,,,,,,estimated,A low mint about 6 in wide.
+243,1,,12,,NC State leaflet 8110,https://ucanr.edu/sites/default/files/2017-08/268167.pdf,derived,From 12 in apart.
+244,0.44,,,,,,estimated,Bigger and more vigorous than French tarragon; about 18 in.
+245,4,,8,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+246,4,,8,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+247,9,,,,,,estimated,"Grown for its root, about 4 in apart like a small parsnip."
+248,4,,,,,,estimated,A small celery about 6 in wide.
+249,1,,,,,,estimated,"A clump like chives, about 12 in."
+250,1,,,,,,estimated,A clump about 12 in wide.
+251,9,,,,,,estimated,"A bigger root than an ordinary radish (16), about 3 to 4 in across."
+252,4,,,,,,estimated,"A big root and wide leaves, about 6 in across."
+253,9,,,,,,estimated,"A bigger root than an ordinary radish (16), about 3 to 4 in across."
+254,16,,1,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+255,9,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+256,9,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+257,9,,3,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+258,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+259,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+260,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+261,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+262,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+263,16,,2,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+264,4,,12,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+265,1,,24,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+266,1,,24,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+267,1,,24,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+268,1,,24,24,Kentucky Extension ID-248,https://publications.mgcafe.uky.edu/files/ID248.pdf,sourced,Count from the chart.
+269,4,,6,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+270,4,,6,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+271,4,,6,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+272,4,,6,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+273,4,,6,12,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+274,1,2,,,,,estimated,A vine that needs about 12 in; twice as many climb a trellis.
+275,1,,,,Wisconsin Extension square foot chart,https://taylor.extension.wisc.edu/files/2025/01/Square-Foot-Gardening-Edit-2013.pdf,sourced,Count from the chart.
+276,1,,,,,,estimated,A leafy plant about 12 in wide.
+277,1,,,,,,estimated,A leafy plant about 12 in wide.
+278,0.33,1,,,,,estimated,"No chart lists it. Treated like tomato, a relative about as wide."
+279,0.33,1,,,,,estimated,"No chart lists it. Treated like tomato, a relative about as wide."
+280,0.11,0.5,,,,,estimated,"A long vine, like winter squash but lighter. On a trellis, like a melon."
+281,0.25,1,,,,,estimated,A vine about as big as cucumber's.
+282,9,,4,18,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
+283,0.44,4,,,,,estimated,No chart lists it. Spaced like a pole bean on the ground; half as many on a trellis because it is a bigger plant.
+284,0.44,8,,,,,estimated,"No chart lists it. Spaced like a pole bean, which it resembles."
