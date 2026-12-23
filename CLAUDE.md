@@ -36,6 +36,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `dashboard/app.py`: Dash layout, callbacks, a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
+- `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
 - `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`.
@@ -50,6 +51,6 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - End each session by updating `docs/STATUS.md` (under 25 lines): date, branch + last commit, done, tested, decision needed with options and a pick, risks, next 20-minute task.
 
 ## Tooling
-- Live site: https://oregon-garden-dashboard.onrender.com
+- Live site: https://oregon-garden-dashboard.onrender.com. `render.yaml` documents its settings; update it when they change.
 - Windows, Python 3.15 in `.venv`; `.python-version` tells Render to use 3.15 too. Versions are pinned in `requirements.txt`.
 - GitHub CLI (`gh`) is logged in as `dabfisher` and handles Git sign-in. If `gh` isn't found, open a new terminal or use `C:\Program Files\GitHub CLI\gh.exe`.

@@ -7,7 +7,7 @@
 
 ## Phase 2: Easier to maintain (next)
 - [ ] Split `dashboard/app.py` into smaller files
-- [ ] Reliable ingest: the historical and sun scripts should reject partial pulls, as the forecast script does
+- [x] Reliable ingest: all three scripts reject a pull with a missing city and keep the old CSV
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [x] Scheduled model rebuild, so a new year needs no manual step
 - [ ] Python and dependency upgrades
@@ -22,6 +22,7 @@ Decided 2026-12-23:
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
+- **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
 - **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.
 - **Daylight saving sun times for 2027:** sunrise and sunset will be an hour off on Mar 8-13 and Nov 1-6, because 2026 times are reused.
 - **Feb 29 is missing in leap years:** building for 2028 gives 365 days per city, because the stored 2026 sun times have no Feb 29.
