@@ -14,7 +14,7 @@
 
 ## Phase 3: Correct and clear (next)
 From the 2026-12-23 review of the live site:
-- [ ] Per-plant planting windows instead of group averages; a window ends at the last good planting date, not at maturity; fall crops for cool-season plants.
+- [x] Per-plant planting windows instead of group averages; a window ends at the last good planting date, not at maturity; fall crops for cool-season plants. Rules and OSU spot check: [PLANTING_RULES.md](PLANTING_RULES.md).
 - [ ] An honest "What to plant this week": account for season, frost dates, and indoor start vs sowing outside ("start indoors", "sow outside", "not yet").
 - [ ] Show the watering signal: color rain bars by irrigation status (`update_temp_precip` already works out `bar_colors` but never uses it) and keep the OK/Needed labels visible.
 - [ ] Lead with the answer: this week's actions for the selected city at the top, with suggestions before any plants are picked.
@@ -37,6 +37,7 @@ Orchestration (Airflow or Dagster) comes after Phase 4.
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
+- **Planting data gaps:** add minimum soil temperature, frost hardiness and repeat interval to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
 - **Slow Open-Meteo delays startup:** the app fetches the forecast before it serves pages. In the gunicorn test, API timeouts and retries stretched some starts to about 50 seconds.
 - **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
 - **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.

@@ -209,54 +209,83 @@ def update_gantt(selected_city, selected_plants):
     ph = ",".join(["?"] * len(selected_plants))
     df = con.execute(f"""
         SELECT p.common_name, p.growing_season,
-               pg.planting_start, pg.outdoor_start, pg.planting_end,
+               pw.window_name, pw.indoor_start, pw.outdoor_start, pw.last_planting,
+               pw.repeat_weeks, pw.status,
                p.attracts_bees, p.attracts_butterflies, p.attracts_hummingbirds
         FROM plants p
-        JOIN planting_gantt pg
-          ON p.growing_season = pg.growing_season
-         AND p.harvest_type   = pg.harvest_type
-        WHERE pg.city = ? AND p.common_name IN ({ph})
-        ORDER BY p.growing_season, p.common_name
+        JOIN planting_windows pw USING (plant_id)
+        WHERE pw.city = ? AND p.common_name IN ({ph})
+        ORDER BY p.growing_season, p.common_name, pw.outdoor_start
     """, [selected_city] + selected_plants).df()
     con.close()
 
     if df.empty:
         return {}
 
-    for col in ["planting_start", "outdoor_start", "planting_end"]:
+    for col in ["indoor_start", "outdoor_start", "last_planting"]:
         df[col] = pd.to_datetime(df[col])
 
     rows = []
     pollinator_labels = {}  # common_name -> emoji string
+    no_window = {}          # common_name -> why it has no dates here
+    previous_end = {}       # common_name -> end of its earlier window
     for _, row in df.iterrows():
-        if row["planting_start"] < row["outdoor_start"]:
-            rows.append({
-                "Task": row["common_name"], "Season": row["growing_season"],
-                "Start": row["planting_start"], "Finish": row["outdoor_start"],
-                "Segment": "Indoor start",
-            })
-        rows.append({
-            "Task": row["common_name"], "Season": row["growing_season"],
-            "Start": row["outdoor_start"], "Finish": row["planting_end"],
-            "Segment": "Outdoor",
-        })
+        name = row["common_name"]
         icons = "".join(filter(None, [
             "🐝" if row.get("attracts_bees") else "",
             "🦋" if row.get("attracts_butterflies") else "",
             "🌺" if row.get("attracts_hummingbirds") else "",
         ]))
         if icons:
-            pollinator_labels[row["common_name"]] = {"icons": icons}
+            pollinator_labels[name] = {"icons": icons}
 
-    tdf = pd.DataFrame(rows)
+        if row["status"] != "ok":
+            no_window[name] = row["status"].capitalize()
+            continue
+
+        when = f"{row['outdoor_start']:%b} {row['outdoor_start'].day} to {row['last_planting']:%b} {row['last_planting'].day}"
+        if pd.notna(row["repeat_weeks"]):
+            when += f", sow again every {int(row['repeat_weeks'])} weeks"
+        if pd.notna(row["indoor_start"]):
+            when += f" (start indoors {row['indoor_start']:%b} {row['indoor_start'].day})"
+            # Fall seedlings start while the spring bar is still running, so
+            # draw only the part that doesn't cover it. The hover has the date.
+            indoor_from = max(row["indoor_start"], previous_end.get(name, row["indoor_start"]))
+            if indoor_from < row["outdoor_start"]:
+                rows.append({
+                    "Task": name, "Season": row["growing_season"],
+                    "Start": indoor_from, "Finish": row["outdoor_start"],
+                    "Segment": "Indoor start", "Window": row["window_name"], "Plant outside": when,
+                })
+        rows.append({
+            "Task": name, "Season": row["growing_season"],
+            "Start": row["outdoor_start"], "Finish": row["last_planting"],
+            "Segment": "Outdoor", "Window": row["window_name"], "Plant outside": when,
+        })
+        previous_end[name] = row["last_planting"]
+
+    names = list(dict.fromkeys(df["common_name"]))
+    tdf = pd.DataFrame(rows, columns=["Task", "Season", "Start", "Finish", "Segment",
+                                      "Window", "Plant outside"])
     fig = px.timeline(
         tdf, x_start="Start", x_end="Finish", y="Task",
         color="Season", color_discrete_map=GANTT_COLORS,
         pattern_shape="Segment",
         pattern_shape_map={"Indoor start": "/", "Outdoor": ""},
+        hover_data={"Start": False, "Finish": False, "Window": True, "Plant outside": True},
         labels={"Task": ""},
     )
-    fig.update_yaxes(autorange="reversed")
+    # List every selected plant, including any with no bar to draw
+    fig.update_yaxes(
+        type="category", categoryorder="array", categoryarray=names,
+        range=[len(names) - 0.5, -0.5],
+    )
+    for name, reason in no_window.items():
+        fig.add_annotation(
+            x=0.5, xref="paper", y=name, yref="y",
+            text=f"{selected_city}: {reason}",
+            showarrow=False, font=dict(size=11, color=COLORS["muted"]),
+        )
 
     # Static full-year x-axis — always Jan 1 to Dec 31 of current year
     year = datetime.now().year
@@ -329,15 +358,15 @@ def export_selected_plants(_, selected_plants, selected_city):
                     ELSE CAST(p.weeks_indoor_before_transplant AS VARCHAR) || ' weeks indoor'
                END AS "Sow Method",
                p.square_feet_needed AS "Sq Ft",
-               pg.planting_start AS "Planting Start",
-               pg.outdoor_start AS "Outdoor Start",
-               pg.planting_end AS "Planting End"
+               CASE WHEN pw.status = 'ok' THEN pw.window_name ELSE pw.status END AS "Window",
+               pw.indoor_start AS "Start Indoors",
+               pw.outdoor_start AS "Plant Outside From",
+               pw.last_planting AS "Last Planting",
+               pw.repeat_weeks AS "Repeat Every (Weeks)"
         FROM plants p
-        JOIN planting_gantt pg
-          ON p.growing_season = pg.growing_season
-         AND p.harvest_type   = pg.harvest_type
-        WHERE pg.city = ? AND p.common_name IN ({ph})
-        ORDER BY p.common_name
+        JOIN planting_windows pw USING (plant_id)
+        WHERE pw.city = ? AND p.common_name IN ({ph})
+        ORDER BY p.common_name, pw.outdoor_start
     """, [selected_city] + selected_plants).df()
     con.close()
     return dcc.send_data_frame(df.to_csv, "selected_plants.csv", index=False)

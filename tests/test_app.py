@@ -103,3 +103,21 @@ def test_header_year_is_current(client):
     """The year was once typed in by hand and would have gone stale."""
     results = run_callbacks(client, CITIES[0], [])
     assert str(date.today().year) in results["header-year.children"]
+
+
+def test_chart_and_export_show_both_windows(client):
+    """Broccoli has a spring and a fall window; losing one would hide half
+    of the advice."""
+    results = run_callbacks(client, "Portland", ["Broccoli"])
+    assert "Spring" in str(results["gantt-chart.figure"])
+    assert "Fall" in str(results["gantt-chart.figure"])
+    lines = results["export-download.data"]["content"].strip().splitlines()
+    assert len(lines) == 3  # header, spring, fall
+
+
+def test_plant_without_a_window_is_explained(client):
+    """A plant that can't ripen in a city must say so, not leave a gap."""
+    results = run_callbacks(client, "Astoria", ["Luffa", "Tomato"])
+    for reason in ["too short or cool", "choose early varieties and protect"]:
+        assert reason in str(results["gantt-chart.figure"]["layout"])
+        assert reason in results["export-download.data"]["content"]

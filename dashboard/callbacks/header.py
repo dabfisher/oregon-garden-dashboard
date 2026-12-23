@@ -17,7 +17,7 @@ from dashboard.theme import COLORS
 def populate_city_dropdown(_):
     con = get_con()
     cities = con.execute(
-        "SELECT DISTINCT city FROM planting_gantt ORDER BY city"
+        "SELECT DISTINCT city FROM planting_windows ORDER BY city"
     ).fetchall()
     con.close()
     return [{"label": r[0], "value": r[0]} for r in cities], "Portland"

@@ -207,81 +207,205 @@ con.execute("""
     WHERE YEAR(tsh.date) = YEAR(getvariable('build_date'))
 """)
 
-# ── Planting gantt ────────────────────────────────────────────────────────────
+# ── Frost dates for planting ──────────────────────────────────────────────────
+# From the last 30 full years. A year is full once it has December 31, because a
+# half-finished year would look as if it had no late frost.
+# late_spring_frost: in 9 of 10 years, the last freeze has passed by this date.
+# early_fall_frost:  in 9 of 10 years, the first freeze comes after this date.
+# A year with no freeze counts as Jan 1 in spring and Dec 31 in fall.
 con.execute("""
-    CREATE OR REPLACE TABLE planting_gantt AS
-    WITH group_params AS (
+    CREATE OR REPLACE TABLE frost_dates AS
+    WITH by_year AS (
         SELECT
-            growing_season,
-            harvest_type,
-            AVG(weeks_indoor_before_transplant) AS avg_weeks_indoor,
-            AVG(days_to_maturity)               AS avg_days_to_maturity,
-            AVG(max_viable_temp_f)              AS avg_max_viable_temp,
-            AVG(min_viable_temp_f)              AS avg_min_viable_temp
-        FROM plants
-        GROUP BY growing_season, harvest_type
+            city,
+            YEAR(date) AS year,
+            COALESCE(MAX(CASE WHEN MONTH(date) <= 6 AND temp_min <= 32
+                              THEN DAYOFYEAR(date) END), 1)   AS last_freeze,
+            COALESCE(MIN(CASE WHEN MONTH(date) > 6 AND temp_min <= 32
+                              THEN DAYOFYEAR(date) END), 365) AS first_freeze
+        FROM temp_soil_historical
+        WHERE YEAR(date) < YEAR(getvariable('build_date'))
+        GROUP BY city, YEAR(date)
+        HAVING MAX(date) = MAKE_DATE(YEAR(date), 12, 31)
     ),
-    freeze_dates AS (
-        SELECT city, avg_last_freeze_all_time FROM avg_freeze_dates
+    recent AS (
+        SELECT * FROM by_year
+        QUALIFY ROW_NUMBER() OVER (PARTITION BY city ORDER BY year DESC) <= 30
     ),
-    soil_start AS (
+    days AS (
         SELECT
-            d.city,
-            g.growing_season,
-            g.harvest_type,
-            g.avg_weeks_indoor,
-            g.avg_days_to_maturity,
-            g.avg_max_viable_temp,
-            MIN(d.date) AS outdoor_start
-        FROM group_params g
-        CROSS JOIN freeze_dates f
-        JOIN daily_data d ON d.city = f.city
-        WHERE d.date > f.avg_last_freeze_all_time
-          AND d.avg_shallow_soil_temp > g.avg_min_viable_temp
-        GROUP BY
-            d.city, g.growing_season, g.harvest_type,
-            g.avg_weeks_indoor, g.avg_days_to_maturity, g.avg_max_viable_temp
-    ),
-    temp_bounds AS (
-        SELECT
-            s.city,
-            s.growing_season,
-            s.harvest_type,
-            s.outdoor_start,
-            s.avg_days_to_maturity,
-            s.avg_weeks_indoor,
-            s.outdoor_start
-                - CAST(ROUND(s.avg_weeks_indoor * 7) AS INTEGER) AS planting_start,
-            MIN(CASE
-                WHEN d.date >= s.outdoor_start
-                 AND d.avg_max_temp > s.avg_max_viable_temp
-                THEN d.date
-            END) AS temp_limit_date
-        FROM soil_start s
-        JOIN daily_data d ON d.city = s.city
-        GROUP BY
-            s.city, s.growing_season, s.harvest_type,
-            s.outdoor_start, s.avg_days_to_maturity,
-            s.avg_weeks_indoor, s.avg_max_viable_temp
+            city,
+            CAST(ROUND(QUANTILE_CONT(last_freeze, 0.9)) AS INTEGER)  AS late_spring,
+            CAST(ROUND(QUANTILE_CONT(first_freeze, 0.1)) AS INTEGER) AS early_fall,
+            CAST(ROUND(AVG(first_freeze)) AS INTEGER)                AS avg_fall
+        FROM recent
+        GROUP BY city
     )
     SELECT
         city,
-        growing_season,
-        harvest_type,
-        planting_start,
-        outdoor_start,
-        LEAST(
-            outdoor_start + CAST(ROUND(avg_days_to_maturity) AS INTEGER),
-            COALESCE(temp_limit_date,
-                     outdoor_start + CAST(ROUND(avg_days_to_maturity) AS INTEGER))
-        ) AS planting_end,
-        LEAST(
-            outdoor_start + CAST(ROUND(avg_days_to_maturity) AS INTEGER),
-            COALESCE(temp_limit_date,
-                     outdoor_start + CAST(ROUND(avg_days_to_maturity) AS INTEGER))
-        ) - planting_start AS planting_range
-    FROM temp_bounds
-    ORDER BY city, growing_season, harvest_type
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + late_spring - 1 AS late_spring_frost,
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + early_fall - 1  AS early_fall_frost,
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + avg_fall - 1    AS avg_first_freeze
+    FROM days
+    ORDER BY city
+""")
+
+# ── Planting windows ──────────────────────────────────────────────────────────
+# One row per city, plant and window. The rules and their sources are in
+# docs/PLANTING_RULES.md; change both together.
+# A plant with no workable window keeps one row, with empty dates and the reason
+# in status, so it can't silently vanish from the page.
+# Replaced by planting_windows; clears it from databases built before the change
+con.execute("DROP TABLE IF EXISTS planting_gantt")
+con.execute("""
+    CREATE OR REPLACE TABLE planting_windows AS
+    WITH climate AS (
+        SELECT
+            city,
+            date,
+            avg_shallow_soil_temp AS soil,
+            -- 7-day average, so one warm day can't open or close a window
+            AVG(avg_max_temp) OVER (
+                PARTITION BY city ORDER BY date
+                ROWS BETWEEN 3 PRECEDING AND 3 FOLLOWING
+            ) AS high
+        FROM daily_data
+    ),
+    plant_city AS (
+        SELECT
+            f.*,
+            p.plant_id,
+            p.planting_pattern,
+            p.growing_season,
+            p.ideal_temp_min_f,
+            p.max_viable_temp_f,
+            p.osu_coast_warm_crop,
+            CAST(p.days_to_maturity AS INTEGER) AS days_to_maturity,
+            -- Halfway from survivable to ideal, but never below 45 or above 60
+            LEAST(60, GREATEST(45, (p.min_viable_temp_f + p.ideal_temp_min_f) / 2)) AS start_soil,
+            -- Frost-tender transplants never go out before the frost date
+            CASE WHEN p.min_viable_temp_f >= 45 AND NOT p.direct_sow THEN 0
+                 ELSE CAST(GREATEST(p.weeks_before_frost, 0) * 7 AS INTEGER)
+            END AS days_before_frost,
+            -- 365+ days to maturity: bought as a crown or bare root, not started indoors
+            CASE WHEN p.days_to_maturity >= 365 THEN 0
+                 ELSE CAST(p.weeks_indoor_before_transplant * 7 AS INTEGER)
+            END AS days_indoors,
+            p.planting_pattern = 'fall_planted'
+                OR (p.planting_pattern = 'ornamental_bulb' AND p.growing_season = 'Cool Season')
+                AS planted_in_fall
+        FROM plants p
+        CROSS JOIN frost_dates f
+    ),
+    first_day AS (
+        SELECT p.city, p.plant_id, MIN(c.date) AS outdoor_start
+        FROM plant_city p
+        JOIN climate c
+          ON c.city = p.city
+         AND c.date >= p.late_spring_frost - p.days_before_frost
+         AND c.soil >= p.start_soil
+        GROUP BY p.city, p.plant_id
+    ),
+    limits AS (
+        SELECT
+            p.city,
+            p.plant_id,
+            MIN(CASE WHEN c.high > p.max_viable_temp_f THEN c.date END)  AS heat_starts,
+            MAX(CASE WHEN c.high > p.max_viable_temp_f THEN c.date END)  AS heat_ends,
+            MAX(CASE WHEN c.high >= p.ideal_temp_min_f THEN c.date END)  AS last_warm_day,
+            MIN(CASE WHEN MONTH(c.date) >= 9 AND c.soil <= 55 THEN c.date END) AS soil_cools,
+            MIN(CASE WHEN MONTH(c.date) >= 9 AND c.soil <= 40 THEN c.date END) AS soil_cold
+        FROM plant_city p
+        JOIN climate c ON c.city = p.city
+        GROUP BY p.city, p.plant_id
+    ),
+    -- Last planting: mature before cold, plus 2 weeks for slower fall growth
+    last_day AS (
+        SELECT
+            p.*,
+            f.outdoor_start,
+            l.heat_starts,
+            l.heat_ends,
+            l.soil_cools,
+            l.soil_cold,
+            CASE WHEN p.growing_season = 'Warm Season'
+                 -- LEAST skips NULL, so a city that never gets warm needs its own check
+                 THEN CASE WHEN l.last_warm_day IS NOT NULL
+                           THEN LEAST(p.early_fall_frost, l.last_warm_day) END
+                 ELSE p.avg_first_freeze
+            END - p.days_to_maturity - 14 AS last_good_day
+        FROM plant_city p
+        LEFT JOIN first_day f USING (city, plant_id)
+        LEFT JOIN limits l USING (city, plant_id)
+    ),
+    -- Fall crops mature after the heat; the window is at most 8 weeks long
+    fall_start AS (
+        SELECT
+            *,
+            GREATEST(
+                outdoor_start,
+                last_good_day - 55,
+                COALESCE(heat_ends + 1 - days_to_maturity, outdoor_start)
+            ) AS fall_opens
+        FROM last_day
+    ),
+    windows AS (
+        SELECT city, plant_id, days_indoors, planting_pattern,
+               'Main' AS window_name, outdoor_start, last_good_day AS last_planting
+        FROM fall_start
+        WHERE NOT planted_in_fall
+          AND planting_pattern IN ('one_window', 'repeat_sowing', 'ornamental_bulb')
+        UNION ALL
+        SELECT city, plant_id, days_indoors, planting_pattern,
+               'Spring', outdoor_start,
+               LEAST(COALESCE(heat_starts - days_to_maturity, fall_opens - 1), fall_opens - 1)
+        FROM fall_start
+        WHERE planting_pattern = 'spring_and_fall'
+        UNION ALL
+        SELECT city, plant_id, days_indoors, planting_pattern,
+               'Fall', fall_opens, last_good_day
+        FROM fall_start
+        WHERE planting_pattern = 'spring_and_fall'
+        UNION ALL
+        SELECT city, plant_id, days_indoors, planting_pattern,
+               'Fall', soil_cools,
+               LEAST(COALESCE(soil_cold, MAKE_DATE(YEAR(getvariable('build_date')), 12, 15)),
+                     MAKE_DATE(YEAR(getvariable('build_date')), 12, 15))
+        FROM fall_start
+        WHERE planted_in_fall
+        UNION ALL
+        SELECT city, plant_id, days_indoors, planting_pattern,
+               'Spring', outdoor_start, outdoor_start + 55
+        FROM fall_start
+        WHERE planting_pattern = 'perennial'
+    ),
+    usable AS (
+        SELECT
+            city,
+            plant_id,
+            window_name,
+            CASE WHEN days_indoors > 0 THEN outdoor_start - days_indoors END AS indoor_start,
+            outdoor_start,
+            last_planting,
+            CASE WHEN planting_pattern = 'repeat_sowing' THEN 2 END AS repeat_weeks,
+            'ok' AS status
+        FROM windows
+        WHERE last_planting - outdoor_start >= 7  -- under a week isn't a usable window
+    )
+    SELECT * FROM usable
+    UNION ALL
+    -- OSU lists some warm crops for the coast that our numbers rule out there,
+    -- so say "marginal" instead of contradicting it. Astoria is our only coast city.
+    SELECT city, plant_id, 'None', NULL, NULL, NULL, NULL,
+           CASE WHEN city = 'Astoria' AND osu_coast_warm_crop
+                THEN 'marginal: choose early varieties and protect'
+                ELSE 'season too short or cool' END
+    FROM plant_city
+    WHERE NOT EXISTS (
+        SELECT 1 FROM usable u
+        WHERE u.city = plant_city.city AND u.plant_id = plant_city.plant_id
+    )
+    ORDER BY city, plant_id, outdoor_start
 """)
 
 con.close()
@@ -289,7 +413,7 @@ con.close()
 # ── Verify ────────────────────────────────────────────────────────────────────
 con2 = duckdb.connect(DB_PATH, read_only=True)
 for table in ['six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
-              'avg_freeze_dates', 'planting_gantt', 'plants']:
+              'avg_freeze_dates', 'frost_dates', 'planting_windows', 'plants']:
     n = con2.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     print(f"  {table}: {n} rows")
 con2.close()

@@ -43,7 +43,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
-- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`.
+- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`, and `PLANTING_RULES.md` (planting date rules and sources; change it together with `model.py`).
 
 ## Conventions
 - Small commits with `feat:`, `fix:`, `docs:` or `chore:` prefixes.
