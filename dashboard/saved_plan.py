@@ -35,7 +35,8 @@ def clean(saved, cities, plant_ids):
         "bed": {
             "width": whole(bed.get("width"), 1, MAX_WIDTH) or 4,
             "length": whole(bed.get("length"), 1, MAX_LENGTH) or 8,
-            "counts": {name: n for name, n in counts.items() if n is not None},
+            # One is the default, so it isn't kept
+            "counts": {name: n for name, n in counts.items() if n not in (None, 1)},
         },
     }
 
@@ -55,7 +56,7 @@ def to_link(plan, plant_ids):
     bed = plan["bed"]
     parts.append(f"bed={bed['width']}x{bed['length']}")
     shown = plants_shown(plan["plants"])
-    counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if n != 1 and p in shown)
+    counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
     if counts:
         parts.append(f"n={','.join(f'{i}:{n}' for i, n in counts)}")
     return "?" + "&".join(parts)

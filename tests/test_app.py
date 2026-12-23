@@ -223,7 +223,7 @@ PLANT_IDS = pd.read_csv(ROOT / "data" / "plants.csv").set_index("common_name")["
 def test_link_is_short_and_readable():
     from dashboard.saved_plan import to_link
     plan = {"city": "Hood River", "plants": ["Garlic", "Tomato"],
-            "bed": {"width": 4, "length": 8, "counts": {"Tomato": 2, "Garlic": 1, "Basil": 5}}}
+            "bed": {"width": 4, "length": 8, "counts": {"Tomato": 2, "Basil": 5}}}
     tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
     assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2"
 
@@ -252,6 +252,21 @@ def test_bad_parts_of_a_link_are_dropped(client, query, expected):
 def test_address_without_a_plan_keeps_what_is_saved(client, query):
     saved = {"city": "Medford", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "counts": {"Kale": 9}}}
     assert open_tab(client, query=query, saved=saved)[1] == saved
+
+
+def test_link_says_when_it_replaced_a_plan(client):
+    kale = {"plants": ["Kale"]}
+    for path in ["/", "/planner"]:
+        said = lambda **opened: "It replaced the one saved" in text_of(open_tab(client, path, **opened)[0])
+        assert said(query="?city=bend", saved=kale)
+        assert not said(query="?city=bend", saved=None)
+        assert not said(query="?city=portland&plants=" + str(PLANT_IDS["Kale"]), saved=kale)
+        assert not said(query="", saved=kale)
+
+
+def test_blocked_storage_is_admitted(client):
+    assert "isn't letting the page save" in text_of(open_tab(client, canSave=False)[0])
+    assert "Saved in this browser" in text_of(open_tab(client, canSave=True)[0])
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
