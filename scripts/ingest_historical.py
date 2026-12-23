@@ -94,9 +94,11 @@ def run_historical_ingest():
 
         time.sleep(60)  # API rate limit
 
-    if not all_cities:
-        logging.error("All city fetches failed — aborting")
-        return
+    # Stop before touching the CSV: old complete data beats new partial data
+    fetched = {df["city"].iloc[0] for df in all_cities if not df.empty}
+    missing = [city for city in cities if city not in fetched]
+    if missing:
+        raise RuntimeError(f"No data for {', '.join(missing)}; keeping previous historical data")
 
     final_df = pd.concat(all_cities, ignore_index=True)
 

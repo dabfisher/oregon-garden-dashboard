@@ -11,4 +11,13 @@ services:
     branch: main
     autoDeployTrigger: commit
     buildCommand: pip install -r requirements.txt
-    startCommand: python scripts/model.py && gunicorn dashboard.app:server
+    # app.py builds the database at startup, but only while WEB_CONCURRENCY is 1,
+    # which is Render's default on this plan.
+    # --no-control-socket: the likely cause of a freeze at startup on 2026-12-23.
+    startCommand: gunicorn --no-control-socket dashboard.app:server
+    # Render must load this page before it switches to a new version.
+    healthCheckPath: /
+    envVars:
+      # Pacific dates; without it the server's clock is UTC.
+      - key: TZ
+        value: America/Los_Angeles
