@@ -37,14 +37,15 @@ h3 { font-size: 22px; font-weight: 500; line-height: 1.25; }
 .lead { margin-top: 48px; }
 .lead.with-note { grid-template-columns: minmax(0, 1fr) 220px; }
 h1 { font-size: 50px; line-height: 1.12; font-weight: 500; letter-spacing: -0.01em; }
-.city { white-space: nowrap; }
+.city, .this-week { white-space: nowrap; }
 .city .dash-dropdown-wrapper { display: inline-block; }
 #city-dropdown { display: inline-block; width: auto; font: inherit; letter-spacing: inherit; color: inherit; vertical-align: baseline;
     background: none; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; overflow: visible; }
 #city-dropdown:hover { color: var(--frost); border-color: var(--frost); }
 #city-dropdown .dash-dropdown-trigger { display: block; min-height: 0; padding: 0; }
 #city-dropdown .dash-dropdown-value { overflow: visible; }
-#city-dropdown .dash-dropdown-trigger-icon { display: none; } /* the underline marks it, as in the design */
+#city-dropdown .dash-dropdown-trigger { display: inline-flex; align-items: center; gap: 0; }
+#city-dropdown .dash-dropdown-trigger-icon { width: 0.5em; height: 0.5em; margin: 0.1em 0 0 -0.02em; color: var(--ink); fill: currentColor; }
 
 /* Menus open at the end of the page body, so these can't be nested under a section */
 body .dash-dropdown-content { background: var(--ground); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; box-shadow: none; font-family: var(--serif); font-size: 18px; }

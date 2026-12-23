@@ -32,11 +32,11 @@ It's December, so the page is quiet. The pretend-May pictures show a busy week.
 Also: [Portland in May before anything is picked](images/redesign/may-starter-portland.png) and [How this works](images/redesign/about.png). The May pictures use December's weather, made warmer and drier. Only the planting advice in them is real.
 
 ## Section by section
-1. **Masthead and 2. Headline:** as in the design. The city has no arrow, only the underline.
+1. **Masthead and 2. Headline:** as in the design. The design only underlines the city. Danny asked for a small arrow too, added after the merge.
 3. **Briefing:** two to four sentences plus watering, built from the same statuses as before.
 4. **Next six weeks:** "Now" rows come first, one per kind of job, with each plant's deadline. The dates follow. "Sow again" gets a dated row only the first time; after that it's under "Now".
 5. **The year:** the frost shading ends on the safer spring date (Portland April 14) and starts on the 10-year average first fall freeze.
-6. **Your plants:** pollinators are words. On a phone, the Season and Sow columns are hidden so the rest fit; the season filter still works. Export now works before you pick anything. "Select all vegetables and fruit" picks 148 plants, because the data keeps the two as one type. Past 20 plants, "The year" folds the rest behind "Show all".
+6. **Your plants:** pollinators are words. On a phone, the Season and Sow columns are hidden so the rest fit; the season filter still works. Export now works before you pick anything. "Select all vegetables" picks 115 plants and "Select all vegetables and fruit" picks 147. Past 20 plants, "The year" folds the rest behind "Show all".
 7. **Weather:** blue bars had enough rain, ochre needed water. "Last five weeks" says "four" when only four full weeks have data, which happens from Thursday to Sunday.
 8. **Sun and soil:** I kept it, as two small charts near the bottom. The year band already shows soil, but daylight, today's sunrise and sunset, and the average highs and lows appear nowhere else.
 9. **Footer** and 10. **How this works:** the second page is plain HTML, so it doesn't start the dashboard.
@@ -54,7 +54,6 @@ Also: [Portland in May before anything is picked](images/redesign/may-starter-po
 
 ## Not sure about
 - With 20 starter plants, "The year" is long on a phone, and the picker comes after it.
-- Without an arrow, some people may not notice the city can be changed.
 - "Frost likely" shading starts at an average date in fall, so some years freeze earlier.
 
 ## Tests

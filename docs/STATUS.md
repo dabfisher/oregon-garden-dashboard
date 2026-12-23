@@ -1,7 +1,7 @@
 # Status
 
 **Date:** 2026-12-23 (session 11: redesign as "the almanac")
-**Branch:** `redesign`, pull request #15. Danny approved putting it live on 2026-12-23, so if you're reading this on `main`, it's merged. The last commit adds select-all.
+**Branch:** `feat/vegetables-only`, pull request #16. If you're reading this on `main`, it's merged. It adds an arrow beside the city name and "Select all vegetables" (without fruit). The redesign (#15) is live: 38 of 38 page requests and 192 of 192 live callbacks passed.
 **Done:** all 10 sections of the redesign, plus "Select all vegetables and fruit" in the picker. What changed, screenshots and a 5-minute check: `docs/REDESIGN_REVIEW.md`. The design rules are in `CLAUDE.md`.
 **Skipped:** nothing. Data, planting rules and ingest are unchanged.
 
@@ -13,8 +13,8 @@
 - Grouping plants into one row gave tomato another plant's freeze date, a week too late. Every test had only one plant, so none could catch it. The review did, and now a test uses two plants with different limits.
 - The new tests compare the page with the planting table for every city and month, so a missing date fails the build.
 
-**Decision needed:** add a small arrow beside the city name so people notice they can change it (**my pick**), or leave it as in the design.
+**Decision needed:** none. Danny approved Hosta as Ornamental and merging #16 on 2026-12-23.
 
-**Risks:** no gardener has reviewed the planting rules. Fonts come from Google; if they don't load, the page uses Georgia and Arial.
+**Risks:** after a big page change, tabs that were already open log errors until they're reloaded. no gardener has reviewed the planting rules. Fonts come from Google; if they don't load, the page uses Georgia and Arial.
 
 **Next 20-minute task:** do the 5-minute check in `docs/REDESIGN_REVIEW.md` on the live site. Also check the 5:55 and 6:00am jobs in the Render logs on 2026-12-24.

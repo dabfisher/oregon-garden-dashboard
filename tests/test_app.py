@@ -34,6 +34,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
         "is-phone.data": is_phone,
         "plant-grid.selectedRows": [{"Plant": name} for name in plants],
         "select-vegetables.n_clicks": 1,
+        "select-edibles.n_clicks": 1,
         "clear-button.n_clicks": 1,
         "export-button.n_clicks": 1,
     }
@@ -317,10 +318,14 @@ def test_select_all_vegetables(client):
     from dashboard.callbacks.plants import with_vegetables
     rows = run_callbacks(client, "Portland", [], only="plant-grid.rowData")["plant-grid.rowData"]
     basil = [row for row in rows if row["Plant"] == "Basil"]
-    names = {row["Plant"] for row in with_vegetables(rows, basil)}
     plants = pd.read_csv(ROOT / "data" / "plants.csv")
-    assert names == set(plants[plants["harvest_type"] == "Vegetable/Fruit"]["common_name"]) | {"Basil"}
-    assert len(names) > 100
+    edible = set(plants[plants["harvest_type"] == "Vegetable/Fruit"]["common_name"])
+    assert {row["Plant"] for row in with_vegetables(rows, basil, fruit=True)} == edible | {"Basil"}
+
+    vegetables = {row["Plant"] for row in with_vegetables(rows, basil, fruit=False)} - {"Basil"}
+    assert vegetables < edible and len(vegetables) > 100
+    assert {"Tomato", "Rhubarb", "Zucchini"} <= vegetables
+    assert not {"Blueberry", "Strawberry", "Watermelon", "Hosta"} & vegetables
 
 
 def test_long_lists_fold_away(client):
