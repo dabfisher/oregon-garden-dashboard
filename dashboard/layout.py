@@ -96,6 +96,7 @@ picker = html.Section([
         ),
         html.Div([
             html.Span(id="picked-plants"), " ",
+            html.Button("Select all vegetables and fruit", id="select-vegetables", className="text-link"), " · ",
             html.Button("Clear", id="clear-button", className="text-link"), " · ",
             html.Button("Export these dates (CSV)", id="export-button", className="text-link"),
             dcc.Download(id="export-download"),

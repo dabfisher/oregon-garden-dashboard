@@ -92,6 +92,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .months { position: relative; height: 22px; font-size: 12px; color: var(--muted); }
 .months span { position: absolute; top: 4px; }
 .plant-rows { margin-top: 14px; }
+.more-plants summary { padding: 12px 0; font: 13px/1.4 var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .plant-row { min-height: 46px; align-items: center; border-bottom: 1px solid var(--rule-light); }
 .plant-name { font-size: 17px; line-height: 1.2; }
 .plant-note { font-size: 12px; line-height: 1.3; color: var(--muted); }

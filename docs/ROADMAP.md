@@ -25,7 +25,7 @@ From the 2026-12-23 review of the live site. What changed and how to check it: [
 - [x] Freeze card: recent 10-year average and a safer date (late frost), plus the first fall freeze.
 - [x] Polish: larger small labels. (The hardcoded header year is fixed.)
 
-## Redesign: the almanac (built, waiting for Danny's review)
+## Redesign: the almanac (done)
 Same data and planting logic, new layout and style. What changed and how to check it: [REDESIGN_REVIEW.md](REDESIGN_REVIEW.md). The design rules are in `CLAUDE.md`.
 
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)

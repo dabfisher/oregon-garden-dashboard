@@ -1,10 +1,10 @@
 # plants.py
 # The plant picker, the list of picks and the CSV export
 
-from dash import callback, dcc, Input, Output, Patch, State
+from dash import callback, ctx, dcc, Input, Output, Patch, State
 
 from dashboard import helpers
-from dashboard.almanac import name_list, plants_shown
+from dashboard.almanac import MOST_NAMES, name_list, plants_shown
 from dashboard.layout import grid_columns
 
 
@@ -82,14 +82,24 @@ def store_selected_plants(selected_rows):
     return [row["Plant"] for row in selected_rows or []]
 
 
-# ── Clear selection ───────────────────────────────────────────────────────────
+# ── Select all vegetables, and clear ──────────────────────────────────────────
 @callback(
     Output("plant-grid", "selectedRows"),
+    Input("select-vegetables", "n_clicks"),
     Input("clear-button", "n_clicks"),
+    State("plant-grid", "rowData"),
+    State("plant-grid", "selectedRows"),
     prevent_initial_call=True,
 )
-def clear_selection(_):
-    return []
+def select_or_clear(_, __, rows, picked):
+    return with_vegetables(rows, picked) if ctx.triggered_id == "select-vegetables" else []
+
+
+def with_vegetables(rows, picked):
+    """Adds every vegetable and fruit to the picks, so picked herbs and flowers stay.
+    plants.csv keeps vegetables and fruit as one type, so they can't be split here."""
+    names = {row["Plant"] for row in picked or []}
+    return [row for row in rows or [] if row["Type"] == "Veg/Fruit" or row["Plant"] in names]
 
 
 # ── List of picks ─────────────────────────────────────────────────────────────
@@ -97,7 +107,7 @@ def clear_selection(_):
 def list_picked_plants(selected_plants):
     if not selected_plants:
         return "Nothing picked yet, so the page shows 20 common vegetables and herbs."
-    return f"Picked: {name_list(sorted(selected_plants))}."
+    return f"Picked: {name_list(sorted(selected_plants), MOST_NAMES)}."
 
 
 # ── Export CSV ────────────────────────────────────────────────────────────────

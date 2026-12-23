@@ -1,6 +1,6 @@
 # Redesign review: the almanac
 
-For Danny, 2026-12-23. Everything is on the `redesign` branch, and nothing is live. The target was design A in your `Garden almanac redesign.html`. `docs/design/almanac.html` didn't exist, so I used that file. I left it where it was and didn't commit it.
+For Danny, 2026-12-23. Built on the `redesign` branch, pull request #15. The target was design A in your `Garden almanac redesign.html`. `docs/design/almanac.html` didn't exist, so I used that file. I left it where it was and didn't commit it.
 
 ## Check it in 5 minutes
 ```powershell
@@ -36,7 +36,7 @@ Also: [Portland in May before anything is picked](images/redesign/may-starter-po
 3. **Briefing:** two to four sentences plus watering, built from the same statuses as before.
 4. **Next six weeks:** "Now" rows come first, one per kind of job, with each plant's deadline. The dates follow. "Sow again" gets a dated row only the first time; after that it's under "Now".
 5. **The year:** the frost shading ends on the safer spring date (Portland April 14) and starts on the 10-year average first fall freeze.
-6. **Your plants:** pollinators are words. On a phone, the Season and Sow columns are hidden so the rest fit; the season filter still works. Export now works before you pick anything.
+6. **Your plants:** pollinators are words. On a phone, the Season and Sow columns are hidden so the rest fit; the season filter still works. Export now works before you pick anything. "Select all vegetables and fruit" picks 148 plants, because the data keeps the two as one type. Past 20 plants, "The year" folds the rest behind "Show all".
 7. **Weather:** blue bars had enough rain, ochre needed water. "Last five weeks" says "four" when only four full weeks have data, which happens from Thursday to Sunday.
 8. **Sun and soil:** I kept it, as two small charts near the bottom. The year band already shows soil, but daylight, today's sunrise and sunset, and the average highs and lows appear nowhere else.
 9. **Footer** and 10. **How this works:** the second page is plain HTML, so it doesn't start the dashboard.
@@ -58,7 +58,7 @@ Also: [Portland in May before anything is picked](images/redesign/may-starter-po
 - "Frost likely" shading starts at an average date in fall, so some years freeze earlier.
 
 ## Tests
-220 checks pass on Windows, 2 skipped by design. New ones:
+222 checks pass on Windows, 2 skipped by design. New ones:
 - Every indoor and outdoor date in the planting table appears in the six-week list, for every city and month.
 - The briefing reads properly in every city and month.
 - Each plant gets its own frost warning.

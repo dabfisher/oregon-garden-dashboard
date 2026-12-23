@@ -33,6 +33,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
         "plant-grid.selectedRows": [{"Plant": name} for name in plants],
+        "select-vegetables.n_clicks": 1,
         "clear-button.n_clicks": 1,
         "export-button.n_clicks": 1,
     }
@@ -310,6 +311,25 @@ def test_filters_match_the_grid(client):
     assert {column: rule["filter"] for column, rule in model.items()} == {
         "Season": "Cool", "Type": "Herb", "Pollinators": "bees"}
     assert any(row["Season"] == "Cool" and row["Type"] == "Herb" and "bees" in row["Pollinators"] for row in rows)
+
+
+def test_select_all_vegetables(client):
+    from dashboard.callbacks.plants import with_vegetables
+    rows = run_callbacks(client, "Portland", [], only="plant-grid.rowData")["plant-grid.rowData"]
+    basil = [row for row in rows if row["Plant"] == "Basil"]
+    names = {row["Plant"] for row in with_vegetables(rows, basil)}
+    plants = pd.read_csv(ROOT / "data" / "plants.csv")
+    assert names == set(plants[plants["harvest_type"] == "Vegetable/Fruit"]["common_name"]) | {"Basil"}
+    assert len(names) > 100
+
+
+def test_long_lists_fold_away(client):
+    """Every picked plant is still on the page, but only 20 rows before the fold."""
+    names = pd.read_csv(ROOT / "data" / "plants.csv")["common_name"].tolist()[:50]
+    year = run_callbacks(client, "Portland", names, only="year.children")["year.children"]
+    assert str(year).count("'plant-row'") == 50
+    assert "Show all 50 plants" in text_of(year)
+    assert "Show all" not in text_of(run_callbacks(client, "Portland", [], only="year.children")["year.children"])
 
 
 def test_export(client):

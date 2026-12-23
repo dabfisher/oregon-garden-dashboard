@@ -11,6 +11,7 @@ from dashboard.almanac import capitalize, plants_shown
 from dashboard.planting_status import day, load_plants
 from dashboard.theme import COLORS
 
+MOST_ROWS = 20  # the rest fold away, so the picker below stays within reach
 SOIL_LOW, SOIL_HIGH = 28, 84  # the same scale in every city, so they can be compared
 
 
@@ -142,7 +143,9 @@ def update_year(city, selected_plants):
         html.Div([
             html.Div([html.Div(), band], className="year-line"),
             html.Div([html.Div(), months], className="year-line"),
-            html.Div(rows, className="plant-rows"),
+            html.Div(rows[:MOST_ROWS], className="plant-rows"),
+            html.Details([html.Summary(f"Show all {len(rows)} plants"), html.Div(rows[MOST_ROWS:])],
+                         className="more-plants") if len(rows) > MOST_ROWS else None,
             # Laid over the same column as the bars, so it runs through every row
             html.Div(html.Div(html.Span("Today", style={"transform": f"translateX(-{today_at:.0f}%)"}),
                               className="today-line", style={"left": f"{today_at:.2f}%"}),
