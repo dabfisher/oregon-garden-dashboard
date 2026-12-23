@@ -1,0 +1,38 @@
+# helpers.py
+# Database connection and time formatting used by the callbacks
+
+from datetime import timedelta
+
+import duckdb
+
+
+def get_con():
+    return duckdb.connect("data/weather.db", read_only=True)
+
+
+def time_to_decimal(t):
+    """Convert a time/timedelta to decimal hours (e.g. 06:30 → 6.5)."""
+    if t is None:
+        return None
+    if isinstance(t, timedelta):
+        return t.total_seconds() / 3600.0
+    if hasattr(t, "hour"):
+        return t.hour + t.minute / 60.0 + t.second / 3600.0
+    return None
+
+
+def fmt_time(t):
+    """Format a time/timedelta as '6:58 AM'."""
+    if t is None:
+        return "—"
+    if isinstance(t, timedelta):
+        total = int(t.total_seconds())
+        h, remainder = divmod(total, 3600)
+        m = remainder // 60
+    elif hasattr(t, "hour"):
+        h, m = t.hour, t.minute
+    else:
+        return "—"
+    suffix = "AM" if h < 12 else "PM"
+    h12 = h % 12 or 12
+    return f"{h12}:{m:02d} {suffix}"

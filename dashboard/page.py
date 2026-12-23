@@ -1,0 +1,302 @@
+# page.py
+# The HTML page Dash renders into, with all of the CSS
+
+from dashboard.theme import COLORS
+
+# ── CSS ──────────────────────────────────────────────────────────────────────
+INDEX_STRING = f"""
+<!DOCTYPE html>
+<html>
+<head>
+    {{%metas%}}
+    <title>Oregon Garden Dashboard</title>
+    {{%favicon%}}
+    {{%css%}}
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=DM+Mono:wght@400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+
+        body {{
+            background: {COLORS["bg"]};
+            font-family: 'Lato', sans-serif;
+            color: {COLORS["text"]};
+        }}
+
+        /* ── Magazine header ── */
+        .mag-header {{
+            display: flex;
+            align-items: stretch;
+            background: {COLORS["forest"]};
+        }}
+        .mag-flag {{
+            background: {COLORS["terracotta"]};
+            padding: 18px 28px;
+            flex-shrink: 0;
+        }}
+        .mag-flag-title {{
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            color: {COLORS["bg"]};
+            line-height: 1.1;
+        }}
+        .mag-flag-sub {{
+            font-size: 0.6rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(245,240,232,0.55);
+            margin-top: 4px;
+        }}
+        .mag-city-block {{
+            display: flex;
+            align-items: center;
+            padding: 0 28px;
+            border-left: 1px solid rgba(255,255,255,0.1);
+            gap: 14px;
+            margin-left: auto;
+        }}
+        .mag-city-label {{
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(245,240,232,0.5);
+        }}
+        .mag-date-block {{
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 28px;
+            border-left: 1px solid rgba(255,255,255,0.1);
+        }}
+        .mag-date-dow {{
+            font-size: 0.6rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: rgba(245,240,232,0.5);
+        }}
+        .mag-date-full {{
+            font-family: 'Playfair Display', serif;
+            font-size: 1.05rem;
+            color: rgba(245,240,232,0.9);
+            line-height: 1.2;
+        }}
+
+        /* ── Body layout ── */
+        .mag-body {{
+            display: flex;
+            min-height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+        }}
+        .mag-main {{
+            flex: 1;
+            padding: 24px 24px 24px 28px;
+            border-right: 1px solid {COLORS["border"]};
+            min-width: 0;
+        }}
+        .mag-sidebar {{
+            width: 290px;
+            flex-shrink: 0;
+            padding: 24px 20px;
+            background: {COLORS["panel"]};
+        }}
+
+        /* ── Section headers ── */
+        .sec-hed {{
+            font-family: 'Playfair Display', serif;
+            font-size: 0.95rem;
+            color: {COLORS["text"]};
+            border-bottom: 2px solid {COLORS["text"]};
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }}
+        .sec-hed span {{
+            font-family: 'Lato', sans-serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: {COLORS["muted"]};
+            font-style: normal;
+        }}
+        .sec-divider {{
+            border: none;
+            border-top: 1px solid {COLORS["border"]};
+            margin: 20px 0;
+        }}
+
+        /* ── Today stats bar ── */
+        .today-bar {{
+            display: flex;
+            border: 1px solid {COLORS["border"]};
+            border-radius: 3px;
+            overflow: hidden;
+            background: white;
+            margin-bottom: 20px;
+        }}
+        .today-stat {{
+            flex: 1;
+            padding: 12px 16px;
+            border-right: 1px solid {COLORS["border"]};
+            text-align: center;
+        }}
+        .today-stat:last-child {{ border-right: none; }}
+        .today-stat-label {{
+            font-size: 0.58rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: {COLORS["muted"]};
+            margin-bottom: 4px;
+        }}
+        .today-stat-value {{
+            font-family: 'DM Mono', monospace;
+            font-size: 1.6rem;
+            line-height: 1;
+            font-weight: 500;
+        }}
+
+        /* ── Chart panels ── */
+        .chart-panel {{
+            background: white;
+            border: 1px solid {COLORS["border"]};
+            margin-bottom: 20px;
+            border-radius: 2px;
+            padding: 16px 16px 8px;
+        }}
+
+        /* ── Sidebar blocks ── */
+        .sb-freeze {{
+            background: white;
+            border: 1px solid {COLORS["border"]};
+            border-left: 3px solid {COLORS["terracotta"]};
+            padding: 14px;
+            margin-bottom: 18px;
+            border-radius: 0 2px 2px 0;
+        }}
+        .sb-freeze-label {{
+            font-size: 0.62rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: {COLORS["terracotta"]};
+            font-weight: 700;
+            margin-bottom: 6px;
+        }}
+        .sb-freeze-date {{
+            font-family: 'Playfair Display', serif;
+            font-size: 1.45rem;
+            color: {COLORS["text"]};
+        }}
+        .sb-freeze-sub {{
+            font-size: 0.63rem;
+            color: {COLORS["muted"]};
+            margin-top: 2px;
+        }}
+        .sb-sec-hed {{
+            font-family: 'Playfair Display', serif;
+            font-size: 0.88rem;
+            color: {COLORS["text"]};
+            border-bottom: 1px solid {COLORS["border"]};
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }}
+
+        /* ── Plant cards (sidebar) ── */
+        .plant-card {{
+            background: white;
+            border: 1px solid {COLORS["border"]};
+            border-radius: 2px;
+            padding: 9px 10px;
+        }}
+        .plant-card-name {{
+            font-family: 'Playfair Display', serif;
+            font-size: 0.78rem;
+            color: {COLORS["text"]};
+            display: block;
+        }}
+        .plant-card-family {{
+            font-size: 0.6rem;
+            color: {COLORS["muted"]};
+            font-style: italic;
+            display: block;
+            margin-top: 1px;
+        }}
+        .plant-card-sow {{
+            font-size: 0.65rem;
+            color: {COLORS["bark"]};
+            display: block;
+            margin-top: 3px;
+        }}
+        .plant-card-viable-good {{
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: {COLORS["forest"]};
+            display: block;
+            margin-top: 4px;
+        }}
+        .plant-card-viable-bad {{
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: {COLORS["terracotta"]};
+            display: block;
+            margin-top: 4px;
+        }}
+
+        /* ── Buttons ── */
+        .btn-export {{
+            background: {COLORS["forest"]};
+            color: {COLORS["bg"]};
+            border: none;
+            padding: 8px 14px;
+            font-family: 'Lato', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border-radius: 2px;
+            cursor: pointer;
+        }}
+        .btn-export:hover {{ background: {COLORS["moss"]}; }}
+        .btn-clear {{
+            background: transparent;
+            color: {COLORS["muted"]};
+            border: 1px solid {COLORS["border"]};
+            padding: 8px 12px;
+            font-family: 'Lato', sans-serif;
+            font-size: 0.68rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border-radius: 2px;
+            cursor: pointer;
+            margin-left: 6px;
+        }}
+        .btn-clear:hover {{ border-color: {COLORS["bark"]}; color: {COLORS["bark"]}; }}
+
+        /* ── Dropdown overrides ── */
+        .Select-control {{
+            border-color: {COLORS["border"]} !important;
+            background-color: white !important;
+            font-size: 0.8rem !important;
+        }}
+
+        /* ── Footer: data credits ── */
+        .mag-footer {{
+            padding: 16px 28px;
+            border-top: 1px solid {COLORS["border"]};
+            text-align: center;
+            font-size: 0.8rem;
+            color: {COLORS["muted"]};
+        }}
+        .mag-footer a {{ color: {COLORS["forest"]}; }}
+    </style>
+</head>
+<body>
+    {{%app_entry%}}
+    <footer>
+        {{%config%}}
+        {{%scripts%}}
+        {{%renderer%}}
+    </footer>
+</body>
+</html>
+"""
