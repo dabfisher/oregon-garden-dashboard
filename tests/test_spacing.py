@@ -63,3 +63,14 @@ def test_vines_on_the_ground_match_the_published_rows():
 def test_biggest_changes_are_ranked():
     top = biggest_changes(SPACING, PLANTS)
     assert len(top) == 20 and top["change"].is_monotonic_decreasing
+
+
+def test_the_database_has_the_spacing():
+    con = duckdb.connect(str(ROOT / "data" / "weather.db"), read_only=True)
+    rows, matched, blanks = con.execute("""
+        SELECT COUNT(*), COUNT(p.plant_id), COUNT(*) FILTER (s.vertical_per_sq_ft IS NULL)
+        FROM plant_spacing s LEFT JOIN plants p USING (plant_id)
+    """).fetchone()
+    con.close()
+    assert rows == matched == len(PLANTS)
+    assert blanks == SPACING["vertical_per_sq_ft"].isna().sum()  # still blank, not zero
