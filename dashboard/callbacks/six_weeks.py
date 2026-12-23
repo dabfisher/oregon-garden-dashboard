@@ -10,6 +10,19 @@ from dashboard.almanac import WINTER_MONTHS, open_now, plants_shown, six_weeks, 
 from dashboard.planting_status import day, week_plan
 
 
+def merge_dots(dots):
+    """[(first date, last date, kinds)]. A day is only 8px wide on a phone, so dots a
+    day apart would overlap. They become one longer dot over both dates."""
+    merged = []
+    for date, kind in sorted(dots):
+        if merged and (date - merged[-1][1]).days <= 1:
+            first, _, kinds = merged[-1]
+            merged[-1] = (first, date, sorted({*kinds, kind}))
+        else:
+            merged.append((date, date, [kind]))
+    return merged
+
+
 @callback(
     Output("six-weeks", "children"),
     Input("city-dropdown", "value"),
@@ -44,14 +57,15 @@ def update_six_weeks(city, selected_plants):
     def at(date):
         return {"left": f"{(date - today).days / 42 * 100:.2f}%"}
 
-    dots = {d: r["kind"] for r in rows for d in r["dates"]}
-    if now:
-        dots[today] = now[-1]["kind"]
+    dots = [(d, r["kind"]) for r in rows for d in r["dates"]] + [(today, r["kind"]) for r in now]
     ruler = [html.Div("Today", className="ruler-today"), html.Div(className="ruler-line")]
     for n in range(7):
         date = today + timedelta(weeks=n)
         ruler.append(html.Div(html.Span(day(date)), className="ruler-week", style=at(date)))
-    ruler += [html.Div(className=f"dot {kind}", style=at(date)) for date, kind in dots.items()]
+    for first, last, kinds in merge_dots(dots):
+        dates = day(first) if first == last else f"{day(first)} to {day(last)}"
+        width = {"width": f"calc(13px + {(last - first).days / 42 * 100:.2f}%)"}
+        ruler.append(html.Div(className=f"dot {' '.join(kinds)}", title=dates, style={**at(first), **width}))
 
     return [
         html.Div([html.H2("The next six weeks"), html.Div(f"{day(today)} to {day(end)}", className="caption")],

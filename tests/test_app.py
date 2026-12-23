@@ -349,6 +349,13 @@ def test_every_date_in_the_six_weeks_is_listed(client, monkeypatch, city):
                         assert any(when == f"{d:%b} {d.day}" and in_prose(name) in what for when, what in listed), (day, name, d)
 
 
+def test_close_dots_merge():
+    from dashboard.callbacks.six_weeks import merge_dots
+    d = lambda n: date(2026, 5, n)
+    assert merge_dots([(d(4), "outside"), (d(1), "indoors"), (d(2), "outside"), (d(4), "outside")]) == [
+        (d(1), d(2), ["indoors", "outside"]), (d(4), d(4), ["outside"])]
+
+
 def test_quiet_weeks_say_so(client, monkeypatch):
     """Late December in Portland has nothing to do for weeks. A blank list
     would look broken."""
@@ -486,6 +493,17 @@ def test_weather_has_numbers(client):
     results = run_callbacks(client, "Bend", [])
     assert len(re.findall(r"-?\d+°", text_of(results["ten-days.children"]))) >= 12
     assert "Rain, last" in text_of(results["rain.children"])
+
+
+def test_only_freezing_lows_are_blue(client):
+    seen = set()
+    for city in CITIES:
+        days = run_callbacks(client, city, [], only="ten-days.children")["ten-days.children"][2]["props"]["children"]
+        for column in days:
+            low = column["props"]["children"][3]["props"]
+            assert (low["className"] == "low frost") == (int(low["children"].rstrip("°")) <= 32)
+            seen.add(low["className"])
+    assert "low" in seen
 
 
 def test_old_forecast_never_poses_as_current(client, monkeypatch):

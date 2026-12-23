@@ -67,8 +67,9 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .ruler-today { position: absolute; left: 0; top: 0; font-weight: 600; color: var(--ink); }
 .ruler-week { position: absolute; top: 26px; height: 8px; border-left: 1px solid var(--ink); }
 .ruler-week span { position: absolute; top: 10px; transform: translateX(-50%); white-space: nowrap; }
-.dot { position: absolute; top: 20px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--ground); }
+.dot { position: absolute; top: 20px; min-width: 13px; height: 13px; margin-left: -6px; border-radius: 7px; border: 1.5px solid var(--ink); background: var(--ground); }
 .dot.outside { background: var(--outside); border-color: var(--outside); }
+.dot.indoors.outside { border-color: var(--ink); } /* both kinds, a day apart or less */
 .agenda { list-style: none; margin-top: 18px; border-top: 1px solid var(--rule); }
 .agenda li { display: grid; grid-template-columns: 128px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule-light); }
 .when { font-size: 14px; font-weight: 600; }
@@ -154,7 +155,8 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .days > div { border-left: 1px solid var(--rule-light); padding: 0 2px 8px 7px; white-space: nowrap; }
 .days .high, .days .low { font-family: var(--serif); font-size: 20px; line-height: 1.2; color: var(--ink); }
 .days .high { margin-top: 10px; }
-.days .low { margin-bottom: 10px; color: var(--frost); }
+.days .low { margin-bottom: 10px; }
+.days .low.frost { color: var(--frost); }
 
 /* 8. Sun and soil */
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 56px; margin: 12px 0; }
