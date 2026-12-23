@@ -35,7 +35,8 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
 - `dashboard/theme.py`: colors and shared chart style. `page.py`: HTML page and CSS. `layout.py`: what's on the page. `helpers.py`: database connection and time formatting.
-- `dashboard/app.py`: callbacks, a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
+- `dashboard/callbacks/`: one file per part of the page: `header.py`, `weather.py`, `seasonal.py`, `plants.py`. `app.py` must import each one, or its callbacks don't run.
+- `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `tests/test_app.py`: the page loads and all 13 callbacks work for every city. No network.
