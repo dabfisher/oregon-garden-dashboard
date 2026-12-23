@@ -198,6 +198,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .bed-rows label, .bed-free { font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .bed-rows label { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .bed-rows .dash-input-container.count { width: 64px; height: 28px; background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; color: var(--ink); font-size: 16px; } /* under 16px, iPhones zoom in on a tap */
+.bed-rows label span:last-child { min-width: 58px; } /* so the counts line up */
 .total { text-align: right; font: 19px var(--serif); color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .bed-free { grid-template-columns: minmax(0, 1fr) auto; border-color: var(--ink); }
 .add-plant.dash-dropdown { width: 100%; margin-top: 14px; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; font: 14px/1.4 var(--sans); }

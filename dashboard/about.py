@@ -6,6 +6,7 @@ from dashboard.layout import GITHUB, TABS, long_date
 from dashboard.page import HEAD
 
 RULES = f"{GITHUB}/blob/main/docs/PLANTING_RULES.md"
+SPACING = f"{GITHUB}/blob/main/docs/SPACING.md"
 
 BODY = f"""
 <h1>How this works</h1>
@@ -32,8 +33,9 @@ BODY = f"""
 
 <section>
 <h2>The planner</h2>
-<p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. The space each one takes comes from this site's plant list, rounded to 1, 2, 4, 9 or 16 squares. One square is the least a plant can take, so for small crops such as carrots, count squares and not plants.</p>
-<p>Tall plants go toward the north edge when they fit there, so they shade the rest less. Then bigger plants are placed before smaller ones. It's one layout that works, not the only one. A tighter spacing for plants grown up a trellis is next.</p>
+<p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. A square holds several small plants, such as 16 carrots, and a big plant takes several squares. Part of a square counts as a whole one.</p>
+<p>It has two modes. <strong>Grow out</strong> gives each plant the room it needs with no support, so vines sprawl. <strong>Grow up</strong> puts climbers such as cucumbers, pole beans and staked tomatoes on a trellis along the north edge, where they take less room and shade the rest less. Everything else keeps the same spacing. When the trellis is full, the page says so.</p>
+<p>The spacing comes from university Extension charts and guides where I could find one, and from the plant's size where I couldn't. <a href="{SPACING}">The spacing notes</a> list every source and the numbers I trust least. The drawing is one layout that works, not the only one.</p>
 </section>
 
 <section>
@@ -43,7 +45,7 @@ BODY = f"""
 <li>Astoria is the weakest city. The rules find no good window for some crops that OSU says can grow on the coast, such as most tomatoes. Those are marked "Marginal".</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
-<li>The planner only looks at space and height. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
+<li>The planner only looks at space and height, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
 <li>Your city, plants and bed are saved only in the browser you used. Some browsers, Safari among them, can clear that if you don't visit for a while. The copied link is the safe copy.</li>
 <li>"Sow again" assumes you first sowed on the day the window opened.</li>
 </ul>
@@ -54,7 +56,7 @@ BODY = f"""
 <ul>
 <li><a href="https://open-meteo.com">Open-Meteo</a>: the forecast, and daily temperature, soil temperature and rain since 1940 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). I turn it into averages, weekly totals and planting dates.</li>
 <li><a href="https://sunrisesunset.io">SunriseSunset.io</a>: sunrise, sunset and twilight.</li>
-<li>A hand-kept list of 284 plants, with the temperatures and growing times each one needs.</li>
+<li>A hand-kept list of 284 plants, with the temperatures, growing times and space each one needs.</li>
 </ul>
 </section>
 
