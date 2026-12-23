@@ -20,4 +20,4 @@
 - Before merging, check that Render's Python version supports the new pins. Render was not looked at.
 - DuckDB 2.0 output was not compared with 1.4.4 output.
 
-**Next 20-minute task:** Danny writes the option B join in `model.py`, then we rerun the 2026 and 2027 checks (expect 2,190 and 42 rows in both).
+**Next 20-minute task:** Danny writes the option B join in `model.py`, then we rerun the 2026 and 2027 checks (expect `daily_data` 2,190 in both). Watch for leap years: day 366 spills into next Jan 1, so a plain month + day join gives 2,196.
