@@ -332,3 +332,12 @@ def test_charts_label_their_lines(client):
         assert len(figure["data"]) == lines
         assert {trace["name"] for trace in figure["data"]} <= labels
     assert "hours" in results["sun-today.children"]
+
+
+# ── Footer ────────────────────────────────────────────────────────────────────
+def test_credits(client):
+    """Both data providers require a credit with a link."""
+    layout = str(client.get("/_dash-layout").get_json())
+    for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
+                 "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
+        assert link in layout
