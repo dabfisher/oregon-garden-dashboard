@@ -1,9 +1,9 @@
 """Checks that the page loads and every callback works for every city.
 
-No network calls: WEB_CONCURRENCY=2 makes app.py skip its startup rebuild,
-forecast refresh and scheduler. Run `python scripts/model.py` first.
+Calls the app the way a browser would. Run `python scripts/model.py` first.
 """
 
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -11,9 +11,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CITIES = list(pd.read_csv(ROOT / "data" / "cities.csv")["city"])
-CHARTS = ["temp-precip-chart", "forecast-chart", "daylight-chart", "temperature-chart",
-          "gantt-chart"]
+CITIES = pd.read_csv(ROOT / "data" / "cities.csv")["city"].tolist()
 
 
 @pytest.fixture(scope="module")
@@ -26,15 +24,16 @@ def client(app_folder):
         yield server.test_client()
 
 
-def run_callbacks(client, city, plants, is_phone=False):
-    """Run every callback as the browser would. Returns {component.property: value}."""
-    table_rows = [{"Plant": name} for name in plants]
+def run_callbacks(client, city, plants, is_phone=False, only=None):
+    """Run every callback as the browser would, or only the one that fills `only`.
+    Returns {component.property: value}."""
     values = {
         "city-dropdown.id": "city-dropdown",
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
-        "plant-grid.selectedRows": table_rows,
+        "plant-grid.selectedRows": [{"Plant": name} for name in plants],
+        "select-vegetables.n_clicks": 1,
         "clear-button.n_clicks": 1,
         "export-button.n_clicks": 1,
     }
@@ -43,6 +42,8 @@ def run_callbacks(client, city, plants, is_phone=False):
         if callback["clientside_function"]:
             continue  # runs in the browser, not here
         name = callback["output"]
+        if only and only not in name:
+            continue
         outputs = [dict(zip(("id", "property"), o.rsplit(".", 1)))
                    for o in name.strip(".").split("...")]
 
@@ -63,103 +64,41 @@ def run_callbacks(client, city, plants, is_phone=False):
     return results
 
 
+def text_of(node):
+    """All the words in a piece of the page, as a reader would see them."""
+    if isinstance(node, list):
+        return " ".join(filter(None, map(text_of, node)))
+    if isinstance(node, dict):
+        return text_of(node.get("props", {}).get("children"))
+    return "" if node is None else str(node)
+
+
+def pretend(monkeypatch, day):
+    from dashboard import helpers
+    monkeypatch.setattr(helpers, "today", lambda: day)
+
+
+THIS_YEAR = date.today().year
+EVERY_SEASON = [date(THIS_YEAR, month, 20) for month in range(1, 13)]
+
+
 def test_page_loads(client):
     """A broken import or layout would take the whole site down."""
     assert client.get("/").status_code == 200
     assert client.get("/_dash-layout").status_code == 200
+    assert client.get("/assets/almanac.css").status_code == 200
 
 
 @pytest.mark.parametrize("is_phone", [False, True])
 @pytest.mark.parametrize("city", CITIES)
 def test_every_callback_works(client, city, is_phone):
-    """An error in one callback leaves a blank panel, and nothing else would
+    """An error in one callback leaves a blank section, and nothing else would
     report it."""
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
-    for chart in CHARTS:
-        assert results[f"{chart}.figure"].get("data"), f"{chart} is empty for {city}"
-    assert "°F" in str(results["today-stats-bar.children"])
-    assert len(results["plant-grid.rowData"]) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
-    assert results["plant-cards.children"]
-    assert "Last 10 years" in str(results["freeze-card.children"])
-    assert "9 in 10 years" in str(results["freeze-card.children"])
-    assert f"This week in {city}" in str(results["this-week.children"])
-    assert "Tomato" in results["export-download.data"]["content"]
-
-
-def test_watering_labels():
-    """The status is the point of the rain chart. Winter weeks must not ask
-    for watering, even dry ones."""
-    from dashboard.callbacks.weather import watering_label
-    assert watering_label("Irrigation needed", 7) == "Needed"
-    assert watering_label("Light irrigation needed", 7) == "Light"
-    assert watering_label("No irrigation needed", 7) == "OK ✓"
-    for month in (11, 12, 1, 2):
-        assert watering_label("Irrigation needed", month) == "Not needed<br>in winter"
-
-
-def test_top_section_before_any_plants_are_picked(client):
-    """A first-time visitor must get an answer without picking anything. A
-    misspelled name in the starter list would silently drop that plant."""
-    from dashboard.callbacks.this_week import COMMON_PLANTS
-    names = set(pd.read_csv(ROOT / "data" / "plants.csv")["common_name"])
-    assert set(COMMON_PLANTS) <= names
-    text = str(run_callbacks(client, "Bend", [])["this-week.children"])
-    for part in ["This week in Bend", "Start indoors", "Plant outside", "Sow again", "Plant for fall", "Watering:"]:
-        assert part in text
-
-
-@pytest.mark.parametrize("day", [date(date.today().year, m, 20) for m in (2, 5, 8, 11)])
-def test_top_section_in_every_season(client, monkeypatch, day):
-    """Run on four dates, because the lists are empty for most of winter."""
-    from dashboard import helpers
-    monkeypatch.setattr(helpers, "today", lambda: day)
-    text = str(run_callbacks(client, "Portland", [])["this-week.children"])
-    expected = {2: "Onion", 5: "Tomato", 8: "Lettuce", 11: "Garlic"}[day.month]
-    assert expected in text
-
-
-def test_filters_match_the_grid(client):
-    """The filters compare text with the grid's own short labels. If one is
-    renamed without the other, the filter would hide every plant."""
-    from dashboard.callbacks.plants import filter_plant_grid
-    results = run_callbacks(client, "Portland", [])
-    rows = results["plant-grid.rowData"]
-    assert set(results["growing-season-filter.options"]) == {row["Season"] for row in rows}
-    assert set(results["harvest-type-filter.options"]) == {row["Type"] for row in rows}
-    model = filter_plant_grid("Cool", "Herb", "🐝")
-    assert {column: rule["filter"] for column, rule in model.items()} == {
-        "Season": "Cool", "Type": "Herb", "Pollinators": "🐝"}
-    assert any(row["Season"] == "Cool" and row["Type"] == "Herb" and "🐝" in row["Pollinators"] for row in rows)
-
-
-def test_old_forecast_never_poses_as_current(client, monkeypatch):
-    """If the weather API is down after a deploy, the app only has the old
-    forecast from Git. The charts must be empty, not show old weeks as new."""
-    from dashboard import helpers
-    monkeypatch.setattr(helpers, "today", lambda: date.today() + timedelta(days=90))
-    results = run_callbacks(client, "Portland", [])
-    assert not results["temp-precip-chart.figure"].get("data")
-    assert not results["forecast-chart.figure"].get("data")
-
-
-def test_coming_up_covers_the_rest_of_the_week():
-    """The lists only cover today. Something that opens tomorrow must still show."""
-    from dashboard.callbacks.this_week import coming_up
-    def entry(name, start):
-        return {"plant": {"common_name": name}, "next_start": start}
-    plan = [entry("Kale", date(2026, 3, 15)), entry("Beet", date(2026, 3, 17)), entry("Corn", date(2026, 5, 7))]
-    assert coming_up(plan, date(2026, 3, 14)) == "Coming up: Mar 15: Kale; Mar 17: Beet."
-    assert coming_up(plan[2:], date(2026, 3, 14)) == "Coming up: May 7: Corn."
-
-
-def test_watering_line():
-    from dashboard.callbacks.this_week import watering_line
-    assert "not needed" in watering_line((0.96, 7), date(2026, 7, 13))
-    assert "not needed in winter" in watering_line((0.0, 7), date(2026, 1, 15))
-    assert "add about 0.7 in" in watering_line((0.3, 7), date(2026, 7, 15))
-    assert "not needed" in watering_line((1.2, 7), date(2026, 7, 15))
-    # No data must not read as "no rain"
-    assert "no rain data" in watering_line((None, 0), date(2026, 7, 15))
+    assert str(THIS_YEAR) in results["header-date.children"]
+    empty = [name for name, value in results.items()
+             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel")]
+    assert empty == []
 
 
 def test_small_text_is_readable():
@@ -171,31 +110,299 @@ def test_small_text_is_readable():
         r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
-    for text in ["muted", "text", "forest", "terracotta_text", "slate_text"]:
-        for background in ["#ffffff", COLORS["bg"], COLORS["panel"]]:
-            light, dark = sorted([luminance(COLORS[text]), luminance(background)], reverse=True)
-            assert (light + 0.05) / (dark + 0.05) >= 4.5, f"{text} on {background}"
+    for text in ["ink", "muted", "frost", "soil-text", "outside"]:
+        light, dark = luminance(COLORS["ground"]), luminance(COLORS[text])
+        assert (light + 0.05) / (dark + 0.05) >= 4.5, text
 
 
-def test_header_year_is_current(client):
-    """The year was once typed in by hand and would have gone stale."""
-    results = run_callbacks(client, CITIES[0], [])
-    assert str(date.today().year) in results["header-year.children"]
+def test_design_rules():
+    """The look in CLAUDE.md: no emoji, shadows, gradients or other fonts, no
+    colors outside theme.py, and nothing under 12px."""
+    from dashboard.theme import COLORS
+    code = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "dashboard").rglob("*") if p.suffix in (".py", ".css")}
+    for name, text in code.items():
+        assert not re.search("[\U0001F000-\U0001FAFF\u2600-\u27BF]", text), f"emoji in {name}"
+        colors = set(re.findall(r"#[0-9A-Fa-f]{6}\b", text)) - set(COLORS.values())
+        assert not colors, f"{colors} in {name} should come from theme.py"
+    css = code["almanac.css"]
+    assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
+    sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
+    assert sizes and min(sizes) >= 12
 
 
-def test_chart_and_export_show_both_windows(client):
-    """Broccoli has a spring and a fall window; losing one would hide half
-    of the advice."""
-    results = run_callbacks(client, "Portland", ["Broccoli"])
-    assert "Spring" in str(results["gantt-chart.figure"])
-    assert "Fall" in str(results["gantt-chart.figure"])
-    lines = results["export-download.data"]["content"].strip().splitlines()
-    assert len(lines) == 3  # header, spring, fall
+# ── Briefing ──────────────────────────────────────────────────────────────────
+def test_starter_plants_exist():
+    """A misspelled name in the starter list would silently drop that plant."""
+    from dashboard.almanac import COMMON_PLANTS
+    assert set(COMMON_PLANTS) <= set(pd.read_csv(ROOT / "data" / "plants.csv")["common_name"])
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_briefing_reads_well_all_year(client, monkeypatch, city):
+    """The sentences are put together from parts, so check them in every month,
+    with the starter plants and with a pair that may have nothing to do."""
+    for day in EVERY_SEASON:
+        pretend(monkeypatch, day)
+        for plants in ([], ["Garlic", "Luffa"]):
+            text = text_of(run_callbacks(client, city, plants, only="briefing.children")["briefing.children"])
+            assert not re.search(r"None |nan|  \.|\.\.|, \.", text.replace("None of these", "")), text
+            assert "freeze" in text or "Frost" in text or "Hold off" in text or "check for frost" in text, text
+            assert "ater" in text, text
+
+
+def test_briefing_sentences():
+    """Winter, spring and fall in Portland, from made-up plans."""
+    from dashboard.almanac import briefing
+    year = 2026
+    frost = (date(year, 4, 14), date(year, 11, 29))
+
+    def entry(name, status, start, last, indoor=None, warning=None, freeze=None):
+        return {"plant": {"common_name": name}, "actions": [(status, "")], "warning": warning, "freeze": freeze,
+                "windows": [{"indoor_start": indoor, "outdoor_start": start, "last_planting_date": last}]}
+
+    def words(plan, today):
+        return " ".join(text for text, _ in briefing(plan, frost, today))
+
+    tomato = ("Tomato", "Not yet", date(year, 5, 17), date(year, 7, 13), date(year, 4, 5))
+    assert words([entry(*tomato)], date(year, 12, 23)) == (
+        "Nothing goes in the ground this week. Frost stays likely until about April 14. "
+        "Next to start indoors: tomato, from about April 5 next year.")
+    assert words([entry(*tomato)], date(year, 5, 13)).startswith(
+        "Nothing goes in the ground until May 17, when it's time for tomato.")
+    growing = [entry(name, "Sow outside", date(year, 5, 1), date(year, 6, n), warning=None)
+               for n, name in enumerate(["Beet", "Kale", "Brussels Sprouts", "Pea"], 10)]
+    text = words(growing, date(year, 5, 20))
+    assert "Four crops can go in the ground now, most recently beet, kale and Brussels sprouts." in text
+    assert "The first to close is beet, on June 10." in text
+    assert "Spring frost has usually passed" in text
+    # Each plant has its own limit, so the first cold night for one isn't the first for another
+    cold = [entry("Brussels Sprouts", "Sow outside", date(year, 5, 1), date(year, 6, 1), warning="wait", freeze=(date(year, 5, 28), 19.2)),
+            entry("Tomato", "Sow outside", date(year, 5, 1), date(year, 6, 1), warning="wait", freeze=(date(year, 5, 21), 31.0))]
+    assert ("Hold off on tomato: 31°F forecast May 21; and on Brussels sprouts: 19°F forecast May 28."
+            in words(cold, date(year, 5, 20)))
+
+
+def test_watering_sentence():
+    from dashboard.almanac import watering, watering_sentence
+    summer, winter = date(2026, 7, 13), date(2026, 1, 12)
+    assert watering((0.96, 7), summer)[0] == "No watering"
+    assert watering((0.0, 7), winter)[0] == "No watering"
+    assert watering((0.3, 7), summer)[0] == "Water about 0.7 inches"
+    # No data must not read as "no rain"
+    assert "no rain data" in watering((None, 0), summer)[1]
+    text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15)), 2.71)
+    assert text == ("No watering: 13.3 inches of rain have fallen since December 15, "
+                    "and the next ten days bring about 2.7 more.")
+    assert watering_sentence((2.4, 7), winter, None, None) == "No watering: winter rain covers it."
+
+
+# ── The next six weeks ────────────────────────────────────────────────────────
+@pytest.mark.parametrize("day", [date(THIS_YEAR, m, 20) for m in (2, 5, 8, 11)])
+def test_six_weeks_in_every_season(client, monkeypatch, day):
+    pretend(monkeypatch, day)
+    text = text_of(run_callbacks(client, "Portland", [], only="six-weeks.children")["six-weeks.children"])
+    assert {2: "onion", 5: "tomato", 8: "lettuce", 11: "garlic"}[day.month] in text
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_every_date_in_the_six_weeks_is_listed(client, monkeypatch, city):
+    """Compares the list with the planting table itself, month by month. A date
+    missing here is a job someone misses."""
+    import duckdb
+    from dashboard.almanac import COMMON_PLANTS, in_prose
+    rows = duckdb.connect("data/weather.db", read_only=True).execute("""
+        SELECT p.common_name, w.indoor_start, w.outdoor_start FROM planting_windows w JOIN plants p USING (plant_id)
+        WHERE w.city = ? AND w.status = 'ok' AND list_contains(?, p.common_name)
+    """, [city, COMMON_PLANTS]).fetchall()
+    for day in EVERY_SEASON:
+        pretend(monkeypatch, day)
+        agenda = run_callbacks(client, city, [], only="six-weeks.children")["six-weeks.children"][-1]["props"]["children"]
+        listed = {tuple(text_of(cell) for cell in row["props"]["children"][:2]) for row in agenda}
+        for name, *dates in rows:
+            for start in filter(None, dates):
+                for d in (start, start + timedelta(days=365)):
+                    if day < d <= day + timedelta(days=42):
+                        assert any(when == f"{d:%b} {d.day}" and in_prose(name) in what for when, what in listed), (day, name, d)
+
+
+def test_quiet_weeks_say_so(client, monkeypatch):
+    """Late December in Portland has nothing to do for weeks. A blank list
+    would look broken."""
+    pretend(monkeypatch, date(THIS_YEAR, 12, 23))
+    text = text_of(run_callbacks(client, "Portland", [], only="six-weeks.children")["six-weeks.children"])
+    assert "Nothing to start or plant" in text
+    assert "Start" in text  # January's and February's dates, from next year
+    assert "No watering" in text
+
+
+def test_each_plant_gets_its_own_frost_warning():
+    """Tomato can't take the frost that kale can. One shared warning once gave
+    tomato a freeze date a week too late."""
+    from dashboard.almanac import open_now
+    def entry(name, freeze):
+        return {"plant": {"common_name": name, "planting_pattern": "one_window"}, "windows": [],
+                "actions": [("Transplant outside", "By Jul 12")], "warning": "wait", "freeze": freeze}
+    row, = open_now([entry("Kale", (date(2026, 5, 28), 19)), entry("Tomato", (date(2026, 5, 21), 31))])
+    assert row["what"] == "Transplant kale and tomato outside"
+    assert row["warning"] == "Tomato: wait, 31°F forecast May 21. Kale: wait, 19°F forecast May 28."
+
+
+def test_fall_jobs_say_sow_or_transplant(client, monkeypatch):
+    pretend(monkeypatch, date(THIS_YEAR, 7, 15))
+    text = text_of(run_callbacks(client, "Portland", ["Broccoli", "Carrot"], only="six-weeks.children")["six-weeks.children"])
+    assert "Transplant broccoli outside, for fall" in text
+    assert "Sow carrot outside, for fall" in text
+
+
+def test_too_late_for_seeds():
+    """Once seeds can't be ready in time, say to buy a seedling."""
+    from dashboard.almanac import six_weeks
+    plant = {"common_name": "Pepper", "planting_pattern": "one_window", "direct_sow": False, "weeks_indoor_before_transplant": 8}
+    window = {"status": "ok", "window_type": "Main", "repeat_every_weeks": None, "indoor_start": date(2026, 4, 4),
+              "outdoor_start": date(2026, 5, 30), "last_planting_date": date(2026, 6, 27)}
+    def why(today):
+        return six_weeks([{"plant": plant, "windows": [window]}], {(5, 30): 60}, date(2026, 4, 14), today)[0]["why"]
+    assert "buy a seedling" not in why(date(2026, 5, 1))
+    assert "too late for seeds: buy a seedling" in why(date(2026, 5, 4))
+
+
+# ── The year ──────────────────────────────────────────────────────────────────
+def test_year_shows_every_window(client):
+    """Broccoli has a spring and a fall window; losing one would hide half of
+    the advice."""
+    year = str(run_callbacks(client, "Portland", ["Broccoli"], only="year.children")["year.children"])
+    assert year.count("'bar outside") == 2
+    assert "spring and fall" in year
+
+
+def test_repeat_sowings_are_ticks(client):
+    year = str(run_callbacks(client, "Portland", ["Bush Bean"], only="year.children")["year.children"])
+    assert "sow every 2 weeks" in year
+    assert year.count("'tick'") >= 3
 
 
 def test_plant_without_a_window_is_explained(client):
     """A plant that can't ripen in a city must say so, not leave a gap."""
-    results = run_callbacks(client, "Astoria", ["Luffa", "Tomato"])
-    for reason in ["too short or cool", "choose early varieties and protect"]:
-        assert reason in str(results["gantt-chart.figure"]["layout"])
-        assert reason in results["export-download.data"]["content"]
+    year = text_of(run_callbacks(client, "Astoria", ["Luffa", "Tomato"], only="year.children")["year.children"])
+    assert "too short or cool" in year
+    assert "choose early varieties and protect" in year
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_bars_stay_inside_the_year(client, city):
+    names = pd.read_csv(ROOT / "data" / "plants.csv")["common_name"].tolist()
+    year = str(run_callbacks(client, city, names, only="year.children")["year.children"])
+    bars = re.findall(r"'left': '([\d.]+)%', 'width': '([\d.]+)%'", year)
+    assert len(bars) > 300
+    assert all(0 <= float(left) and float(left) + float(width) <= 100.5 for left, width in bars)
+
+
+# ── The picker and the export ─────────────────────────────────────────────────
+def test_filters_match_the_grid(client):
+    """The filters compare text with the grid's own short labels. If one is
+    renamed without the other, the filter would hide every plant."""
+    from dashboard.callbacks.plants import filter_plant_grid
+    results = run_callbacks(client, "Portland", [])
+    rows = results["plant-grid.rowData"]
+    assert len(rows) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
+    assert set(results["growing-season-filter.options"]) == {row["Season"] for row in rows}
+    assert set(results["harvest-type-filter.options"]) == {row["Type"] for row in rows}
+    model = filter_plant_grid("Cool", "Herb", "bees")
+    assert {column: rule["filter"] for column, rule in model.items()} == {
+        "Season": "Cool", "Type": "Herb", "Pollinators": "bees"}
+    assert any(row["Season"] == "Cool" and row["Type"] == "Herb" and "bees" in row["Pollinators"] for row in rows)
+
+
+def test_select_all_vegetables(client):
+    from dashboard.callbacks.plants import with_vegetables
+    rows = run_callbacks(client, "Portland", [], only="plant-grid.rowData")["plant-grid.rowData"]
+    basil = [row for row in rows if row["Plant"] == "Basil"]
+    names = {row["Plant"] for row in with_vegetables(rows, basil)}
+    plants = pd.read_csv(ROOT / "data" / "plants.csv")
+    assert names == set(plants[plants["harvest_type"] == "Vegetable/Fruit"]["common_name"]) | {"Basil"}
+    assert len(names) > 100
+
+
+def test_long_lists_fold_away(client):
+    """Every picked plant is still on the page, but only 20 rows before the fold."""
+    names = pd.read_csv(ROOT / "data" / "plants.csv")["common_name"].tolist()[:50]
+    year = run_callbacks(client, "Portland", names, only="year.children")["year.children"]
+    assert str(year).count("'plant-row'") == 50
+    assert "Show all 50 plants" in text_of(year)
+    assert "Show all" not in text_of(run_callbacks(client, "Portland", [], only="year.children")["year.children"])
+
+
+def test_export(client):
+    def lines(city, plants):
+        return run_callbacks(client, city, plants, only="export-download.data")["export-download.data"]["content"].strip().splitlines()
+    assert len(lines("Portland", ["Broccoli"])) == 3  # header, spring, fall
+    assert "choose early varieties and protect" in lines("Astoria", ["Tomato"])[1]
+    # Before anything is picked, it exports the plants on the page
+    assert len(lines("Portland", [])) > 20
+
+
+# ── Weather ───────────────────────────────────────────────────────────────────
+def test_watering_labels():
+    """Winter weeks must not ask for watering, even dry ones."""
+    from dashboard.callbacks.weather import watering_label
+    assert watering_label("Irrigation needed", 7, 0.2) == ("water", "dry")
+    assert watering_label("Light irrigation needed", 7, 0.7) == ("water lightly", "light")
+    assert watering_label("No irrigation needed", 7, 1.2) == ("enough", "enough")
+    # Shown as 1.0, and the briefing says "No watering", so the bar must agree
+    assert watering_label("Light irrigation needed", 7, 0.96) == ("enough", "enough")
+    for month in (11, 12, 1, 2):
+        assert watering_label("Irrigation needed", month, 0.0) == ("not needed", "enough")
+
+
+def test_weather_has_numbers(client):
+    results = run_callbacks(client, "Bend", [])
+    assert len(re.findall(r"-?\d+°", text_of(results["ten-days.children"]))) >= 12
+    assert "Rain, last" in text_of(results["rain.children"])
+
+
+def test_old_forecast_never_poses_as_current(client, monkeypatch):
+    """If the weather API is down after a deploy, the app only has the old
+    forecast from Git. The page must say so, not show old weeks as new."""
+    pretend(monkeypatch, date.today() + timedelta(days=90))
+    results = run_callbacks(client, "Portland", [])
+    assert "no recent rain data" in text_of(results["rain.children"])
+    assert "no forecast" in text_of(results["ten-days.children"])
+    assert "inches of rain have fallen" not in text_of(results["briefing.children"])
+
+
+def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
+    """Some recent days and no newer ones: a total would leave rain out."""
+    import duckdb
+    last = duckdb.connect("data/weather.db", read_only=True).execute("SELECT MAX(date)::DATE FROM six_weeks_weather").fetchone()[0]
+    pretend(monkeypatch, last + timedelta(days=5))
+    text = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
+    assert "have fallen" not in text and "ten days bring" not in text
+
+
+# ── Sun and soil ──────────────────────────────────────────────────────────────
+def test_charts_label_their_lines(client):
+    """There's no legend, so a line without its label means nothing."""
+    results = run_callbacks(client, "Portland", [])
+    for chart, lines in [("daylight-chart", 4), ("temperature-chart", 3)]:
+        figure = results[f"{chart}.figure"]
+        labels = {note["text"] for note in figure["layout"]["annotations"]}
+        assert len(figure["data"]) == lines
+        assert {trace["name"] for trace in figure["data"]} <= labels
+    assert "hours" in results["sun-today.children"]
+
+
+# ── Footer ────────────────────────────────────────────────────────────────────
+def test_credits(client):
+    """Both data providers require a credit with a link."""
+    layout = str(client.get("/_dash-layout").get_json())
+    for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
+                 "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
+        assert link in layout
+
+
+# ── How this works ────────────────────────────────────────────────────────────
+def test_about_page(client):
+    page = client.get("/about").get_data(as_text=True)
+    for part in ["Known limits", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
+        assert part in page
+    assert "/about" in str(client.get("/_dash-layout").get_json())

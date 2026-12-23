@@ -1,0 +1,290 @@
+# almanac.py
+# Turns planting statuses and dates into the page's words. No Dash code.
+
+from datetime import timedelta
+
+from dashboard.planting_status import (
+    ACTIVE, FOR_FALL, OUTSIDE, SOW_AGAIN, START_INDOORS, day, outside_label,
+)
+
+# Shown until someone picks plants: 20 common vegetables and herbs
+COMMON_PLANTS = [
+    "Tomato", "Pepper", "Zucchini", "Cucumber", "Bush Bean", "Sweet Corn", "Potato",
+    "Onion", "Carrot", "Beet", "Radish", "Lettuce", "Spinach", "Kale", "Broccoli",
+    "Pea", "Garlic", "Basil", "Cilantro", "Parsley",
+]
+
+# Oregon's rainy season: beds don't need watering, however dry one week is.
+WINTER_MONTHS = (11, 12, 1, 2)
+
+# Words in plant names that keep their capital in a sentence
+PROPER_WORDS = {
+    "Anaheim", "Asiatic", "Brussels", "Chantenay", "Chioggia", "Cuban", "Danvers", "French",
+    "Greek", "Hamburg", "Henry", "Imperator", "Jerusalem", "Johns", "King", "Lucifer", "Malabar",
+    "Mexican", "Nantes", "New", "Oriental", "Roma", "Russian", "Shasta", "Siberian", "St.",
+    "Susan", "Thai", "Vietnamese", "Zealand",
+}
+MOST_NAMES = 12  # in one row of the six-week list; the reason beside it names them all
+NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+
+
+def plants_shown(selected):
+    """The picked plants, or the starter list before anything is picked."""
+    return selected or COMMON_PLANTS
+
+
+def in_prose(name):
+    return " ".join(w if w in PROPER_WORDS else w.lower() for w in name.split())
+
+
+def name_list(names, most=None):
+    """'kale, pea and beet', or 'kale, pea and 6 more' when most is 2."""
+    names = [in_prose(n) for n in names]
+    if most and len(names) > most + 1:
+        names = names[:most] + [f"{len(names) - most} more"]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def capitalize(text):
+    return text[:1].upper() + text[1:]
+
+
+def long_day(d):
+    return f"{d:%B} {d.day}"
+
+
+def number_word(n):
+    return NUMBER_WORDS[n] if n < len(NUMBER_WORDS) else str(n)
+
+
+def next_events(plan, today):
+    """[(date, 'indoors' or 'outside', name), ...] still to come, soonest first.
+    Dates that have passed come round again next year, on about the same day."""
+    events = []
+    for entry in plan:
+        for w in entry["windows"]:
+            for kind, d in (("indoors", w["indoor_start"]), ("outside", w["outdoor_start"])):
+                if d:
+                    events.append((d if d > today else d + timedelta(days=365), kind, entry["plant"]["common_name"]))
+    return sorted(events)
+
+
+# ── Briefing ──────────────────────────────────────────────────────────────────
+def briefing(plan, frost, today):
+    """[(sentence, is it about frost), ...]: what to do now, frost, what's next.
+    frost is (safer last spring freeze, average first fall freeze)."""
+    events = next_events(plan, today)
+    if not events:
+        return [("None of these plants has a good planting window here.", False), frost_sentence(frost, today)]
+
+    going_out = [e for e in plan if any(s in ACTIVE and s != START_INDOORS for s, _ in e["actions"])]
+    indoors = [e["plant"]["common_name"] for e in plan if any(s == START_INDOORS for s, _ in e["actions"])]
+    soon = [e for e in events if e[1] == "outside" and e[0] <= today + timedelta(days=6)]
+    told = None  # the next event, if the first sentence already covers it
+
+    sentences = []
+    if len(going_out) > 3:
+        open_windows = [(w, e) for e in going_out for w in e["windows"]
+                        if w["outdoor_start"] <= today <= w["last_planting_date"]]
+        newest = sorted(open_windows, key=lambda pair: pair[0]["outdoor_start"], reverse=True)[:3]
+        names = name_list([e["plant"]["common_name"] for _, e in newest])
+        text = f"{number_word(len(going_out))} crops can go in the ground now, most recently {names}."
+        # Not a deadline if the plant's fall window opens right after
+        closing = [(w["last_planting_date"], e["plant"]["common_name"]) for w, e in open_windows
+                   if not any(timedelta(0) < other["outdoor_start"] - w["last_planting_date"] <= timedelta(days=7)
+                              for other in e["windows"])]
+        if closing:
+            last, name = min(closing)
+            text += f" The first to close is {in_prose(name)}, on {long_day(last)}."
+        sentences.append((text, False))
+    elif going_out:
+        sentences.append((f"{capitalize(name_list([e['plant']['common_name'] for e in going_out]))} "
+                          "can go in the ground now.", False))
+    elif soon:
+        told = soon[0][0]
+        sentences.append((f"Nothing goes in the ground until {long_day(told)}, when it's time for "
+                          f"{name_list([n for d, _, n in soon if d == told], 3)}.", False))
+    else:
+        sentences.append(("Nothing goes in the ground this week.", False))
+
+    freezing = by_freeze(going_out)
+    if freezing:
+        # Plants have different limits, so each group gets its own date, soonest first
+        groups = [f"on {name_list(names, 2)}: {low:.0f}°F forecast {day(d)}" for (d, low), names in freezing[:2]]
+        sentences.append((f"Hold off {'; and '.join(groups)}.", True))
+    elif any(e["warning"] for e in going_out):
+        sentences.append(("There's no forecast right now, so check for frost before you plant.", True))
+    else:
+        sentences.append(frost_sentence(frost, today))
+
+    if indoors:
+        sentences.append((f"Start {name_list(indoors, 3)} indoors now.", False))
+    else:
+        when, kind, _ = events[0]
+        if when != told:
+            names = name_list([n for d, k, n in events if (d, k) == (when, kind)], 3)
+            lead = "Next to start indoors" if kind == "indoors" else "Next to go outside"
+            # In May, "from about April 4" would read as a date that was missed
+            next_year = " next year" if when.year > today.year and (when - today).days > 90 else ""
+            sentences.append((f"{lead}: {names}, from about {long_day(when)}{next_year}.", False))
+    return sentences
+
+
+def by_freeze(plan):
+    """[((date, low), [plant names]), ...], soonest first, for plants a forecast freeze would hurt."""
+    groups = {}
+    for entry in plan:
+        if entry["freeze"]:
+            groups.setdefault(entry["freeze"], []).append(entry["plant"]["common_name"])
+    return sorted(groups.items())
+
+
+def frost_sentence(frost, today):
+    safe, fall = frost
+    if today < safe or today >= fall:
+        return f"Frost stays likely until about {long_day(safe)}.", True
+    return f"Spring frost has usually passed, and the first fall freeze averages {long_day(fall)}.", True
+
+
+def watering(week, monday):
+    """(what to do, why) for this week. week is (inches of rain, days it covers).
+    Winter goes by the week's Monday, as in the rain bars, so the two always agree."""
+    if monday.month in WINTER_MONTHS:
+        return "No watering", "Winter rain covers it. Watering checks resume in March."
+    if week[1] < 7:
+        return "Check the soil before watering", "There's no rain data for this week."
+    rain = round(week[0], 1)  # as shown, so it can't say "add about 0.0"
+    if rain >= 1:
+        return "No watering", f"{rain:.1f} inches of rain this week, including the forecast."
+    return (f"Water about {1 - rain:.1f} inches",
+            f"Rain covers {rain:.1f} of the 1 inch a garden needs this week, including the forecast.")
+
+
+def watering_sentence(week, monday, fallen, coming):
+    """fallen is (inches, first date) up to yesterday; coming is inches over the next
+    ten days. Either is None when some of those days have no data."""
+    what, why = watering(week, monday)
+    if monday.month not in WINTER_MONTHS:
+        return f"{what}. {why}" if week[1] < 7 else f"{what}: {why[0].lower()}{why[1:]}"
+    if fallen is None:
+        return "No watering: winter rain covers it."
+    more = f", and the next ten days bring about {coming:.1f} more" if coming and round(coming, 1) > 0 else ""
+    return f"No watering: {fallen[0]:.1f} inches of rain have fallen since {long_day(fallen[1])}{more}."
+
+
+# ── The next six weeks ────────────────────────────────────────────────────────
+def verb(plant, window, again=False):
+    """('Start', 'indoors')-style words that go around the plant names."""
+    word = outside_label(plant).split()[0]  # Sow, Transplant or Plant
+    if again:
+        return "Sow", "again"
+    if plant["planting_pattern"] in ("fall_planted", "bulb") and window["window_type"] == "Fall":
+        return "Plant", "for next year"
+    return word, "outside, for fall" if window["window_type"] == "Fall" else "outside"
+
+
+def open_now(plan):
+    """What can be done today, one row per kind of job, with each plant's deadline."""
+    jobs = {}
+    for entry in plan:
+        plant = entry["plant"]
+        for status, reason in entry["actions"]:
+            if status not in ACTIVE:
+                continue
+            if status == START_INDOORS:
+                words = ("Start", "indoors")
+            elif status == SOW_AGAIN:
+                words = ("Sow", "again")
+            elif status == FOR_FALL:
+                next_year = plant["planting_pattern"] in ("fall_planted", "bulb")
+                words = ("Plant", "for next year") if next_year else (reason.split()[0], "outside, for fall")
+                reason = "By " + reason.split(" by ")[1].split(",")[0]
+            else:
+                words = (status.split()[0], "outside")
+            jobs.setdefault(words, []).append((plant["common_name"], reason, entry if status != START_INDOORS else None))
+
+    rows = []
+    for (before, after), items in jobs.items():
+        if len(items) == 1:
+            why = items[0][1] + "."
+        else:
+            why = capitalize("; ".join(f"{in_prose(n)} {r[0].lower()}{r[1:]}" for n, r, _ in items)) + "."
+        going_out = [entry for _, _, entry in items if entry]
+        freezing = by_freeze(going_out)
+        if freezing:
+            warning = " ".join(f"{capitalize(name_list(names))}: wait, {low:.0f}°F forecast {day(d)}." for (d, low), names in freezing)
+        elif any(entry["warning"] for entry in going_out):
+            warning = "No forecast right now: check for frost."
+        else:
+            warning = None
+        rows.append({"kind": "indoors" if after == "indoors" else "outside", "dates": [], "when": "Now",
+                     "what": f"{before} {name_list([n for n, _, _ in items], MOST_NAMES)} {after}", "why": why, "warning": warning})
+    order = ["Start", "Sow", "Transplant", "Plant"]
+    return sorted(rows, key=lambda r: (order.index(r["what"].split()[0]), "again" in r["what"]))
+
+
+def six_weeks(plan, soil, safe, today):
+    """Rows for the next six weeks, in date order. soil is {(month, day): average °F}."""
+    end = today + timedelta(days=42)
+    jobs = {}
+    for entry in plan:
+        plant, name = entry["plant"], entry["plant"]["common_name"]
+        for w in entry["windows"]:
+            if w["status"] != "ok":
+                continue
+            for shift in (timedelta(0), timedelta(days=365)):  # January's dates, seen from December
+                start, last = w["outdoor_start"] + shift, w["last_planting_date"] + shift
+                if w["indoor_start"] and today < w["indoor_start"] + shift <= end:
+                    after = "indoors, for fall" if w["window_type"] == "Fall" else "indoors"
+                    jobs.setdefault((w["indoor_start"] + shift, "Start", after), []).append(
+                        (name, f"outside from {day(start)}", plant["weeks_indoor_before_transplant"]))
+                if today < start <= end:
+                    # Seeds started now wouldn't be ready by the last planting date
+                    seeds_too_late = (w["indoor_start"] and plant["planting_pattern"] != "bulb"
+                                      and today > last - (start - (w["indoor_start"] + shift)))
+                    note = " (too late for seeds: buy a seedling)" if seeds_too_late else ""
+                    jobs.setdefault((start, *verb(plant, w)), []).append((name, f"by {day(last)}{note}", None))
+                every = w["repeat_every_weeks"]
+                # Only the first repeat: after that it's in the "Now" row, not a new date
+                if every and today < (again := start + timedelta(weeks=every)) <= min(end, last):
+                    jobs.setdefault((again, "Sow", "again"), []).append((name, f"every {every} weeks until {day(last)}", None))
+
+    rows = []
+    for (date, before, after), items in sorted(jobs.items()):
+        reasons = {reason for _, reason, _ in items}
+        shared = reasons.pop() if len(reasons) == 1 else None
+        each = capitalize("; ".join(f"{in_prose(n)} {reason}" for n, reason, _ in items))
+        if before == "Start":
+            weeks = {w for _, _, w in items}
+            why = f"{weeks.pop():g} weeks indoors, then {shared}." if shared and len(weeks) == 1 else f"{each}."
+        elif after == "again":
+            why = f"{capitalize(shared) if shared else each}."
+        else:
+            frost = "Spring frost has usually passed. " if (date.month, date.day) == (safe.month, safe.day) else ""
+            why = (f"{frost}Soil averages {soil[(date.month, date.day)]:.0f}°F by then. "
+                   f"{f'Plant {shared}' if shared else each}.")
+        rows.append({"kind": "indoors" if before == "Start" else "outside", "dates": [date], "when": day(date),
+                     "what": f"{before} {name_list([n for n, _, _ in items], MOST_NAMES)} {after}", "why": why, "warning": None})
+    return rows
+
+
+def with_empty_weeks(rows, today, open_now=False):
+    """Adds a row for each run of weeks with nothing in it, so a gap reads as a
+    fact and not as missing data. When some plants can go in now anyway, only
+    gaps of three weeks or more are worth a row."""
+    busy = {min((d - today).days // 7, 5) for row in rows for d in row["dates"]}
+    empty, start = [], None
+    for week in range(7):
+        if week < 6 and week not in busy:
+            start = week if start is None else start
+        elif start is not None:
+            first, last = today + timedelta(weeks=start), today + timedelta(days=week * 7 - (week < 6))
+            if open_now and week - start < 3:
+                start = None
+                continue
+            empty.append({"kind": "empty", "dates": [], "sort": first, "when": f"{day(first)} to {day(last)}",
+                          "what": "Nothing new to start or plant" if open_now else "Nothing to start or plant",
+                          "why": "No planting date falls in these weeks.", "warning": None})
+            start = None
+    result = [{"sort": r["dates"][0], **r} for r in rows] + empty
+    return sorted(result, key=lambda r: r["sort"])

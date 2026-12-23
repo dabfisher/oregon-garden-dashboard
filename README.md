@@ -6,7 +6,7 @@ A live weather analytics pipeline that helps Oregon gardeners know when to plant
 - Pulls daily weather data for 6 Oregon cities from the Open-Meteo API
 - Works out planting windows for each plant from frost dates, soil temperature and days to maturity ([rules](docs/PLANTING_RULES.md))
 - Tracks weekly rainfall vs irrigation needs
-- Displays insights through an interactive dashboard
+- Says what to plant this week in plain sentences, with the next six weeks and the whole year below. A [How this works](https://oregon-garden-dashboard.onrender.com/about) page explains the rules
 
 ## Tech Stack
 - **Python**: data ingestion and pipeline orchestration

@@ -1,59 +1,33 @@
 # theme.py
-# Colors and the chart style every figure shares
+# The almanac's colors and fonts, used by the CSS and by the Plotly charts
 
-# ── Earthy PNW palette ───────────────────────────────────────────────────────
+# Color only where it means something. Everything else is ink on paper.
 COLORS = {
-    "bg":           "#f5f0e8",
-    "panel":        "#ede8dc",
-    "border":       "#c8b89a",
-    "forest":       "#3a5c3a",
-    "moss":         "#6b8f5e",
-    "bark":         "#7a5c3a",
-    "terracotta":   "#c4622d",
-    "slate":        "#4a7a9b",
-    "sage":         "#8aab7a",
-    "gold":         "#c9a84c",
-    "text":         "#2c2416",
-    "muted":        "#6b5c48",
-    # Darker versions for small text, which needs a contrast of 4.5 to 1
-    "terracotta_text": "#a84e22",
-    "slate_text":      "#3b6684",
+    "ground":     "#FBFAF7",
+    "ink":        "#1B1D1A",
+    "muted":      "#5E625A",
+    "rule":       "#D8D5CC",
+    "rule-light": "#E6E3DA",
+    "frost":      "#2F5D8A",  # frost, cold and rain
+    "frost-tint": "rgba(47,93,138,0.14)",
+    "soil":       "#A86B1E",  # soil, heat and dry weeks: lines and bars only
+    "soil-text":  "#955E19",  # the same, darker: small text needs 4.5 to 1
+    "outside":    "#3F6B3A",  # plant outside
 }
 
-GANTT_COLORS = {
-    "Cool Season": COLORS["slate"],
-    "Warm Season": COLORS["terracotta"],
-    "Perennial":   COLORS["sage"],
-}
+SERIF = "Newsreader, Georgia, serif"
+SANS = "'Instrument Sans', Arial, sans-serif"
 
-CHART_LAYOUT = dict(
-    paper_bgcolor="white",
-    plot_bgcolor="#faf8f4",
-    font=dict(family="Lato, sans-serif", color=COLORS["text"], size=11),
-    title_font=dict(family="Playfair Display, serif", size=15, color=COLORS["text"]),
-    margin=dict(l=20, r=20, t=40, b=20),
-    # Above the plot. Plotly grows the top margin to fit, so it can't cover data.
-    legend=dict(
-        orientation="h", x=0, xanchor="left", y=1.02, yanchor="bottom",
-        bgcolor="rgba(245,240,232,0.8)",
-        bordercolor=COLORS["border"],
-        borderwidth=1,
-        font=dict(size=11),
-    )
+FONTS_URL = (
+    "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600"
+    "&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
 )
 
-
-def mark_date(fig, date, label, color, y, yanchor):
-    """A dotted line at a date, with its label inside the plot. The label goes on
-    whichever side has room, so it's never cut off at the edge."""
-    fig.add_shape(
-        type="line", xref="x", yref="paper", x0=str(date), x1=str(date), y0=0, y1=1,
-        line=dict(color=color, width=1.5, dash="dot"),
-    )
-    late = date.month > 6
-    fig.add_annotation(
-        x=str(date), xref="x", y=y, yref="paper", yanchor=yanchor,
-        text=label, showarrow=False, font=dict(size=11, color=color),
-        xanchor="right" if late else "left", xshift=-4 if late else 4,
-        bgcolor="rgba(250,248,244,0.85)",
-    )
+CHART_LAYOUT = dict(
+    paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)",
+    font=dict(family=SANS, color=COLORS["muted"], size=12),
+    showlegend=False,
+    hoverlabel=dict(bgcolor=COLORS["ground"], bordercolor=COLORS["rule"],
+                    font=dict(family=SANS, size=13, color=COLORS["ink"])),
+)

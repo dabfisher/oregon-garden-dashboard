@@ -1,0 +1,94 @@
+# about.py
+# The "How this works" page at /about. Plain HTML: it has nothing to click on, so
+# it doesn't need Dash, and opening it doesn't start the dashboard's callbacks.
+
+from dashboard import helpers
+from dashboard.layout import GITHUB
+from dashboard.page import HEAD
+
+RULES = f"{GITHUB}/blob/main/docs/PLANTING_RULES.md"
+
+BODY = f"""
+<h1>How this works</h1>
+<p class="intro">The Garden Almanac answers one question: what should I plant this week, in my part of Oregon?</p>
+
+<section>
+<h2>What it does</h2>
+<p>Pick a city and the plants you grow. The page tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Hood River, Medford and Portland.</p>
+<p>The dates come from each city's own weather history, so Bend and Medford get different advice for the same tomato.</p>
+</section>
+
+<section>
+<h2>How the planting dates are worked out</h2>
+<ul>
+<li><strong>Frost.</strong> Tender plants wait for a date that has been safe in 9 of 10 years. An average date would mean frost after planting about half the time.</li>
+<li><strong>Soil.</strong> A plant also waits until the top 3 inches of soil are usually warm enough for it.</li>
+<li><strong>Starting indoors.</strong> Seeds are started the plant's usual number of weeks before it can go outside.</li>
+<li><strong>Last planting date.</strong> Counted back from the first fall freeze, or from when the days get too cool, with two extra weeks because plants grow slowly in fall.</li>
+<li><strong>Fall crops.</strong> Lettuce, broccoli and others get a second window after the summer heat. Garlic goes in during fall for next year.</li>
+<li><strong>This week's forecast</strong> never changes the season. It only adds a warning when a freeze is coming.</li>
+</ul>
+<p>Most of the rules follow Oregon State University Extension planting guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from OSU's.</p>
+</section>
+
+<section>
+<h2>Known limits</h2>
+<ul>
+<li>No gardener or Extension expert has reviewed the rules. Treat the dates as a starting point.</li>
+<li>Astoria is the weakest city. The rules find no good window for some crops that OSU says can grow on the coast, such as most tomatoes. Those are marked "Marginal".</li>
+<li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
+<li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
+<li>"Sow again" assumes you first sowed on the day the window opened.</li>
+</ul>
+</section>
+
+<section>
+<h2>Where the data comes from</h2>
+<ul>
+<li><a href="https://open-meteo.com">Open-Meteo</a>: the forecast, and daily temperature, soil temperature and rain since 1940 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). I turn it into averages, weekly totals and planting dates.</li>
+<li><a href="https://sunrisesunset.io">SunriseSunset.io</a>: sunrise, sunset and twilight.</li>
+<li>A hand-kept list of 284 plants, with the temperatures and growing times each one needs.</li>
+</ul>
+</section>
+
+<section>
+<h2>How it's built</h2>
+<ol class="steps">
+<li><strong>Collect</strong><span>Python scripts fetch the weather and sun times. If a city is missing from a download, it's rejected and the last good copy is kept.</span></li>
+<li><strong>Model</strong><span>SQL in DuckDB turns the history and the plant list into frost dates, daily averages, weekly rain and one table of planting windows.</span></li>
+<li><strong>Show</strong><span>A Dash app reads those tables and writes this page. The forecast refreshes every morning at 6, and the tables are rebuilt daily, so a new year needs no manual step.</span></li>
+<li><strong>Test</strong><span>Automated tests run on every change. They check the data, every plant's advice through the whole year, builds for future years, and the page at phone width in a real browser.</span></li>
+<li><strong>Release</strong><span>The live site on Render updates only after those tests pass on GitHub Actions.</span></li>
+</ol>
+<p><a href="{GITHUB}">The code is on GitHub</a>.</p>
+</section>
+"""
+
+
+def about_page():
+    today = helpers.today()
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How this works: The Garden Almanac</title>
+    {HEAD}
+    <link href="/assets/almanac.css" rel="stylesheet">
+</head>
+<body>
+<div class="page about">
+    <header class="masthead">
+        <a class="masthead-name" href="/">The Garden Almanac · Oregon</a>
+        <div>{today:%A, %B} {today.day}, {today.year} · <a href="/">Back to the almanac</a></div>
+    </header>
+    <main>{BODY}</main>
+    <footer class="footer">
+        <div>Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) ·
+            Powered by <a href="https://sunrisesunset.io">SunriseSunset.io</a> ·
+            Planting rules from <a href="https://extension.oregonstate.edu">OSU Extension</a> guides</div>
+        <div><a href="/">Back to the almanac</a> · <a href="{GITHUB}">Source on GitHub</a></div>
+    </footer>
+</div>
+</body>
+</html>"""

@@ -34,19 +34,28 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/ingest_historical.py`: Open-Meteo archive since 1940. Slow; rarely needed.
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
-- `dashboard/theme.py`: colors and shared chart style. `page.py`: HTML page and CSS. `layout.py`: what's on the page. `helpers.py`: database connection and time formatting.
-- `dashboard/planting_status.py`: works out each plant's status for a given day. No Dash code.
-- `dashboard/callbacks/`: one file per part of the page: `header.py`, `this_week.py`, `weather.py`, `seasonal.py`, `plants.py`. `app.py` must import each one, or its callbacks don't run.
+- `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell. `layout.py`: what's on the page. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
+- `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
+- `dashboard/callbacks/`: one file per part of the page: `header.py`, `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`. `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on 2027 and 2028 (leap year) builds.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
-- `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone. No network.
-- `tests/test_phone.py`: opens the page 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 11px.
+- `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone, and the design rules below hold. No network.
+- `tests/test_phone.py`: opens the page 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 12px.
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
 - `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`, and `PLANTING_RULES.md` (planting date rules and sources; change it together with `model.py`).
+
+## Design: the almanac
+The page should read like a good garden almanac: calm, exact, and the answer first. Keep this look.
+- **Colors** (set only in `theme.py`): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A`.
+- **Type:** Newsreader for headings, body and big numbers; Instrument Sans for labels, captions and the masthead. No other fonts. 12px minimum, contrast at least 4.5 to 1.
+- **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
+- **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.
+- **Layout:** 720px reading column in a 1120px page, with a margin column for "why" notes. One column below 768px, with no sideways scroll.
+- **Words:** plain sentences. Say so when there's nothing to do or no data; never leave a blank.
 
 ## Conventions
 - Small commits with `feat:`, `fix:`, `docs:` or `chore:` prefixes.

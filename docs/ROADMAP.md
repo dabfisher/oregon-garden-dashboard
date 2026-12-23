@@ -12,7 +12,7 @@
 - [x] Scheduled model rebuild, so a new year needs no manual step
 - [x] Dependency upgrades: Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, Plotly 7, APScheduler 3.11, requests 2.34 and gunicorn 27
 
-## Phase 3: Correct and clear (built, waiting for Danny's review)
+## Phase 3: Correct and clear (done, live since 2026-12-23)
 From the 2026-12-23 review of the live site. What changed and how to check it: [PHASE3_REVIEW.md](PHASE3_REVIEW.md).
 - [x] Per-plant planting windows instead of group averages; a window ends at the last good planting date, not at maturity; fall crops for cool-season plants. Rules and OSU spot check: [PLANTING_RULES.md](PLANTING_RULES.md).
 - [x] An honest "What to plant this week": account for season, frost dates, and indoor start vs sowing outside ("start indoors", "sow outside", "not yet").
@@ -24,6 +24,9 @@ From the 2026-12-23 review of the live site. What changed and how to check it: [
 - [x] Daylight saving sun times for 2027 (**due by Mar 8, 2027**): sunrise and sunset will be an hour off on Mar 8-13 and Nov 1-6, because 2026 times are reused. Also fixed: February 29 was missing in leap years.
 - [x] Freeze card: recent 10-year average and a safer date (late frost), plus the first fall freeze.
 - [x] Polish: larger small labels. (The hardcoded header year is fixed.)
+
+## Redesign: the almanac (done)
+Same data and planting logic, new layout and style. What changed and how to check it: [REDESIGN_REVIEW.md](REDESIGN_REVIEW.md). The design rules are in `CLAUDE.md`.
 
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)
 Nothing gets built in this phase until Danny approves a written plan. Draft: [PHASE4_PLAN.md](PHASE4_PLAN.md).
@@ -42,4 +45,3 @@ Ideas and known issues that aren't scheduled.
 - **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
 - **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.
 - **Monetization:** needs a paid Open-Meteo plan; the free API is for non-commercial use.
-- **Today's high/low rounding mismatch:** the top bar drops decimals and the forecast chart rounds, so they can differ by one degree.

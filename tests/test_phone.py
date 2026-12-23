@@ -1,5 +1,5 @@
 """Opens the page 375px wide in a real browser: nothing may scroll sideways,
-and no text may be smaller than 11px.
+and no text may be smaller than 12px.
 
 Uses the Edge or Chrome already on the computer, so it needs no extra package.
 The page loads in a 375px frame, because browsers won't make a window that
@@ -35,14 +35,15 @@ from dashboard.app import app
 
 @app.server.route("/phone-frame")
 def frame():
-    return """<iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe><script>
+    return """<iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
+    <iframe id=about src="/about" style="width:375px;height:812px;border:0"></iframe><script>
     const started = Date.now();
     const timer = setInterval(() => {
         const doc = document.getElementById("f").contentDocument;
         const charts = [...doc.querySelectorAll(".js-plotly-plot")]
             .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
-        const ready = charts === 5 && rows > 0 && doc.querySelector("#this-week h2");
+        const ready = charts === 2 && rows > 0 && doc.querySelector("#briefing p");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();
@@ -52,16 +53,17 @@ def frame():
             const gridHidden = grid ? grid.scrollWidth - grid.clientWidth : -1;
             if (Date.now() - loaded < (gridHidden > 1 ? 10000 : 1500)) return;
             clearInterval(measure);
+            const about = document.getElementById("about").contentDocument.documentElement;
             const wide = [...doc.querySelectorAll("body *")]
                 .filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
                 .map(e => e.id || e.className).slice(0, 5);
             const small = [...doc.querySelectorAll("body *")]
                 .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
-                    && e.getClientRects().length && parseFloat(doc.defaultView.getComputedStyle(e).fontSize) < 11)
+                    && e.getClientRects().length && parseFloat(doc.defaultView.getComputedStyle(e).fontSize) < 12)
                 .map(e => e.textContent.slice(0, 30)).slice(0, 5);
             fetch("/phone-result", {method: "POST", body: JSON.stringify({
                 ready: Boolean(ready), width: doc.documentElement.scrollWidth, wide: wide, small: small,
-                gridHidden: gridHidden})});
+                gridHidden: gridHidden, aboutWidth: about.scrollWidth})});
         }, 200);
     }, 200);</script>"""
 
@@ -119,8 +121,9 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         page = json.loads(result.read_text())
         assert page["ready"], "the page didn't finish loading"
         assert page["width"] <= 375, f"too wide: {page}"
+        assert page["aboutWidth"] <= 375, f"the About page is too wide: {page}"
         assert page["wide"] == [], f"cut off on the right: {page['wide']}"
-        assert page["small"] == [], f"smaller than 11px: {page['small']}"
+        assert page["small"] == [], f"smaller than 12px: {page['small']}"
         # Chrome on Linux rounds the column widths up by 1px
         assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
     finally:
