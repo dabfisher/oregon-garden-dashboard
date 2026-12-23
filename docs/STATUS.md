@@ -1,22 +1,23 @@
 # Status
 
-**Date:** 2026-12-23 (session 3)
-**Branch + last commit:** `test/data-checks-ci` @ `3cf86b5` (plus the docs commit updating this file). Pull request #2, not merged.
-**Done:** data tests, GitHub Actions, optional build date in `model.py`, stop rule, Phase 2 and 3 decisions. Phase 1 is complete.
+**Date:** 2026-12-23 (session 4)
+**Branch + last commit:** `feat/city-list`, started from `main` @ `aaaf58f` (pull request #2, merged). Not pushed.
+**Done:** `.pytest_cache/` ignored; AI recipe tool added to the Parking lot.
+**Waiting for Danny's OK:** `data/cities.csv`, the three ingest scripts, `tests/test_cities.py`, `tests/test_data.py`. None are in the repo yet.
 
-**Tested**
-- 67 checks pass locally, 1 skipped by design, for today's build and a 2027-01-15 build.
-- GitHub Actions is green on push and on the pull request, using only the tracked CSVs.
-- Today's 10 tables hold the same data before and after the `model.py` change.
+**Tested (in a scratch copy only)**
+- 70 checks pass, 1 skipped by design.
+- All three scripts build the same city list as their old dicts: same names, order and coordinates.
+- A real `ingest_forecast.py` run got 40 days for each of the 6 cities.
+- Not tested: GitHub Actions, and live runs of the historical and sun scripts (not rerun on purpose).
 
-**Decision needed: which Phase 2 item goes first**
-- A. One city list in `data/cities.csv`. Small, and later work builds on it. **My pick.**
-- B. Scheduled model rebuild, so Jan 1 needs no manual step.
-- C. Split `dashboard/app.py`. The biggest job.
+**Decision needed: approve the city list change**
+- A. Each script reads the CSV itself, 3 lines in each. **My pick.**
+- B. A shared helper module. Its import breaks either `app.py` or running a script directly, without extra path code.
 
 **Risks**
 - `model.py` must be rerun by hand after Jan 1.
-- Open-Meteo's free API is for non-commercial use. Monetizing needs a paid plan.
-- Render is suspended. Before resuming, check that its Python version supports the pins.
+- Adding a city to `cities.csv` fails the tests until all three ingest scripts are rerun. That is intended.
+- Render is suspended, and Open-Meteo's free API is for non-commercial use.
 
-**Next 20-minute task:** merge pull request #2, then plan `data/cities.csv`.
+**Next 20-minute task:** add the approved code, push, open the pull request, get Actions green.
