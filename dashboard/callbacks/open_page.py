@@ -6,18 +6,23 @@ from dash import callback, clientside_callback, Input, Output, State
 
 from dashboard import helpers
 from dashboard.layout import planner_page, week_page
-from dashboard.saved_plan import clean
+from dashboard.saved_plan import clean, from_link, to_link
 
 # The server can't see the address, the screen or what's saved, so the browser reports
 # them once, when the page opens. The saved plan is read here, before any default is
 # on the page, so a default can never be saved over it. 768 matches assets/almanac.css.
+# A shared link's query comes off the address once it's read. Left there, a reload or
+# a bookmark would put the old plan back over later changes.
 # A page brought back by the Back button is stale, so it reloads.
 clientside_callback(
     """function(_) {
         let saved = null;
         try { saved = JSON.parse(localStorage.getItem("garden-plan")); } catch (e) {}
         window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
-        return [{path: location.pathname, saved: saved}, window.innerWidth < 768];
+        const opened = {path: location.pathname, address: location.origin + location.pathname,
+                        query: location.search, saved: saved};
+        if (location.search) history.replaceState(null, "", location.pathname);
+        return [opened, window.innerWidth < 768];
     }""",
     Output("opened", "data"),
     Output("is-phone", "data"),
@@ -56,7 +61,8 @@ def open_page(opened, is_phone):
     plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
     con.close()
 
-    plan = clean(opened.get("saved"), cities, plant_ids)
+    # A link wins over what's saved
+    plan = from_link(opened.get("query"), cities, plant_ids) or clean(opened.get("saved"), cities, plant_ids)
     if opened["path"].rstrip("/") == "/planner":
         page = planner_page()
     else:
@@ -84,6 +90,20 @@ clientside_callback(
     State("city-store", "data"),
     prevent_initial_call=True,
 )
+
+@callback(
+    Output("copy-link", "content"),
+    Input("city-store", "data"),
+    Input("selected-plants-store", "data"),
+    Input("bed-store", "data"),
+    State("opened", "data"),
+)
+def link_to_plan(city, plants, bed, opened):
+    con = helpers.get_con()
+    plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
+    con.close()
+    return opened["address"] + to_link({"city": city, "plants": plants, "bed": bed}, plant_ids)
+
 
 # Reloading with nothing saved is the surest way back to a fresh page
 clientside_callback(

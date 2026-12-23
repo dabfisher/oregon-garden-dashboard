@@ -155,8 +155,12 @@ footer = html.Footer([
 
 def save_section():
     return html.Section([
-        html.P("Saved in this browser: your city, plants and bed."),
+        html.P(["Saved in this browser: your city, plants and bed. ",
+                html.Span("To keep them anywhere else, copy the link: it holds the whole plan.", className="quiet")]),
         html.Div([
+            # Clipboard is a plain div, so it needs a real button inside for the keyboard
+            dcc.Clipboard(id="copy-link", children=html.Button("Copy link to this plan", className="text-link"),
+                          copied_children=html.Button("Link copied", className="text-link")),
             html.Button("Start over", id="start-over", className="text-link quiet"),
         ], className="save-links"),
     ], className="section save")

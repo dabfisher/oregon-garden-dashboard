@@ -28,7 +28,9 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     """Run every callback as the browser would, or only the one that fills `only`.
     Returns {component.property: value}."""
     values = {
-        "opened.data": {"path": "/"},
+        "opened.data": {"path": "/", "address": "https://example.org/"},
+        "city-store.data": city,
+        "bed-store.data": {"width": 4, "length": 8, "counts": {}},
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
@@ -198,6 +200,44 @@ def test_unusable_saved_plan_falls_back(client, saved):
     """Storage can hold anything: an older version's format, or a plant since removed."""
     fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "counts": {}}}
     assert open_tab(client, saved=saved)[1] == fresh
+
+
+# ── Shared links ──────────────────────────────────────────────────────────────
+PLANT_IDS = pd.read_csv(ROOT / "data" / "plants.csv").set_index("common_name")["plant_id"].to_dict()
+
+
+def test_link_is_short_and_readable():
+    from dashboard.saved_plan import to_link
+    plan = {"city": "Hood River", "plants": ["Garlic", "Tomato"],
+            "bed": {"width": 4, "length": 8, "counts": {"Tomato": 2, "Garlic": 1, "Basil": 5}}}
+    tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2"
+
+
+@pytest.mark.parametrize("plants", [[], ["Tomato"], sorted(PLANT_IDS)])
+@pytest.mark.parametrize("city", CITIES)
+def test_link_brings_the_plan_back(client, city, plants):
+    from dashboard.saved_plan import to_link
+    plan = {"city": city, "plants": plants, "bed": {"width": 20, "length": 40, "counts": {"Tomato": 0}}}
+    saved = {"city": "Bend", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "counts": {"Kale": 9}}}
+    assert open_tab(client, query=to_link(plan, PLANT_IDS), saved=saved)[1] == plan
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("?city=bend&plants=1,99999,zebra,,-1", {"city": "Bend", "plants": ["Tomato"]}),
+    ("?plants=1&n=1:2,99999:3,1:x:y,:,5&bed=4xx8", {"plants": ["Tomato"]}),
+    ("?city=atlantis&plants=1&bed=999x-2&n=1:1000", {"plants": ["Tomato"]}),
+    ("?bed=2x3", {"bed": {"width": 2, "length": 3, "counts": {}}}),
+])
+def test_bad_parts_of_a_link_are_dropped(client, query, expected):
+    fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "counts": {}}}
+    assert open_tab(client, query=query, saved={"city": "Medford", "plants": ["Kale"]})[1] == {**fresh, **expected}
+
+
+@pytest.mark.parametrize("query", ["", "?", "?utm_source=mail", "?plants=", "?city=atlantis&plants=99999&bed=0x0&n=x", "?%ff=%00&&&=="])
+def test_address_without_a_plan_keeps_what_is_saved(client, query):
+    saved = {"city": "Medford", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "counts": {"Kale": 9}}}
+    assert open_tab(client, query=query, saved=saved)[1] == saved
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
