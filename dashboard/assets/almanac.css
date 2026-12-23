@@ -126,6 +126,30 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .picked { margin-top: 12px; font-size: 13px; color: var(--muted); }
 .text-link { font: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; }
 
+/* 7. Weather */
+.weather { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 40px 56px; border-top: 1px solid var(--ink); padding-top: 24px; }
+.weather h3 { margin-bottom: 4px; }
+.rain-chart { position: relative; display: flex; align-items: flex-end; gap: 14px; height: 150px; margin-top: 18px; border-bottom: 1px solid var(--ink); font-size: 12px; }
+.rain-chart > div:not(.one-inch) { flex: 1; min-width: 0; text-align: center; }
+.rain-week { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.rain-week span { position: relative; z-index: 2; padding: 0 4px; margin-bottom: 2px; line-height: 1.3; background: var(--ground); }
+.rain-bar { width: 70%; background: var(--frost); }
+.rain-bar.dry { background: var(--soil); }
+.rain-bar.light { background: var(--ground); border: 1.5px solid var(--soil); border-bottom: 0; }
+.one-inch { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--soil); z-index: 1; }
+.rain-chart.rain-labels { height: auto; margin-top: 6px; border: 0; align-items: flex-start; line-height: 1.4; color: var(--muted); }
+.days { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 18px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.days > div { border-left: 1px solid var(--rule-light); padding: 0 2px 8px 7px; white-space: nowrap; }
+.days .high, .days .low { font-family: var(--serif); font-size: 20px; line-height: 1.2; color: var(--ink); }
+.days .high { margin-top: 10px; }
+.days .low { margin-bottom: 10px; color: var(--frost); }
+
+/* Tablets: ten days don't fit beside the rain bars */
+@media (max-width: 1040px) {
+    .weather { grid-template-columns: minmax(0, 1fr); }
+    #rain { max-width: 480px; }
+}
+
 /* Phones. 768 matches the check in callbacks/header.py. */
 @media (max-width: 767px) {
     .page { padding: 24px 20px 48px; }
@@ -144,4 +168,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     .frost-date { padding: 0 3px; }
     .frost-date.spring { transform: translateX(-100%); } /* inside the shading, clear of the curve */
     .band .soil-peak { top: auto !important; bottom: 3px; padding: 0; }
+    .weather { grid-template-columns: minmax(0, 1fr); }
+    .days { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 20px; }
+    .rain-chart { gap: 6px; }
 }

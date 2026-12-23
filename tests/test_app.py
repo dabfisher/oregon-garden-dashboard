@@ -294,3 +294,29 @@ def test_export(client):
     assert "choose early varieties and protect" in lines("Astoria", ["Tomato"])[1]
     # Before anything is picked, it exports the plants on the page
     assert len(lines("Portland", [])) > 20
+
+
+# ── Weather ───────────────────────────────────────────────────────────────────
+def test_watering_labels():
+    """Winter weeks must not ask for watering, even dry ones."""
+    from dashboard.callbacks.weather import watering_label
+    assert watering_label("Irrigation needed", 7) == ("water", "dry")
+    assert watering_label("Light irrigation needed", 7) == ("water lightly", "light")
+    assert watering_label("No irrigation needed", 7) == ("enough", "enough")
+    for month in (11, 12, 1, 2):
+        assert watering_label("Irrigation needed", month) == ("not needed", "enough")
+
+
+def test_weather_has_numbers(client):
+    results = run_callbacks(client, "Bend", [])
+    assert len(re.findall(r"-?\d+°", text_of(results["ten-days.children"]))) >= 12
+    assert "Rain, last" in text_of(results["rain.children"])
+
+
+def test_old_forecast_never_poses_as_current(client, monkeypatch):
+    """If the weather API is down after a deploy, the app only has the old
+    forecast from Git. The page must say so, not show old weeks as new."""
+    pretend(monkeypatch, date.today() + timedelta(days=90))
+    results = run_callbacks(client, "Portland", [])
+    assert "no recent rain data" in text_of(results["rain.children"])
+    assert "no forecast" in text_of(results["ten-days.children"])

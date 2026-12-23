@@ -109,6 +109,8 @@ picker = html.Section([
     ], className="note"),
 ], className="section with-note")
 
+weather = html.Section([html.Div(id="rain"), html.Div(id="ten-days")], className="section weather")
+
 # Credits are required by both data providers
 footer = html.Footer([
     html.Div([
@@ -129,6 +131,7 @@ layout = html.Div([
         html.Section(id="six-weeks", className="section"),
         html.Section(id="year", className="section"),
         picker,
+        weather,
     ]),
     footer,
 ], className="page")
