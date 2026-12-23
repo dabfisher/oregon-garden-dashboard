@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import dash
 from apscheduler.schedulers.background import BackgroundScheduler
+from dashboard.about import about_page
 # Importing these registers their callbacks with Dash
 from dashboard.callbacks import header, briefing, six_weeks, year, plants, weather, sun_soil
 from dashboard.layout import layout
@@ -24,6 +25,7 @@ app = dash.Dash(
 server = app.server
 app.index_string = INDEX_STRING
 app.layout = layout
+server.add_url_rule("/about", view_func=about_page)
 
 
 # ── Scheduler ─────────────────────────────────────────────────────────────────

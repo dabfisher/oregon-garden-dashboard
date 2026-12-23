@@ -36,7 +36,7 @@ from dashboard.app import app
 @app.server.route("/phone-frame")
 def frame():
     return """<iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
-    <iframe id=about src="/" style="width:375px;height:812px;border:0"></iframe><script>
+    <iframe id=about src="/about" style="width:375px;height:812px;border:0"></iframe><script>
     const started = Date.now();
     const timer = setInterval(() => {
         const doc = document.getElementById("f").contentDocument;

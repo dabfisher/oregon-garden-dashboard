@@ -37,7 +37,7 @@ def grid_filter(id, label, options=None):
 
 masthead = html.Header([
     html.Div("The Garden Almanac · Oregon", className="masthead-name"),
-    html.Div([html.Span(id="header-date")]),
+    html.Div([html.Span(id="header-date"), " · ", html.A("How this works", href="/about")]),
 ], className="masthead")
 
 lead = html.Section([
@@ -131,7 +131,7 @@ footer = html.Footer([
         html.A("SunriseSunset.io", href="https://sunrisesunset.io"),
         " · Planting rules from ", html.A("OSU Extension", href="https://extension.oregonstate.edu"), " guides",
     ]),
-    html.Div([html.A("Source on GitHub", href=GITHUB)]),
+    html.Div([html.A("How this works", href="/about"), " · ", html.A("Source on GitHub", href=GITHUB)]),
 ], className="footer")
 
 layout = html.Div([

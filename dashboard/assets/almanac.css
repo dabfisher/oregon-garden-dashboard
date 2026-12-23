@@ -150,6 +150,16 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 /* 9. Footer */
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--ink); font-size: 13px; line-height: 1.6; color: var(--muted); }
 
+/* 10. How this works */
+.about h1 { margin-top: 48px; }
+.about strong { font-weight: 500; }
+.about h2 { margin-top: 40px; }
+.about section > p, .about li { max-width: 680px; margin-top: 12px; }
+.about ul { padding-left: 22px; }
+.about .steps { list-style: none; padding: 0; margin-top: 16px; border-top: 1px solid var(--rule); }
+.about .steps li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 24px; max-width: none; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule-light); }
+.about .intro { font-size: 24px; margin-top: 28px; }
+
 /* Tablets: ten days don't fit beside the rain bars */
 @media (max-width: 1040px) {
     .weather { grid-template-columns: minmax(0, 1fr); }
@@ -179,4 +189,6 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     .rain-chart { gap: 6px; }
     .charts { grid-template-columns: minmax(0, 1fr); }
     .footer { margin-top: 48px; }
+    .about .steps li { grid-template-columns: minmax(0, 1fr); }
+    .about .intro { font-size: 20px; }
 }

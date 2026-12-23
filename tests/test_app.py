@@ -341,3 +341,11 @@ def test_credits(client):
     for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
                  "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
         assert link in layout
+
+
+# ── How this works ────────────────────────────────────────────────────────────
+def test_about_page(client):
+    page = client.get("/about").get_data(as_text=True)
+    for part in ["Known limits", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
+        assert part in page
+    assert "/about" in str(client.get("/_dash-layout").get_json())
