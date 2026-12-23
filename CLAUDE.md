@@ -10,6 +10,7 @@ At the start of a session, read `docs/STATUS.md` (where things stand) and `docs/
 - Show Danny any code change before making it.
 - No features unless Danny asks. New ideas go to the Parking lot in `docs/ROADMAP.md`.
 - Don't touch Render.
+- If something fails twice, stop and write it up.
 
 ## Run (PowerShell, from the repo folder)
 First time only:
