@@ -18,3 +18,6 @@ scripts/test.py
 
 # Personal notes (local only)
 session_starter.md
+
+# Virtual environment
+.venv/

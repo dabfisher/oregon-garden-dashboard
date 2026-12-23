@@ -15,7 +15,7 @@ import pandas as pd
 import pytz
 from datetime import datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
-##from scripts.ingest_forecast import run_forecast_ingest
+from scripts.ingest_forecast import run_forecast_ingest
 
 # Initialize the app
 app = dash.Dash(__name__)
@@ -611,7 +611,7 @@ def update_today_bar(selected_city):
     """, [selected_city]).fetchone()
 
     sun_row = con.execute("""
-        SELECT sunrise, sunset FROM sun_times
+        SELECT sunrise, sunset FROM daily_data
         WHERE city = ? AND date = CAST(CURRENT_DATE AS DATE)
         LIMIT 1
     """, [selected_city]).fetchone()
@@ -651,7 +651,7 @@ def update_temp_precip(selected_city):
         SELECT week_start, total_rainfall, irrigation_status
         FROM irrigation_tracker
         WHERE city = ?
-        ORDER BY week_start DESC LIMIT 5
+        ORDER BY week_start
     """, [selected_city]).df()
 
     # Weekly avg temps from six_weeks_weather (last 30 days)
@@ -896,7 +896,7 @@ def update_seasonal_chart(selected_city):
 
     sun = con.execute("""
         SELECT date, sunrise, sunset, morning_twilight, evening_twilight
-        FROM sun_times
+        FROM daily_data
         WHERE city = ?
         ORDER BY date
     """, [selected_city]).df()
@@ -1441,16 +1441,17 @@ def export_selected_plants(_, selected_plants, selected_city):
 
 
 # ── Scheduler ─────────────────────────────────────────────────────────────────
+# No try/except here: APScheduler logs the full traceback if the job fails, and
+# still runs it again the next day.
 def refresh_forecast():
-    try:
-        print("Starting scheduled forecast ingest...")
-        run_forecast_ingest()
-        print("Scheduled ingest complete")
-    except Exception as e:
-        print(f"Ingest failed safely: {e}")
+    run_forecast_ingest()
 
 
-if os.environ.get("WEB_CONCURRENCY", "1") == "1":
+# Debug mode runs this file twice (a file watcher plus the real app). Skip the
+# watcher so only one process writes to the database.
+is_debug_watcher = __name__ == "__main__" and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
+
+if os.environ.get("WEB_CONCURRENCY", "1") == "1" and not is_debug_watcher:
     try:
         scheduler = BackgroundScheduler(
             daemon=True,
