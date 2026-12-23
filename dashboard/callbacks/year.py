@@ -15,6 +15,8 @@ SOIL_LOW, SOIL_HIGH = 28, 84  # the same scale in every city, so they can be com
 
 
 def pattern_note(plant, windows):
+    if plant["planting_pattern"] == "spring_and_fall" and len(windows) == 1:
+        return f"{windows[0]['window_type'].lower()} only"  # the other window doesn't work in this city
     return {
         "one_window": "one window",
         "repeat_sowing": f"sow every {windows[0]['repeat_every_weeks']} weeks",

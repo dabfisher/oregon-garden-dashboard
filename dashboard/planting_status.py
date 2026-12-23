@@ -80,17 +80,20 @@ def next_start(windows, today):
     return min(later) if later else min(starts) + timedelta(days=365)
 
 
+def first_freeze(plant, forecast):
+    """(date, low) of the first night too cold for this plant, or None."""
+    limit = min(32, plant["min_viable_temp_f"])
+    return next(((date, low) for date, low in forecast if low <= limit), None)
+
+
 def frost_warning(plant, forecast):
     """The forecast never changes the status; it only adds 'wait'.
 
     Freezing is the limit for tender plants. Hardier ones use their own minimum,
     so garlic doesn't get a warning for a light frost.
     """
-    limit = min(32, plant["min_viable_temp_f"])
-    for date, low in forecast:
-        if low <= limit:
-            return f"{low:.0f}°F forecast {day(date)}: wait"
-    return None
+    freeze = first_freeze(plant, forecast)
+    return f"{freeze[1]:.0f}°F forecast {day(freeze[0])}: wait" if freeze else None
 
 
 def load_plants(con, city, names):
@@ -129,6 +132,6 @@ def week_plan(con, city, names, today):
         warning = None
         if goes_outside:
             warning = frost_warning(plant, forecast) if forecast else "No forecast: check for frost"
-        plan.append({"plant": plant, "windows": windows, "actions": actions, "warning": warning,
+        plan.append({"plant": plant, "windows": windows, "actions": actions, "warning": warning, "freeze": first_freeze(plant, forecast) if goes_outside else None,
                      "next_start": next_start(windows, today)})
     return plan

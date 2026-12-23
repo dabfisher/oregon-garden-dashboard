@@ -12,11 +12,13 @@ from dashboard.planting_status import day
 BAR_HEIGHT = 110  # pixels, for the wettest week
 
 
-def watering_label(irrigation_status, month):
+def watering_label(irrigation_status, month, rain):
     """(label, bar style) for a week. model.py sets the status from inches of rain.
     Blue means the rain was enough; ochre means the garden needed water."""
     if month in WINTER_MONTHS:
         return "not needed", "enough"
+    if round(rain, 1) >= 1:  # as shown: 0.96 reads "1.0", here and in the briefing
+        return "enough", "enough"
     return {
         "No irrigation needed": ("enough", "enough"),
         "Light irrigation needed": ("water lightly", "light"),
@@ -56,11 +58,13 @@ def update_rain(city):
     # The forecast keeps 30 past days, so late in the week only four are complete
     title = f"Rain, last {number_word(len(weeks)).lower()} weeks" if len(weeks) > 1 else "Rain, this week"
     caption = "The dashed line is 1 inch, about what a garden needs each week in the growing season. "
-    labels = [watering_label(status, start.month) for start, _, status in weeks]
+    labels = [watering_label(status, start.month, rain) for start, rain, status in weeks]
     if all(start.month in WINTER_MONTHS for start, _, _ in weeks):
         caption += "From November to February it doesn't need watering, however dry a week is."
     else:
-        caption += "Blue weeks had enough rain. Ochre weeks needed water: solid under half an inch, outlined under 1 inch."
+        winter = any(start.month in WINTER_MONTHS for start, _, _ in weeks)
+        caption += f"Blue weeks had enough rain{', or were in winter, when beds don\'t need watering' if winter else ''}. "
+        caption += "Ochre weeks needed water: solid under half an inch, outlined under 1 inch."
     if weeks[-1][0] == monday:
         caption += " This week includes the forecast."
     scale = BAR_HEIGHT / max(1.5, *(rain for _, rain, _ in weeks))

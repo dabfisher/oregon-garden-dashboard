@@ -28,16 +28,19 @@ def update_briefing(city, selected_plants):
         FROM frost_dates WHERE city = ?
     """, [city]).fetchone()
     week = helpers.week_rain(con, city, monday)
-    # The start date keeps an old saved forecast from posing as recent rain
     fallen = con.execute("""
-        SELECT SUM(precipitation), MIN(date)::DATE FROM six_weeks_weather
+        SELECT SUM(precipitation), MIN(date)::DATE, COUNT(*) FROM six_weeks_weather
         WHERE city = ? AND date >= ? AND date < ? AND precipitation IS NOT NULL
     """, [city, monday - timedelta(weeks=4), today]).fetchone()
-    coming = con.execute("""
-        SELECT SUM(precipitation) FROM six_weeks_weather
+    coming, coming_days = con.execute("""
+        SELECT SUM(precipitation), COUNT(precipitation) FROM six_weeks_weather
         WHERE city = ? AND date >= ? AND date < ?
-    """, [city, today, today + timedelta(days=10)]).fetchone()[0]
+    """, [city, today, today + timedelta(days=10)]).fetchone()
     con.close()
+
+    # An old saved forecast has days missing, and a total without them would be wrong
+    fallen = fallen[:2] if fallen[2] and fallen[2] == (today - fallen[1]).days else None
+    coming = coming if coming_days == 10 else None
 
     sentences = briefing(plan, (safe, fall), today)
     first = []

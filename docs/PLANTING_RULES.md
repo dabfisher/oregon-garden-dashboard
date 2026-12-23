@@ -48,7 +48,7 @@ Change this file and `model.py` together.
 - **It matches OSU better.** OSU gives June 1 for Bend (also a 90% date) and about May 1 for Medford. Our 10-year averages were May 9 and April 3.
 - **30 years, not 10:** a 1-in-10 date from only 10 years depends on a single year.
 - **Fall uses two dates.** Frost-tender (Warm Season) crops use the early date. Cool-season crops survive a light frost, so they use the average, as OSU's formula does.
-- **The freeze card shows the same safer date**, next to 10-year averages for spring and fall. Frost-tender plants wait for the safer date, not the average. The planting rules use the 30-year fall average, so it can differ from the card's by a few days.
+- **The margin note at the top of the page shows the same safer date**, next to 10-year averages for spring and fall. The year band shades frost up to the safer spring date and from the 10-year fall average. Frost-tender plants wait for the safer date, not the average. The planting rules use the 30-year fall average, so it can differ from the page's by a few days.
 
 ## Rules
 
@@ -62,7 +62,7 @@ The first day that passes both checks:
 ### 2. Indoor start
 Column: `weeks_indoor_before_transplant`. That many weeks before the first day outside. Plants with 365 or more `days_to_maturity` get none, because they're bought as crowns or bare roots.
 
-The page stops saying "Start indoors" once seedlings couldn't be ready by the last planting date. After that it says to transplant a bought seedling.
+The page stops saying "Start indoors" once seedlings couldn't be ready by the last planting date. After that it says to buy a seedling.
 
 ### 3. Last good planting date
 Columns: `days_to_maturity`, `growing_season`, `ideal_temp_min_f`.

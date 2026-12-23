@@ -91,7 +91,6 @@ picker = html.Section([
                 },
                 "selectionColumnDef": {"width": 30},
                 "theme": {"function": GRID_THEME},
-                "suppressCellFocus": True,
             },
             style={"height": "380px"},
         ),
@@ -118,7 +117,7 @@ sun_and_soil = html.Section([
         dcc.Graph(id="daylight-chart", config={"displayModeBar": False}),
         dcc.Graph(id="temperature-chart", config={"displayModeBar": False}),
     ], className="charts"),
-    html.P("Left: the steps are the clock changes in March and November. Right: average highs and lows since 1940, "
+    html.P("Daylight: the steps are the clock changes in March and November. Temperature: average highs and lows since 1940, "
            "and soil in the top 3 inches, smoothed over a week.",
            className="caption"),
 ], className="section")

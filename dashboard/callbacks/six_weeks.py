@@ -32,8 +32,7 @@ def update_six_weeks(city, selected_plants):
 
     now = open_now(plan)
     rows = six_weeks(plan, soil, safe, today)
-    # With something open now, no week is really empty
-    rows = now + (rows if now else with_empty_weeks(rows, today))
+    rows = now + with_empty_weeks(rows, today, open_now=bool(now))
 
     what, why = watering(week, monday)
     if monday.month not in WINTER_MONTHS:

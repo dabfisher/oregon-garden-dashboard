@@ -155,8 +155,8 @@ def test_briefing_sentences():
     year = 2026
     frost = (date(year, 4, 14), date(year, 11, 29))
 
-    def entry(name, status, start, last, indoor=None, warning=None):
-        return {"plant": {"common_name": name}, "actions": [(status, "")], "warning": warning,
+    def entry(name, status, start, last, indoor=None, warning=None, freeze=None):
+        return {"plant": {"common_name": name}, "actions": [(status, "")], "warning": warning, "freeze": freeze,
                 "windows": [{"indoor_start": indoor, "outdoor_start": start, "last_planting_date": last}]}
 
     def words(plan, today):
@@ -165,7 +165,7 @@ def test_briefing_sentences():
     tomato = ("Tomato", "Not yet", date(year, 5, 17), date(year, 7, 13), date(year, 4, 5))
     assert words([entry(*tomato)], date(year, 12, 23)) == (
         "Nothing goes in the ground this week. Frost stays likely until about April 14. "
-        "The next seeds to start indoors: tomato, from about April 5.")
+        "Next to start indoors: tomato, from about April 5 next year.")
     assert words([entry(*tomato)], date(year, 5, 13)).startswith(
         "Nothing goes in the ground until May 17, when it's time for tomato.")
     growing = [entry(name, "Sow outside", date(year, 5, 1), date(year, 6, n), warning=None)
@@ -174,8 +174,11 @@ def test_briefing_sentences():
     assert "Four crops can go in the ground now, most recently beet, kale and Brussels sprouts." in text
     assert "The first to close is beet, on June 10." in text
     assert "Spring frost has usually passed" in text
-    cold = [entry("Brussels Sprouts", "Sow outside", date(year, 5, 1), date(year, 6, 1), warning="29°F forecast May 22: wait")]
-    assert "Hold off on Brussels sprouts: 29°F forecast May 22." in words(cold, date(year, 5, 20))
+    # Each plant has its own limit, so the first cold night for one isn't the first for another
+    cold = [entry("Brussels Sprouts", "Sow outside", date(year, 5, 1), date(year, 6, 1), warning="wait", freeze=(date(year, 5, 28), 19.2)),
+            entry("Tomato", "Sow outside", date(year, 5, 1), date(year, 6, 1), warning="wait", freeze=(date(year, 5, 21), 31.0))]
+    assert ("Hold off on tomato: 31°F forecast May 21; and on Brussels sprouts: 19°F forecast May 28."
+            in words(cold, date(year, 5, 20)))
 
 
 def test_watering_sentence():
@@ -189,6 +192,7 @@ def test_watering_sentence():
     text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15)), 2.71)
     assert text == ("No watering: 13.3 inches of rain have fallen since December 15, "
                     "and the next ten days bring about 2.7 more.")
+    assert watering_sentence((2.4, 7), winter, None, None) == "No watering: winter rain covers it."
 
 
 # ── The next six weeks ────────────────────────────────────────────────────────
@@ -230,14 +234,35 @@ def test_quiet_weeks_say_so(client, monkeypatch):
     assert "No watering" in text
 
 
-def test_frost_warning_reaches_the_page():
+def test_each_plant_gets_its_own_frost_warning():
+    """Tomato can't take the frost that kale can. One shared warning once gave
+    tomato a freeze date a week too late."""
     from dashboard.almanac import open_now
-    plan = [{"plant": {"common_name": "Tomato", "planting_pattern": "one_window"}, "windows": [],
-             "actions": [("Transplant outside", "By Jul 12")], "warning": "31°F forecast May 22: wait"}]
-    row = open_now(plan)[0]
-    assert row["what"] == "Transplant tomato outside"
-    assert row["why"] == "By Jul 12."
-    assert "31°F forecast May 22: wait" in row["warning"]
+    def entry(name, freeze):
+        return {"plant": {"common_name": name, "planting_pattern": "one_window"}, "windows": [],
+                "actions": [("Transplant outside", "By Jul 12")], "warning": "wait", "freeze": freeze}
+    row, = open_now([entry("Kale", (date(2026, 5, 28), 19)), entry("Tomato", (date(2026, 5, 21), 31))])
+    assert row["what"] == "Transplant kale and tomato outside"
+    assert row["warning"] == "Tomato: wait, 31°F forecast May 21. Kale: wait, 19°F forecast May 28."
+
+
+def test_fall_jobs_say_sow_or_transplant(client, monkeypatch):
+    pretend(monkeypatch, date(THIS_YEAR, 7, 15))
+    text = text_of(run_callbacks(client, "Portland", ["Broccoli", "Carrot"], only="six-weeks.children")["six-weeks.children"])
+    assert "Transplant broccoli outside, for fall" in text
+    assert "Sow carrot outside, for fall" in text
+
+
+def test_too_late_for_seeds():
+    """Once seeds can't be ready in time, say to buy a seedling."""
+    from dashboard.almanac import six_weeks
+    plant = {"common_name": "Pepper", "planting_pattern": "one_window", "direct_sow": False, "weeks_indoor_before_transplant": 8}
+    window = {"status": "ok", "window_type": "Main", "repeat_every_weeks": None, "indoor_start": date(2026, 4, 4),
+              "outdoor_start": date(2026, 5, 30), "last_planting_date": date(2026, 6, 27)}
+    def why(today):
+        return six_weeks([{"plant": plant, "windows": [window]}], {(5, 30): 60}, date(2026, 4, 14), today)[0]["why"]
+    assert "buy a seedling" not in why(date(2026, 5, 1))
+    assert "too late for seeds: buy a seedling" in why(date(2026, 5, 4))
 
 
 # ── The year ──────────────────────────────────────────────────────────────────
@@ -300,11 +325,13 @@ def test_export(client):
 def test_watering_labels():
     """Winter weeks must not ask for watering, even dry ones."""
     from dashboard.callbacks.weather import watering_label
-    assert watering_label("Irrigation needed", 7) == ("water", "dry")
-    assert watering_label("Light irrigation needed", 7) == ("water lightly", "light")
-    assert watering_label("No irrigation needed", 7) == ("enough", "enough")
+    assert watering_label("Irrigation needed", 7, 0.2) == ("water", "dry")
+    assert watering_label("Light irrigation needed", 7, 0.7) == ("water lightly", "light")
+    assert watering_label("No irrigation needed", 7, 1.2) == ("enough", "enough")
+    # Shown as 1.0, and the briefing says "No watering", so the bar must agree
+    assert watering_label("Light irrigation needed", 7, 0.96) == ("enough", "enough")
     for month in (11, 12, 1, 2):
-        assert watering_label("Irrigation needed", month) == ("not needed", "enough")
+        assert watering_label("Irrigation needed", month, 0.0) == ("not needed", "enough")
 
 
 def test_weather_has_numbers(client):
@@ -320,6 +347,16 @@ def test_old_forecast_never_poses_as_current(client, monkeypatch):
     results = run_callbacks(client, "Portland", [])
     assert "no recent rain data" in text_of(results["rain.children"])
     assert "no forecast" in text_of(results["ten-days.children"])
+    assert "inches of rain have fallen" not in text_of(results["briefing.children"])
+
+
+def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
+    """Some recent days and no newer ones: a total would leave rain out."""
+    import duckdb
+    last = duckdb.connect("data/weather.db", read_only=True).execute("SELECT MAX(date)::DATE FROM six_weeks_weather").fetchone()[0]
+    pretend(monkeypatch, last + timedelta(days=5))
+    text = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
+    assert "have fallen" not in text and "ten days bring" not in text
 
 
 # ── Sun and soil ──────────────────────────────────────────────────────────────
