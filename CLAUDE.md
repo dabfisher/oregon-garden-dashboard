@@ -36,13 +36,15 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/model.py`: all DuckDB models.
 - `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
 - `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
+- `dashboard/planner.py`: lays plants out in a bed of 1-foot squares. No Dash code.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
-- `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`. `app.py` must import each one, or its callbacks don't run.
+- `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`. `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on 2027 and 2028 (leap year) builds.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone, and the design rules below hold. No network.
-- `tests/test_phone.py`: opens the page 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 12px.
+- `tests/test_phone.py`: opens each tab 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab.
+- `tests/test_planner.py`: the bed layout for made-up plants and beds.
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
@@ -51,7 +53,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 
 ## Design: the almanac
 The page should read like a good garden almanac: calm, exact, and the answer first. Keep this look.
-- **Colors** (set only in `theme.py`): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A`.
+- **Colors** (set only in `theme.py`): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A` (blocks in the planner use a light tint of it).
 - **Type:** Newsreader for headings, body and big numbers; Instrument Sans for labels, captions and the masthead. No other fonts. 12px minimum, contrast at least 4.5 to 1.
 - **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.
@@ -61,6 +63,7 @@ The page should read like a good garden almanac: calm, exact, and the answer fir
 ## Conventions
 - Small commits with `feat:`, `fix:`, `docs:` or `chore:` prefixes.
 - Try risky runs in a scratch copy outside the repo, so tracked data isn't overwritten.
+- Anything someone types into must not be answered by a server callback that uses `ALL`: a late reply can replace a newer one. See `callbacks/planner.py`.
 - Failures must be visible: raise errors, don't swallow them.
 - The irrigation SQL exists in both `model.py` and `ingest_forecast.py`; change both together.
 - Keep the data credits in the page footer and README. Both providers require them.

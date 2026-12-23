@@ -28,6 +28,10 @@ From the 2026-12-23 review of the live site. What changed and how to check it: [
 ## Redesign: the almanac (done)
 Same data and planting logic, new layout and style. What changed and how to check it: [REDESIGN_REVIEW.md](REDESIGN_REVIEW.md). The design rules are in `CLAUDE.md`.
 
+## Planner and saving (done)
+Tabs, a plan saved in the browser, shared links, and a bed planner. What changed and how to check it: [PLANNER_REVIEW.md](PLANNER_REVIEW.md).
+- [ ] Next: "Grow up", a tighter vertical spacing. Its switch is on the Planner tab, turned off.
+
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)
 Nothing gets built in this phase until Danny approves a written plan. Draft: [PHASE4_PLAN.md](PHASE4_PLAN.md).
 
@@ -40,6 +44,7 @@ Orchestration (Airflow or Dagster) comes after Phase 4.
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
+- **Get your own plan back:** opening a shared link replaces the saved plan. Keep the old one and offer "Go back to my own plan".
 - **Planting data gaps:** add minimum soil temperature and frost hardiness to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
 - **Slow Open-Meteo delays startup:** the app fetches the forecast before it serves pages. In the gunicorn test, API timeouts and retries stretched some starts to about 50 seconds.
 - **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
