@@ -15,7 +15,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CITIES = list(pd.read_csv(ROOT / "data" / "cities.csv")["city"])
-CHARTS = ["temp-precip-chart", "forecast-chart", "seasonal-chart", "gantt-chart"]
+CHARTS = ["temp-precip-chart", "forecast-chart", "daylight-chart", "temperature-chart",
+          "gantt-chart"]
 
 
 @pytest.fixture(scope="module")

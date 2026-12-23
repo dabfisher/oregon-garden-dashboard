@@ -1,7 +1,5 @@
 # seasonal.py
-# Seasonal conditions chart and the average last freeze card
-
-from datetime import timedelta
+# Daylight chart, temperature chart and the freeze card
 
 from dash import callback, Input, Output
 import plotly.graph_objects as go
@@ -9,214 +7,104 @@ import pandas as pd
 
 from dashboard import helpers
 from dashboard.helpers import get_con, time_to_decimal
-from dashboard.theme import CHART_LAYOUT, COLORS
+from dashboard.planting_status import day
+from dashboard.theme import CHART_LAYOUT, COLORS, mark_date
 
 
-# ── Seasonal conditions ───────────────────────────────────────────────────────
+def month_axis(fig, year, is_phone):
+    fig.update_xaxes(
+        range=[f"{year}-01-01", f"{year}-12-31"], tickformat="%b", ticklabelmode="period",
+        dtick="M2" if is_phone else "M1", showgrid=False, zeroline=False,
+    )
+
+
+# ── Daylight and temperature through the year ─────────────────────────────────
+# Two charts, not one: hours and degrees need different axes, and sharing one
+# plot made it look as if the lines crossing meant something.
 @callback(
-    Output("seasonal-chart", "figure"),
-    Input("city-dropdown", "value")
+    Output("daylight-chart", "figure"),
+    Output("temperature-chart", "figure"),
+    Input("city-dropdown", "value"),
+    Input("is-phone", "data"),
 )
-def update_seasonal_chart(selected_city):
+def update_seasonal_charts(selected_city, is_phone):
     if not selected_city:
-        return {}
+        return {}, {}
 
     con = get_con()
-
-    sun = con.execute("""
-        SELECT date, sunrise, sunset, morning_twilight, evening_twilight
+    df = con.execute("""
+        SELECT date, sunrise, sunset, morning_twilight, evening_twilight,
+               avg_shallow_soil_temp, avg_min_temp, avg_max_temp
         FROM daily_data
         WHERE city = ?
         ORDER BY date
     """, [selected_city]).df()
-
-    soil = con.execute("""
-        SELECT date, avg_shallow_soil_temp, avg_min_temp, avg_max_temp
-        FROM daily_data
-        WHERE city = ?
-        ORDER BY date
-    """, [selected_city]).df()
-
     freeze = con.execute("""
         SELECT avg_last_freeze_all_time FROM avg_freeze_dates WHERE city = ?
-    """, [selected_city]).fetchone()
-
+    """, [selected_city]).fetchone()[0]
     con.close()
 
-    if sun.empty:
-        return {}
+    if df.empty:
+        return {}, {}
 
-    sun["date"] = pd.to_datetime(sun["date"])
+    df["date"] = pd.to_datetime(df["date"])
     for col in ["sunrise", "sunset", "morning_twilight", "evening_twilight"]:
-        if col in sun.columns:
-            sun[col] = sun[col].apply(time_to_decimal)
+        df[col] = df[col].apply(time_to_decimal)
+        # Shown on hover, because 7.83 isn't a time anyone reads
+        df[col + "_text"] = [f"{int(h) % 12 or 12}:{int(h % 1 * 60):02d} {'AM' if h < 12 else 'PM'}" for h in df[col]]
+    year = df["date"].dt.year.iloc[0]
+    band_x = pd.concat([df["date"], df["date"][::-1]])
 
-    fig = go.Figure()
-
-    # Shaded daylight band between morning and evening twilight
-    if "morning_twilight" in sun.columns and "evening_twilight" in sun.columns:
-        mt = sun["morning_twilight"].dropna()
-        et = sun["evening_twilight"].dropna()
-        if not mt.empty and not et.empty:
-            fig.add_trace(go.Scatter(
-                x=pd.concat([sun["date"], sun["date"][::-1]]),
-                y=pd.concat([sun["morning_twilight"], sun["evening_twilight"][::-1]]),
-                fill="toself",
-                fillcolor="rgba(201,168,76,0.08)",
-                line=dict(width=0),
-                showlegend=False,
-                hoverinfo="skip",
-            ))
-
-    # Morning twilight
-    if "morning_twilight" in sun.columns:
-        fig.add_trace(go.Scatter(
-            x=sun["date"], y=sun["morning_twilight"],
-            mode="lines", name="Morning Twilight",
-            line=dict(color=COLORS["gold"], width=1.2, dash="dash"),
-            opacity=0.85,
+    daylight = go.Figure()
+    daylight.add_trace(go.Scatter(
+        x=band_x, y=pd.concat([df["sunrise"], df["sunset"][::-1]]),
+        fill="toself", fillcolor="rgba(201,168,76,0.12)", line=dict(width=0),
+        showlegend=False, hoverinfo="skip",
+    ))
+    lines = [("morning_twilight", "Twilight", COLORS["gold"], "dash"), ("sunrise", "Sunrise", COLORS["terracotta"], "solid"),
+             ("sunset", "Sunset", COLORS["bark"], "solid"), ("evening_twilight", "Twilight", COLORS["gold"], "dash")]
+    for col, name, color, dash in lines:
+        daylight.add_trace(go.Scatter(
+            x=df["date"], y=df[col], customdata=df[col + "_text"], mode="lines", name=name,
+            legendgroup=name, showlegend=col != "evening_twilight",
+            line=dict(color=color, width=2 if dash == "solid" else 1.5, dash=dash),
+            hovertemplate="%{x|%b %d}: %{customdata}",
         ))
-
-    # Sunrise
-    if "sunrise" in sun.columns:
-        fig.add_trace(go.Scatter(
-            x=sun["date"], y=sun["sunrise"],
-            mode="lines", name="Sunrise",
-            line=dict(color="#e07b39", width=2),
-            opacity=0.9,
-        ))
-
-    # Sunset
-    if "sunset" in sun.columns:
-        fig.add_trace(go.Scatter(
-            x=sun["date"], y=sun["sunset"],
-            mode="lines", name="Sunset",
-            line=dict(color="#e07b39", width=2),
-            opacity=0.9,
-        ))
-
-    # Evening twilight
-    if "evening_twilight" in sun.columns:
-        fig.add_trace(go.Scatter(
-            x=sun["date"], y=sun["evening_twilight"],
-            mode="lines", name="Evening Twilight",
-            line=dict(color=COLORS["gold"], width=1.2, dash="dash"),
-            opacity=0.85,
-        ))
-
-    # Avg temp band + soil temp — secondary Y axis (0–100°F)
-    if not soil.empty:
-        soil["date"] = pd.to_datetime(soil["date"])
-        # Shaded avg temp band (high/low)
-        fig.add_trace(go.Scatter(
-            x=pd.concat([soil["date"], soil["date"][::-1]]),
-            y=pd.concat([soil["avg_max_temp"], soil["avg_min_temp"][::-1]]),
-            fill="toself",
-            fillcolor="rgba(196,98,45,0.08)",
-            line=dict(width=0),
-            name="Avg Temp Range",
-            showlegend=True,
-            hoverinfo="skip",
-            yaxis="y2",
-        ))
-        # Avg high
-        fig.add_trace(go.Scatter(
-            x=soil["date"], y=soil["avg_max_temp"],
-            mode="lines", name="Avg High °F",
-            line=dict(color=COLORS["terracotta"], width=1.5, dash="dot"),
-            opacity=0.7,
-            yaxis="y2",
-        ))
-        # Avg low
-        fig.add_trace(go.Scatter(
-            x=soil["date"], y=soil["avg_min_temp"],
-            mode="lines", name="Avg Low °F",
-            line=dict(color=COLORS["slate"], width=1.5, dash="dot"),
-            opacity=0.7,
-            yaxis="y2",
-        ))
-        # Shallow soil temp
-        fig.add_trace(go.Scatter(
-            x=soil["date"], y=soil["avg_shallow_soil_temp"],
-            mode="lines", name="Shallow Soil °F",
-            line=dict(color=COLORS["moss"], width=2),
-            opacity=0.9,
-            yaxis="y2",
-        ))
-
-    # Today line — use add_shape to avoid plotly annotation mean bug
-    today_str = helpers.today().strftime("%Y-%m-%d")
-    fig.add_shape(
-        type="line", xref="x", yref="paper",
-        x0=today_str, x1=today_str, y0=0, y1=1,
-        line=dict(color=COLORS["forest"], width=1.5, dash="dot"),
-        opacity=0.7,
-    )
-    fig.add_annotation(
-        x=today_str, xref="x", yref="paper", y=1.02,
-        text="Today", showarrow=False,
-        font=dict(size=9, color=COLORS["forest"]),
-        xanchor="left",
+    daylight.update_layout(**CHART_LAYOUT)
+    daylight.update_layout(
+        height=300, margin=dict(l=10, r=10, t=20, b=20),
+        # Morning at the top. The empty strip above dawn holds the "Today" label.
+        yaxis=dict(range=[24, 2], tickvals=[4, 8, 12, 16, 20],
+                   ticktext=["4am", "8am", "12pm", "4pm", "8pm"], gridcolor="#f0e8d8", zeroline=False),
     )
 
-    # Last freeze — quieter, muted
-    if freeze:
-        freeze_date = pd.Timestamp(freeze[0])
-        fig.add_shape(
-            type="rect", xref="x", yref="paper",
-            x0=(freeze_date - timedelta(days=5)).strftime("%Y-%m-%d"),
-            x1=(freeze_date + timedelta(days=5)).strftime("%Y-%m-%d"),
-            y0=0, y1=1,
-            fillcolor=COLORS["muted"], opacity=0.06,
-            line_width=0,
-        )
-        fig.add_shape(
-            type="line", xref="x", yref="paper",
-            x0=freeze_date.strftime("%Y-%m-%d"),
-            x1=freeze_date.strftime("%Y-%m-%d"),
-            y0=0, y1=1,
-            line=dict(color=COLORS["muted"], width=1, dash="dot"),
-            opacity=0.5,
-        )
-        fig.add_annotation(
-            x=freeze_date.strftime("%Y-%m-%d"), xref="x", yref="paper", y=1.02,
-            text=f"Avg Last Freeze · {freeze_date.strftime('%b %d')}",
-            showarrow=False,
-            font=dict(size=9, color=COLORS["muted"]),
-            xanchor="right",
-        )
-
-    # Left Y axis: time of day (0–24h), midnight at top
-    tick_vals = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]
-    tick_text = ["12am", "2am", "4am", "6am", "8am", "10am",
-                 "12pm", "2pm", "4pm", "6pm", "8pm", "10pm", "12am"]
-
-    fig.update_layout(**CHART_LAYOUT)
-    fig.update_layout(
-        height=420,
-        margin=dict(l=10, r=60, t=20, b=20),
-        xaxis=dict(showgrid=False, zeroline=False),
-        yaxis=dict(
-            tickvals=tick_vals,
-            ticktext=tick_text,
-            gridcolor="#f0e8d8",
-            zeroline=False,
-            title="Time of Day",
-            range=[24, 0],
-        ),
-        yaxis2=dict(
-            title="°F",
-            overlaying="y",
-            side="right",
-            showgrid=False,
-            range=[0, 100],
-            tickvals=[0, 20, 40, 60, 80, 100],
-            color=COLORS["muted"],
-        ),
-        legend=dict(orientation="h", y=1.08, x=0, font=dict(size=10)),
+    temperature = go.Figure()
+    temperature.add_trace(go.Scatter(
+        x=band_x, y=pd.concat([df["avg_max_temp"], df["avg_min_temp"][::-1]]),
+        fill="toself", fillcolor="rgba(196,98,45,0.08)", line=dict(width=0),
+        showlegend=False, hoverinfo="skip",
+    ))
+    for col, name, color, width in [("avg_max_temp", "Average high", COLORS["terracotta"], 1.5),
+                                    ("avg_shallow_soil_temp", "Soil, top 3 inches", COLORS["moss"], 2.5),
+                                    ("avg_min_temp", "Average low", COLORS["slate"], 1.5)]:
+        temperature.add_trace(go.Scatter(
+            x=df["date"], y=df[col], mode="lines", name=name, line=dict(color=color, width=width),
+            hovertemplate="%{x|%b %d}: %{y:.0f}°F",
+        ))
+    temperature.update_layout(**CHART_LAYOUT)
+    temperature.update_layout(
+        height=300, margin=dict(l=10, r=10, t=20, b=20),
+        # Room below the coldest day and above the hottest for the date labels
+        yaxis=dict(range=[df["avg_min_temp"].min() - 14, df["avg_max_temp"].max() + 12],
+                   ticksuffix="°", gridcolor="#f0e8d8", zeroline=False),
     )
 
-    return fig
+    for fig, freeze_y, anchor in [(daylight, 0.5, "middle"), (temperature, 0, "bottom")]:
+        month_axis(fig, year, is_phone)
+        mark_date(fig, helpers.today(), "Today", COLORS["forest"], 1, "top")
+        # At a different height from "Today", so they can't collide
+        mark_date(fig, freeze, f"Average last freeze: {day(freeze)}", COLORS["muted"], freeze_y, anchor)
+    return daylight, temperature
 
 
 # ── Freeze date sidebar ───────────────────────────────────────────────────────

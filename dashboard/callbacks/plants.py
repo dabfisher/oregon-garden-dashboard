@@ -8,7 +8,7 @@ import pandas as pd
 
 from dashboard import helpers
 from dashboard.planting_status import ACTIVE, week_plan
-from dashboard.theme import CHART_LAYOUT, COLORS, GANTT_COLORS
+from dashboard.theme import CHART_LAYOUT, COLORS, GANTT_COLORS, mark_date
 
 
 def pollinator_icons(plant):
@@ -150,7 +150,6 @@ def update_gantt(selected_city, selected_plants, is_phone):
         return {}
     if not selected_plants:
         year = helpers.today().year
-        today_str = helpers.today().strftime("%Y-%m-%d")
         # Dummy invisible scatter to force datetime x-axis type
         fig = go.Figure(go.Scatter(
             x=[f"{year}-01-01", f"{year}-12-31"],
@@ -174,24 +173,13 @@ def update_gantt(selected_city, selected_plants, is_phone):
             ),
             yaxis=dict(visible=False, range=[-1, 1]),
             annotations=[dict(
-                text="Select plants from the sidebar to see planting windows",
-                xref="paper", yref="paper", x=0.5, y=0.5,
+                text="Pick plants to see their planting windows",
+                xref="paper", yref="paper", x=0.5, y=0.35,
                 showarrow=False,
                 font=dict(size=12, color=COLORS["muted"], family="Lato"),
             )],
         )
-        fig.add_shape(
-            type="line", xref="x", yref="paper",
-            x0=today_str, x1=today_str, y0=0, y1=1,
-            line=dict(color=COLORS["terracotta"], width=1.5, dash="dash"),
-            opacity=0.8,
-        )
-        fig.add_annotation(
-            x=today_str, xref="x", yref="paper", y=1.02,
-            text="Today", showarrow=False,
-            font=dict(size=9, color=COLORS["terracotta"]),
-            xanchor="center",
-        )
+        mark_date(fig, helpers.today(), "Today", COLORS["terracotta"], 1, "top")
         return fig
 
     con = helpers.get_con()
@@ -222,7 +210,7 @@ def update_gantt(selected_city, selected_plants, is_phone):
         name = row["common_name"]
         icons = pollinator_icons(row)
         if icons:
-            pollinator_labels[name] = {"icons": icons}
+            pollinator_labels[name] = icons
 
         if row["status"] != "ok":
             no_window[name] = row["status"].capitalize()
@@ -240,12 +228,12 @@ def update_gantt(selected_city, selected_plants, is_phone):
                 rows.append({
                     "Task": name, "Season": row["growing_season"],
                     "Start": indoor_from, "Finish": row["outdoor_start"],
-                    "Segment": "Indoor start", "Window": row["window_type"], "Plant outside": when,
+                    "Segment": "start indoors", "Window": row["window_type"], "Plant outside": when,
                 })
         rows.append({
             "Task": name, "Season": row["growing_season"],
             "Start": row["outdoor_start"], "Finish": row["last_planting_date"],
-            "Segment": "Outdoor", "Window": row["window_type"], "Plant outside": when,
+            "Segment": "plant outside", "Window": row["window_type"], "Plant outside": when,
         })
         previous_end[name] = row["last_planting_date"]
 
@@ -256,14 +244,19 @@ def update_gantt(selected_city, selected_plants, is_phone):
         tdf, x_start="Start", x_end="Finish", y="Task",
         color="Season", color_discrete_map=GANTT_COLORS,
         pattern_shape="Segment",
-        pattern_shape_map={"Indoor start": "/", "Outdoor": ""},
+        pattern_shape_map={"start indoors": "/", "plant outside": ""},
         hover_data={"Start": False, "Finish": False, "Window": True, "Plant outside": True},
         labels={"Task": ""},
     )
+    # Plotly names these "Cool Season, start indoors", under the title "Season, Segment"
+    fig.for_each_trace(lambda t: t.update(name=t.name.replace(",", ":")))
     # List every selected plant, including any with no bar to draw
     fig.update_yaxes(
         type="category", categoryorder="array", categoryarray=names,
-        range=[len(names) - 0.5, -0.5],
+        tickvals=names,
+        ticktext=[name if is_phone else f"{pollinator_labels.get(name, '')} {name}" for name in names],
+        # The extra strip at the top holds the "Today" label
+        range=[len(names) - 0.5, -1],
     )
     for name, reason in no_window.items():
         fig.add_annotation(
@@ -284,38 +277,13 @@ def update_gantt(selected_city, selected_plants, is_phone):
         zeroline=False,
     )
 
-    # Pollinator icons — fixed just right of y-axis labels, one per plant row
-    for plant_name, info in pollinator_labels.items():
-        fig.add_annotation(
-            x=0, xref="paper",
-            y=plant_name, yref="y",
-            text=info["icons"],
-            showarrow=False,
-            font=dict(size=11),
-            xanchor="right",
-            yanchor="middle",
-            xshift=-90,
-        )
-
-    # Today marker
-    today_str = helpers.today().strftime("%Y-%m-%d")
-    fig.add_shape(
-        type="line", xref="x", yref="paper",
-        x0=today_str, x1=today_str, y0=0, y1=1,
-        line=dict(color=COLORS["terracotta"], width=1.5, dash="dash"),
-        opacity=0.8,
-    )
-    fig.add_annotation(
-        x=today_str, xref="x", yref="paper", y=1.02,
-        text="Today", showarrow=False,
-        font=dict(size=9, color=COLORS["terracotta"]),
-        xanchor="center",
-    )
+    mark_date(fig, helpers.today(), "Today", COLORS["terracotta"], 1, "top")
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=max(160, len(selected_plants) * 46),
-        margin=dict(l=120, r=10, t=30, b=20),
+        height=110 + len(names) * (34 if is_phone else 40) + (60 if is_phone else 0),
+        margin=dict(l=10, r=10, t=20, b=20),
+        legend_title_text="",
     )
     return fig
 

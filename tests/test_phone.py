@@ -43,15 +43,20 @@ def frame():
         const ready = charts > 0 && rows > 0 && doc.querySelector("#this-week h2");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
-        setTimeout(() => {
+        const loaded = Date.now();
+        const measure = setInterval(() => {
+            // The grid sizes its columns just after it appears, so give it time
+            const grid = doc.querySelector("#plant-grid .ag-center-cols-viewport");
+            const gridHidden = grid ? grid.scrollWidth - grid.clientWidth : -1;
+            if (Date.now() - loaded < (gridHidden ? 10000 : 1500)) return;
+            clearInterval(measure);
             const wide = [...doc.querySelectorAll("body *")]
                 .filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
                 .map(e => e.id || e.className).slice(0, 5);
-            const grid = doc.querySelector("#plant-grid .ag-center-cols-viewport");
             fetch("/phone-result", {method: "POST", body: JSON.stringify({
                 ready: Boolean(ready), width: doc.documentElement.scrollWidth, wide: wide,
-                gridHidden: grid ? grid.scrollWidth - grid.clientWidth : -1})});
-        }, 1500);
+                gridHidden: gridHidden})});
+        }, 200);
     }, 200);</script>"""
 
 @app.server.route("/phone-result", methods=["POST"])

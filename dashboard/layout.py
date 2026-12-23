@@ -7,7 +7,7 @@ from dash import dcc, html
 from dashboard.theme import COLORS
 
 GRID_THEME = f"""themeQuartz.withParams({{
-    fontFamily: 'Lato, sans-serif', fontSize: 12, spacing: 5, cellHorizontalPadding: 5,
+    fontFamily: 'Lato, sans-serif', fontSize: 12, spacing: 5, cellHorizontalPadding: 4,
     accentColor: '{COLORS["forest"]}', borderColor: '{COLORS["border"]}',
     headerBackgroundColor: '{COLORS["panel"]}', headerTextColor: '{COLORS["text"]}',
     foregroundColor: '{COLORS["text"]}'
@@ -95,10 +95,17 @@ layout = html.Div([
             # Seasonal conditions
             html.Div([
                 html.Div([
-                    html.Span("Seasonal Conditions"),
-                    html.Span("Sunrise · Sunset · Twilight · Shallow Soil Temp"),
+                    html.Span("Daylight"),
+                    html.Span("Sunrise · Sunset · Twilight"),
                 ], className="sec-hed"),
-                dcc.Graph(id="seasonal-chart", config={"displayModeBar": False}),
+                dcc.Graph(id="daylight-chart", config={"displayModeBar": False}),
+            ], className="chart-panel"),
+            html.Div([
+                html.Div([
+                    html.Span("Temperature Through the Year"),
+                    html.Span("Averages since 1940"),
+                ], className="sec-hed"),
+                dcc.Graph(id="temperature-chart", config={"displayModeBar": False}),
             ], className="chart-panel"),
 
         ], className="mag-main"),
@@ -164,10 +171,10 @@ layout = html.Div([
                 columnDefs=[
                     {"field": "Plant", "flex": 1, "minWidth": 66, "wrapText": True, "autoHeight": True,
                      "cellStyle": {"lineHeight": "1.25", "paddingTop": "6px", "paddingBottom": "6px"}},
-                    {"field": "Season", "width": 60},
-                    {"field": "Type", "width": 73},
-                    {"field": "Sow", "width": 46, "headerTooltip": "Sow direct, or weeks to start indoors"},
-                    {"field": "Pollinators", "width": 72},
+                    {"field": "Season", "width": 58},
+                    {"field": "Type", "width": 76},
+                    {"field": "Sow", "width": 44, "headerTooltip": "Sow direct, or weeks to start indoors"},
+                    {"field": "Pollinators", "width": 68},
                 ],
                 defaultColDef={
                     "filter": "agTextColumnFilter",

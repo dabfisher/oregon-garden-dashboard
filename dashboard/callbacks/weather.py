@@ -142,7 +142,11 @@ def update_temp_precip(selected_city, is_phone):
         margin=dict(l=10, r=10, t=20, b=30),
         bargap=0.3,
     )
-    fig.update_yaxes(title_text="°F", row=1, col=1, gridcolor="#f0e8d8", zeroline=False)
+    # Extra room above and below, so the number on the end point isn't cut off
+    low, high = temps["avg_low"].min(), temps["avg_high"].max()
+    room = max(5, (high - low) * 0.25)
+    fig.update_yaxes(title_text="°F", row=1, col=1, gridcolor="#f0e8d8", zeroline=False,
+                     range=[low - room, high + room])
     fig.update_yaxes(
         title_text="in", row=2, col=1,
         gridcolor="#f0e8d8", zeroline=False, rangemode="tozero",
@@ -186,6 +190,8 @@ def update_forecast_chart(selected_city, is_phone):
     y_min = df["temp_min"].min()
     y_max = df["temp_max"].max()
 
+    gap = (y_max - y_min + 20) * 0.02  # lifts the numbers off their line
+
     fig = go.Figure()
 
     # Alternating column background shading
@@ -200,21 +206,19 @@ def update_forecast_chart(selected_city, is_phone):
     # Dashed connecting lines (behind text)
     fig.add_trace(go.Scatter(
         x=df["date_str"], y=df["temp_max"],
-        mode="lines", showlegend=False,
-        line=dict(color=COLORS["terracotta"], width=1, dash="dot"),
-        opacity=0.35,
+        mode="lines", name="High",
+        line=dict(color=COLORS["terracotta"], width=1.5, dash="dot"),
     ))
     fig.add_trace(go.Scatter(
         x=df["date_str"], y=df["temp_min"],
-        mode="lines", showlegend=False,
-        line=dict(color=COLORS["slate"], width=1, dash="dot"),
-        opacity=0.35,
+        mode="lines", name="Low",
+        line=dict(color=COLORS["slate"], width=1.5, dash="dot"),
     ))
 
     # High temps
     fig.add_trace(go.Scatter(
-        x=df["date_str"], y=df["temp_max"],
-        mode="text", name="High",
+        x=df["date_str"], y=df["temp_max"] + gap,
+        mode="text", name="High", showlegend=False, hoverinfo="skip",
         text=[f"{int(v)}°" for v in df["temp_max"]],
         textposition="top center",
         textfont=dict(color=COLORS["terracotta"], size=11 if is_phone else 14, family="DM Mono"),
@@ -222,8 +226,8 @@ def update_forecast_chart(selected_city, is_phone):
 
     # Low temps
     fig.add_trace(go.Scatter(
-        x=df["date_str"], y=df["temp_min"],
-        mode="text", name="Low",
+        x=df["date_str"], y=df["temp_min"] - gap,
+        mode="text", name="Low", showlegend=False, hoverinfo="skip",
         text=[f"{int(v)}°" for v in df["temp_min"]],
         textposition="bottom center",
         textfont=dict(color=COLORS["slate"], size=11 if is_phone else 14, family="DM Mono"),
@@ -239,7 +243,7 @@ def update_forecast_chart(selected_city, is_phone):
         color = COLORS["slate"] if p > 0.01 else COLORS["muted"]
         fig.add_annotation(
             x=row["date_str"],
-            y=y_min - 5,
+            y=y_min - 8,
             text=label, showarrow=False,
             font=dict(size=9, color=color, family="Lato"),
         )
@@ -254,7 +258,7 @@ def update_forecast_chart(selected_city, is_phone):
                    tickvals=list(df["date_str"][::3 if is_phone else 1])),
         yaxis=dict(
             showgrid=True, gridcolor="#f0e8d8", zeroline=False,
-            range=[y_min - 10, y_max + 10],
+            range=[y_min - 11, y_max + 9],
             tickfont=dict(size=9),
         ),
     )
