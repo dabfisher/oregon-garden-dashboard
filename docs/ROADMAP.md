@@ -10,7 +10,7 @@
 - [x] Reliable ingest: all three scripts reject a pull with a missing city and keep the old CSV
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [x] Scheduled model rebuild, so a new year needs no manual step
-- [ ] Dependency upgrades. Python 3.15, DuckDB 2 and pandas 3.1 are done; Dash, Plotly, APScheduler, gunicorn and requests are left
+- [ ] Dependency upgrades. Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, APScheduler 3.11 and requests 2.34 are done; gunicorn 27 and Plotly 7 are left, one pull request each
 
 ## Phase 3: Correct and clear (after Phase 2)
 From the 2026-12-23 review of the live site:

@@ -1,24 +1,22 @@
 # Status
 
-**Date:** 2026-12-23 (session 7)
-**Branch + last commit:** `main`, after merging `refactor/split-app-callbacks`.
-**Done:** `app.py` is split into nine files (1,510 lines down to 71), code unchanged. `tests/test_app.py` covers the page and all 13 callbacks. The header year comes from today's date.
+**Date:** 2026-12-23 (session 8)
+**Branch + last commit:** `chore/upgrade-dash-apscheduler-requests`, pull request open, not merged yet.
+**Done:** Dash 4.0.0 to 4.5.2, APScheduler 3.10.4 to 3.11.4, requests 2.32.5 to 2.34.2. `render.yaml` now says `checksPass`: Render deploys only after CI passes.
+
+**Fix worth an interview story:** `app.py` imported `pytz`, but `requirements.txt` never listed it. It came along with APScheduler 3.10, and 3.11 dropped it, so a clean install crashed at startup. Upgrading inside the old `.venv` would have hidden this. The app now uses Python's built-in time zones.
 
 **Tested**
-- 88 checks pass locally, 1 skipped by design. The app tests fail on a deliberately broken query or layout.
-- After each split step, the page, layout and 616 callback runs matched the old version exactly.
-- The 5:55 and 6:00am jobs both ran cleanly on Render on 2026-12-23.
-- Not tested: live runs of the historical and sun scripts (slow, not rerun on purpose).
+- 88 checks pass in a clean install, 1 skipped by design.
+- The layout and 519 callback runs match the old versions exactly, for all 6 cities.
+- In Edge, charts, plant table, city switch, Clear and CSV export match the live site.
+- Not tested: gunicorn with these versions (it doesn't run on Windows), so the Render deploy is the first full test.
 
-**Outage, 2026-12-23, about 5:41 to 5:45am Pacific:** gunicorn froze while starting its worker; a redeploy fixed it. Likely cause, not proven: its control socket thread. Now set: `--no-control-socket` and a health check on `/`.
-
-**Newer versions (not upgraded):** Dash 4.5.2 (have 4.0.0), Plotly 7.2.0 (6.5.2), APScheduler 3.11.4 (3.10.4), gunicorn 27.0.1 (25.1.0), requests 2.34.2 (2.32.5). Plotly and gunicorn are major jumps.
-
-**Decision needed: how to do the dependency upgrades, the last Phase 2 item**
-- A. Dash, APScheduler and requests first (minor), then gunicorn and Plotly one at a time (major). **My pick.**
-- B. All five at once. Faster, but harder to tell what broke.
+**Decision needed: which major upgrade goes first**
+- A. gunicorn 25 to 27. `--no-control-socket` still exists in 27.0.1. **My pick:** no change to the page.
+- B. Plotly 6 to 7. New chart engine, so every chart needs a visual check.
 
 **Risks**
 - If `WEB_CONCURRENCY` goes above 1 (for example on a bigger plan), the app skips its startup build and has no database. If that build fails, the app doesn't start.
 
-**Next 20-minute task:** upgrade Dash, APScheduler and requests in a scratch copy, then run the tests and look at the page.
+**Next 20-minute task:** merge this, watch the deploy, then plan the gunicorn upgrade.

@@ -1,7 +1,7 @@
-apscheduler==3.10.4
-dash==4.0.0
+apscheduler==3.11.4
+dash==4.5.2
 duckdb==2.0.1
 gunicorn==25.1.0
 pandas==3.1.2
 plotly==6.5.2
-requests==2.32.5
+requests==2.34.2
