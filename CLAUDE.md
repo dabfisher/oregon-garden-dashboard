@@ -37,6 +37,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `dashboard/app.py`: Dash layout, callbacks, a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
+- `tests/test_app.py`: the page loads and all 13 callbacks work for every city. No network.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.

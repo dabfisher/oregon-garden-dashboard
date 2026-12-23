@@ -6,7 +6,7 @@
 - [x] Data tests + CI
 
 ## Phase 2: Easier to maintain (next)
-- [ ] Split `dashboard/app.py` into smaller files, one pull request per step: (1) tests for the app, (2) theme, page, layout and helpers, (3) callbacks. Move code only; no fixes or redesign mixed in
+- [ ] Split `dashboard/app.py` into smaller files, one pull request per step: (1) tests for the app (done), (2) theme, page, layout and helpers, (3) callbacks. Move code only; no fixes or redesign mixed in
 - [x] Reliable ingest: all three scripts reject a pull with a missing city and keep the old CSV
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [x] Scheduled model rebuild, so a new year needs no manual step
@@ -18,7 +18,7 @@ From the 2026-12-23 review of the live site:
 - [ ] An honest "What to plant this week": account for season, frost dates, and indoor start vs sowing outside ("start indoors", "sow outside", "not yet").
 - [ ] Show the watering signal: color rain bars by irrigation status (`update_temp_precip` already works out `bar_colors` but never uses it) and keep the OK/Needed labels visible.
 - [ ] Lead with the answer: this week's actions for the selected city at the top, with suggestions before any plants are picked.
-- [ ] Plant picker: a search box and readable columns.
+- [ ] Plant picker: a search box and readable columns. Dash will drop its built-in table in a future major version and recommends AG Grid, so switch here.
 - [ ] Works on a phone.
 - [ ] Chart cleanup: simplify Seasonal Conditions, fix clipped labels and legends over data, readable legend titles.
 - [ ] Daylight saving sun times for 2027 (**due by Mar 8, 2027**): sunrise and sunset will be an hour off on Mar 8-13 and Nov 1-6, because 2026 times are reused.
