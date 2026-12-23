@@ -57,3 +57,11 @@ You need [Git](https://git-scm.com/download/win) and [Python 3.15](https://www.p
    Press Ctrl+C to stop it.
 
 Run every command from the repo folder. The historical, sun and plant data are already included, so you don't need to run the other ingest scripts.
+
+## Data sources
+| Data | Source | Terms |
+|---|---|---|
+| Forecast and historical weather, soil temperature | [Open-Meteo.com](https://open-meteo.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The free API is for non-commercial use. |
+| Sunrise, sunset and twilight times | [SunriseSunset.io](https://sunrisesunset.io) | Free to use with a required link back. No formal license is named. |
+
+Weather data by Open-Meteo.com. Powered by SunriseSunset.io. This project changes the source data: it calculates averages, weekly totals and planting windows from it.

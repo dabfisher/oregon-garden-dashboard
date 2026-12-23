@@ -332,6 +332,16 @@ app.index_string = f"""
             background-color: white !important;
             font-size: 0.8rem !important;
         }}
+
+        /* ── Footer: data credits ── */
+        .mag-footer {{
+            padding: 16px 28px;
+            border-top: 1px solid {COLORS["border"]};
+            text-align: center;
+            font-size: 0.8rem;
+            color: {COLORS["muted"]};
+        }}
+        .mag-footer a {{ color: {COLORS["forest"]}; }}
     </style>
 </head>
 <body>
@@ -528,6 +538,14 @@ app.layout = html.Div([
         ], className="mag-sidebar"),
 
     ], className="mag-body"),
+
+    # ── Footer: credits required by both data providers ──
+    html.Footer([
+        "Weather data by ",
+        html.A("Open-Meteo.com", href="https://open-meteo.com", target="_blank", rel="noopener"),
+        " (CC BY 4.0) · Powered by ",
+        html.A("SunriseSunset.io", href="https://sunrisesunset.io", target="_blank", rel="noopener"),
+    ], className="mag-footer"),
 ])
 
 
