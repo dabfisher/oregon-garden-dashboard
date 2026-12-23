@@ -6,7 +6,7 @@
 - [x] Data tests + CI
 
 ## Phase 2: Easier to maintain (next)
-- [ ] Split `dashboard/app.py` into smaller files, one pull request per step: (1) tests for the app (done), (2) theme, page, layout and helpers, (3) callbacks. Move code only; no fixes or redesign mixed in
+- [ ] Split `dashboard/app.py` into smaller files, one pull request per step: (1) tests for the app (done), (2) theme, page, layout and helpers (done), (3) callbacks. Move code only; no fixes or redesign mixed in
 - [x] Reliable ingest: all three scripts reject a pull with a missing city and keep the old CSV
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [x] Scheduled model rebuild, so a new year needs no manual step
