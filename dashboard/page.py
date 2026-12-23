@@ -314,7 +314,7 @@ INDEX_STRING = f"""
             border-radius: 2px;
             cursor: pointer;
         }}
-        .btn-export:hover {{ background: {COLORS["moss"]}; }}
+        .btn-export:hover {{ background: {COLORS["text"]}; }}
         .btn-clear {{
             background: transparent;
             color: {COLORS["muted"]};
@@ -329,13 +329,6 @@ INDEX_STRING = f"""
             margin-left: 6px;
         }}
         .btn-clear:hover {{ border-color: {COLORS["bark"]}; color: {COLORS["bark"]}; }}
-
-        /* ── Dropdown overrides ── */
-        .Select-control {{
-            border-color: {COLORS["border"]} !important;
-            background-color: white !important;
-            font-size: 0.8rem !important;
-        }}
 
         /* ── Phones ── */
         @media (max-width: 767px) {{

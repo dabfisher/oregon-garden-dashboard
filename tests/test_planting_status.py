@@ -57,6 +57,13 @@ def test_fall_seeds_show_while_spring_planting_is_open():
     assert statuses(BROCCOLI, windows, d(7, 1)) == ["Plant for fall"]
 
 
+def test_tubers_are_not_called_seeds():
+    dahlia = {"planting_pattern": "bulb", "direct_sow": False, "min_viable_temp_f": 40}
+    windows = [window("Main", d(6, 2), d(6, 13), indoor=d(4, 7))]
+    assert plant_actions(dahlia, windows, d(3, 1)) == [("Not yet: starts Apr 7", "Start indoors")]
+    assert plant_actions(dahlia, windows, d(5, 1)) == [("Not yet: starts Jun 2", "Plant outside")]
+
+
 def test_garlic_is_for_next_year():
     windows = [window("Fall", d(10, 16), d(12, 15))]
     status, reason = plant_actions(GARLIC, windows, d(11, 1))[0]

@@ -6,7 +6,7 @@ import plotly.graph_objects as go
 import pandas as pd
 
 from dashboard import helpers
-from dashboard.helpers import get_con, time_to_decimal
+from dashboard.helpers import fmt_time, get_con, time_to_decimal
 from dashboard.planting_status import day
 from dashboard.theme import CHART_LAYOUT, COLORS, mark_date
 
@@ -49,9 +49,9 @@ def update_seasonal_charts(selected_city, is_phone):
 
     df["date"] = pd.to_datetime(df["date"])
     for col in ["sunrise", "sunset", "morning_twilight", "evening_twilight"]:
-        df[col] = df[col].apply(time_to_decimal)
         # Shown on hover, because 7.83 isn't a time anyone reads
-        df[col + "_text"] = [f"{int(h) % 12 or 12}:{int(h % 1 * 60):02d} {'AM' if h < 12 else 'PM'}" for h in df[col]]
+        df[col + "_text"] = df[col].apply(fmt_time)
+        df[col] = df[col].apply(time_to_decimal)
     year = df["date"].dt.year.iloc[0]
     band_x = pd.concat([df["date"], df["date"][::-1]])
 

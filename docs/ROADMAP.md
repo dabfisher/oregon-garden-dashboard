@@ -12,8 +12,8 @@
 - [x] Scheduled model rebuild, so a new year needs no manual step
 - [x] Dependency upgrades: Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, Plotly 7, APScheduler 3.11, requests 2.34 and gunicorn 27
 
-## Phase 3: Correct and clear (next)
-From the 2026-12-23 review of the live site:
+## Phase 3: Correct and clear (built, waiting for Danny's review)
+From the 2026-12-23 review of the live site. What changed and how to check it: [PHASE3_REVIEW.md](PHASE3_REVIEW.md).
 - [x] Per-plant planting windows instead of group averages; a window ends at the last good planting date, not at maturity; fall crops for cool-season plants. Rules and OSU spot check: [PLANTING_RULES.md](PLANTING_RULES.md).
 - [x] An honest "What to plant this week": account for season, frost dates, and indoor start vs sowing outside ("start indoors", "sow outside", "not yet").
 - [x] Show the watering signal: color rain bars by irrigation status (`update_temp_precip` already works out `bar_colors` but never uses it) and keep the OK/Needed labels visible.

@@ -4,12 +4,9 @@ No network calls: WEB_CONCURRENCY=2 makes app.py skip its startup rebuild,
 forecast refresh and scheduler. Run `python scripts/model.py` first.
 """
 
-import shutil
-import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-import duckdb
 import pandas as pd
 import pytest
 
@@ -20,27 +17,10 @@ CHARTS = ["temp-precip-chart", "forecast-chart", "daylight-chart", "temperature-
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory):
-    """The app, reading a copy of weather.db whose forecast covers today.
-
-    The tracked forecast CSV is old, so without the shift the weather charts
-    would be empty and the tests would prove little. Whole weeks keep each
-    week_start on a Monday.
-    """
-    folder = tmp_path_factory.mktemp("app")
-    (folder / "data").mkdir()
-    db = folder / "data" / "weather.db"
-    shutil.copy(ROOT / "data" / "weather.db", db)
-    con = duckdb.connect(str(db))
-    last = con.execute("SELECT MAX(date)::DATE FROM six_weeks_weather").fetchone()[0]
-    weeks = -(-(date.today() + timedelta(days=6) - last).days // 7)
-    for table, column in [("six_weeks_weather", "date"), ("irrigation_tracker", "week_start")]:
-        con.execute(f"UPDATE {table} SET {column} = {column} + INTERVAL {weeks * 7} DAY")
-    con.close()
-
+def client(app_folder):
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("WEB_CONCURRENCY", "2")
-        patch.chdir(folder)  # app.py opens data/weather.db relative to here
+        patch.chdir(app_folder)  # app.py opens data/weather.db relative to here
         patch.syspath_prepend(str(ROOT))
         from dashboard.app import server
         yield server.test_client()
@@ -152,8 +132,29 @@ def test_filters_match_the_grid(client):
     assert any(row["Season"] == "Cool" and row["Type"] == "Herb" and "🐝" in row["Pollinators"] for row in rows)
 
 
+def test_old_forecast_never_poses_as_current(client, monkeypatch):
+    """If the weather API is down after a deploy, the app only has the old
+    forecast from Git. The charts must be empty, not show old weeks as new."""
+    from dashboard import helpers
+    monkeypatch.setattr(helpers, "today", lambda: date.today() + timedelta(days=90))
+    results = run_callbacks(client, "Portland", [])
+    assert not results["temp-precip-chart.figure"].get("data")
+    assert not results["forecast-chart.figure"].get("data")
+
+
+def test_coming_up_covers_the_rest_of_the_week():
+    """The lists only cover today. Something that opens tomorrow must still show."""
+    from dashboard.callbacks.this_week import coming_up
+    def entry(name, start):
+        return {"plant": {"common_name": name}, "next_start": start}
+    plan = [entry("Kale", date(2026, 3, 15)), entry("Beet", date(2026, 3, 17)), entry("Corn", date(2026, 5, 7))]
+    assert coming_up(plan, date(2026, 3, 14)) == "Coming up: Mar 15: Kale; Mar 17: Beet."
+    assert coming_up(plan[2:], date(2026, 3, 14)) == "Coming up: May 7: Corn."
+
+
 def test_watering_line():
     from dashboard.callbacks.this_week import watering_line
+    assert "not needed" in watering_line((0.96, 7), date(2026, 7, 13))
     assert "not needed in winter" in watering_line((0.0, 7), date(2026, 1, 15))
     assert "add about 0.7 in" in watering_line((0.3, 7), date(2026, 7, 15))
     assert "not needed" in watering_line((1.2, 7), date(2026, 7, 15))

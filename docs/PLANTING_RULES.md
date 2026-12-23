@@ -44,7 +44,7 @@ Change this file and `model.py` together.
 | Medford | Apr 24 | Oct 27 | Nov 8 |
 | Portland | Apr 14 | Oct 31 | Nov 26 |
 
-- **Spring uses the safer late-frost date:** in 9 of the last 30 full years out of 10, the last freeze has passed by then. An average date means frost after planting about half the time.
+- **Spring uses the safer late-frost date:** in 9 of 10 years, based on the last 30 full years, the last freeze has passed by then. An average date means frost after planting about half the time.
 - **It matches OSU better.** OSU gives June 1 for Bend (also a 90% date) and about May 1 for Medford. Our 10-year averages were May 9 and April 3.
 - **30 years, not 10:** a 1-in-10 date from only 10 years depends on a single year.
 - **Fall uses two dates.** Frost-tender (Warm Season) crops use the early date. Cool-season crops survive a light frost, so they use the average, as OSU's formula does.
@@ -53,7 +53,7 @@ Change this file and `model.py` together.
 ## Rules
 
 ### 1. First day outside
-Columns: `min_viable_temp_f`, `ideal_temp_min_f`, `weeks_before_frost`, `direct_sow`.
+Columns: `min_viable_temp_f`, `ideal_temp_min_f`, `weeks_before_frost`, `growing_season`.
 
 The first day that passes both checks:
 - **Frost:** on or after the late spring frost date, minus `weeks_before_frost` when that's positive. Warm Season plants, and any with a minimum of 45°F or higher, never go out early. Negative values are ignored, because the frost date is already the safe one.
@@ -61,6 +61,8 @@ The first day that passes both checks:
 
 ### 2. Indoor start
 Column: `weeks_indoor_before_transplant`. That many weeks before the first day outside. Plants with 365 or more `days_to_maturity` get none, because they're bought as crowns or bare roots.
+
+The page stops saying "Start indoors" once seedlings couldn't be ready by the last planting date. After that it says to transplant a bought seedling.
 
 ### 3. Last good planting date
 Columns: `days_to_maturity`, `growing_season`, `ideal_temp_min_f`.

@@ -25,13 +25,14 @@ LISTS = [
 ]
 
 
-def watering_line(week, today):
-    """week is (rain in inches, how many days it covers), or None."""
-    if today.month in WINTER_MONTHS:
+def watering_line(week, monday):
+    """week is (rain in inches, how many days it covers). Winter goes by the
+    week's Monday, as in the rain chart, so the two always agree."""
+    if monday.month in WINTER_MONTHS:
         return "Watering: not needed in winter."
-    if not week or week[1] < 7:
+    if week[1] < 7:
         return "Watering: no rain data for this week."
-    rain = week[0]
+    rain = round(week[0], 1)  # as shown, so it can't say "add about 0.0 in"
     if rain >= 1:
         return f"Watering: not needed. {rain:.1f} in of rain this week, including the forecast."
     return f"Watering: add about {1 - rain:.1f} in. Rain covers {rain:.1f} in of the 1 in gardens need this week."
@@ -56,13 +57,12 @@ def update_this_week(selected_city, selected_plants):
     """, [selected_city, monday, monday + timedelta(days=7)]).fetchone()
     con.close()
 
-    columns, shown = [], 0
+    columns = []
     for title, statuses in LISTS:
         entries = [
             (entry["plant"]["common_name"], reason, entry["warning"] if title != "Start indoors" else None)
             for entry in plan for status, reason in entry["actions"] if status in statuses
         ]
-        shown += len(entries)
         items = [
             html.Li([
                 html.Strong(name), html.Span(f" {reason[0].lower()}{reason[1:]}"),
@@ -82,18 +82,22 @@ def update_this_week(selected_city, selected_plants):
             html.Span("Your plants" if selected_plants else "20 common vegetables and herbs. Pick plants to see yours."),
         ], className="week-hed"),
         html.Div(columns, className="week-lists"),
-        # An empty week would otherwise look broken, and most of winter is empty
-        html.P(coming_up(plan), className="week-next") if not shown else None,
-        html.P(watering_line(week, today), className="week-water"),
+        html.P(coming_up(plan, today), className="week-next"),
+        html.P(watering_line(week, monday), className="week-water"),
     ]
 
 
-def coming_up(plan):
+def coming_up(plan, today):
+    """Everything that starts in the next 7 days, or else whatever starts first.
+    The lists only cover today, so this is where the rest of the week shows."""
     starts = sorted(
         (entry["next_start"], entry["plant"]["common_name"]) for entry in plan if entry["next_start"]
     )
     if not starts:
         return "None of these plants have a planting window here."
-    first = starts[0][0]
-    names = [name for start, name in starts if start == first]
-    return f"Coming up: {', '.join(names)}, around {day(first)}."
+    until = max(starts[0][0], today + timedelta(days=7))
+    dates = {}
+    for start, name in starts:
+        if start <= until:
+            dates.setdefault(start, []).append(name)
+    return "Coming up: " + "; ".join(f"{day(start)}: {', '.join(names)}" for start, names in dates.items()) + "."

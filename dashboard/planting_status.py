@@ -35,6 +35,8 @@ def plant_actions(plant, windows, today):
         reason = windows[0]["status"]
         return [(reason.split(":")[0].capitalize(), reason.partition(": ")[2].capitalize())]
 
+    # Dahlias and cannas are started indoors as tubers, not seeds
+    tuber = plant["planting_pattern"] == "bulb"
     outside, indoors, upcoming = [], [], []
     for w in windows:
         start, last, indoor = w["outdoor_start"], w["last_planting_date"], w["indoor_start"]
@@ -53,9 +55,9 @@ def plant_actions(plant, windows, today):
             if indoor and indoor <= today <= last - (start - indoor):
                 indoors.append((START_INDOORS, f"To transplant from {day(start)}" + (", for fall" if fall else "")))
             elif indoor and today < indoor:
-                upcoming.append((indoor, "Start seeds indoors"))
+                upcoming.append((indoor, "Start indoors" if tuber else "Start seeds indoors"))
             elif indoor:
-                upcoming.append((start, "Too late for seeds: transplant a bought seedling"))
+                upcoming.append((start, label if tuber else "Too late for seeds: transplant a bought seedling"))
             else:
                 upcoming.append((start, label))
 

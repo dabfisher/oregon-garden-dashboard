@@ -39,9 +39,10 @@ def frame():
     const started = Date.now();
     const timer = setInterval(() => {
         const doc = document.getElementById("f").contentDocument;
-        const charts = doc.querySelectorAll(".js-plotly-plot .main-svg").length;
+        const charts = [...doc.querySelectorAll(".js-plotly-plot")]
+            .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
-        const ready = charts > 0 && rows > 0 && doc.querySelector("#this-week h2");
+        const ready = charts === 5 && rows > 0 && doc.querySelector("#this-week h2");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();
@@ -87,7 +88,7 @@ def answers(port):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def test_page_fits_and_reads_on_a_phone(tmp_path):
+def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
     browser = next((path for name in BROWSERS if (path := shutil.which(name))), None)
     if not browser:
         # GitHub's machines have Chrome, so a skip there would hide a lost check
@@ -101,7 +102,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path):
     # WEB_CONCURRENCY=2 skips the startup rebuild, forecast refresh and scheduler
     server = subprocess.Popen(
         [sys.executable, "-c", SERVER, str(ROOT), str(port), str(result)],
-        cwd=ROOT, env={**os.environ, "WEB_CONCURRENCY": "2"},
+        cwd=app_folder, env={**os.environ, "WEB_CONCURRENCY": "2"},
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     window = None

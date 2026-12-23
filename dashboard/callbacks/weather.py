@@ -1,6 +1,8 @@
 # weather.py
 # Temperature, rain and irrigation chart, and the 10-day forecast
 
+from datetime import timedelta
+
 from dash import callback, Input, Output
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -50,9 +52,11 @@ def update_temp_precip(selected_city, is_phone):
         return {}
 
     today = helpers.today()
+    monday = today - timedelta(days=today.weekday())
     con = helpers.get_con()
     # Only full weeks: a part week always looks dry, so it would say "Needed"
     # whatever the weather. This week counts, because the forecast completes it.
+    # The start date keeps an old saved forecast from posing as the last 30 days.
     temps = con.execute("""
         SELECT
             DATE_TRUNC('week', w.date)::DATE AS week_start,
@@ -63,11 +67,11 @@ def update_temp_precip(selected_city, is_phone):
         FROM six_weeks_weather w
         JOIN irrigation_tracker i
           ON i.city = w.city AND i.week_start = DATE_TRUNC('week', w.date)
-        WHERE w.city = ?
+        WHERE w.city = ? AND w.date >= ?
         GROUP BY DATE_TRUNC('week', w.date)
         HAVING COUNT(w.precipitation) = 7 AND MIN(w.date) <= ?
         ORDER BY 1
-    """, [selected_city, today]).df()
+    """, [selected_city, monday - timedelta(weeks=4), today]).df()
     con.close()
 
     if temps.empty:
@@ -122,13 +126,15 @@ def update_temp_precip(selected_city, is_phone):
         weeks = temps[temps["watering"] == label]
         if weeks.empty:
             continue
+        # Phone bars are about 45px apart, so "Not needed" would touch its neighbor
+        shown = label.replace("Not needed", "Not<br>needed") if is_phone else label
         fig.add_trace(go.Bar(
             x=weeks["week_start"].dt.strftime("%b %d"),
             y=weeks["total_precip"],
             name=f"Rain: {WATERING_LEGEND[label]}",
             marker_color=color,
             # Above the bar, so a dry week's label still has room
-            text=[f'{v:.1f}"<br>{label}' for v in weeks["total_precip"]],
+            text=[f'{v:.1f}"<br>{shown}' for v in weeks["total_precip"]],
             textposition="outside",
             textfont=dict(size=11, color=COLORS["text"]),
             cliponaxis=False,
@@ -151,7 +157,7 @@ def update_temp_precip(selected_city, is_phone):
     fig.update_yaxes(
         title_text="in", row=2, col=1,
         gridcolor="#f0e8d8", zeroline=False, rangemode="tozero",
-        range=[0, max(1, temps["total_precip"].max()) * 1.7],
+        range=[0, max(1, temps["total_precip"].max()) * (2 if is_phone else 1.7)],
     )
     fig.update_xaxes(
         showgrid=False, categoryorder="array", categoryarray=list(week_labels),
@@ -174,7 +180,7 @@ def update_forecast_chart(selected_city, is_phone):
     df = con.execute("""
         SELECT date, temp_max, temp_min, precipitation
         FROM six_weeks_weather
-        WHERE city = ? AND date >= ?
+        WHERE city = ? AND date >= ? AND temp_max IS NOT NULL AND temp_min IS NOT NULL
         ORDER BY date
         LIMIT 10
     """, [selected_city, helpers.today()]).df()

@@ -57,7 +57,7 @@ def update_today_bar(selected_city):
     con = get_con()
     today_row = con.execute("""
         SELECT temp_max, temp_min FROM six_weeks_weather
-        WHERE city = ? AND date = ?
+        WHERE city = ? AND date = ? AND temp_max IS NOT NULL AND temp_min IS NOT NULL
         LIMIT 1
     """, [selected_city, helpers.today()]).fetchone()
 
