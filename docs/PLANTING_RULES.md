@@ -96,6 +96,8 @@ A window under 7 days is dropped. A plant with none left shows one of two messag
 
 **"Marginal: choose early varieties and protect"** (Astoria only, 17 plants): most tomatoes, plus all peppers, pumpkin and winter squash. Our numbers rule these out, but EM 9027 gives planting dates for them on the coast. `osu_coast_warm_crop` in `plants.csv` marks them. Danny chose this wording on 2026-12-23.
 
+**`is_vegetable` in `plants.csv`** only drives "Select all vegetables" in the picker, not any date. It leaves out berries, melons and grapes, plus five others listed as Vegetable/Fruit: hosta, millet, quinoa, ornamental corn and sunflower (seeds). Rhubarb counts as a vegetable. These were assigned by hand.
+
 **"Season too short or cool":**
 - **Astoria (17):** melons, eggplant, okra, sweet potato, lima bean and others. EM 9027 calls those five "not suitable" on the coast.
 - **Bend (9):** Sweet Potato, Habanero, Butternut Squash, Cumin, Watermelon, Honeydew, Ornamental Corn, Luffa, Bitter Melon

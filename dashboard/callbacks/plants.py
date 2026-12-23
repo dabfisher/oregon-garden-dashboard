@@ -28,7 +28,8 @@ def load_plant_grid(_):
             CONCAT_WS(', ',
                 CASE WHEN attracts_bees THEN 'bees' END,
                 CASE WHEN attracts_butterflies THEN 'butterflies' END,
-                CASE WHEN attracts_hummingbirds THEN 'hummingbirds' END) AS "Pollinators"
+                CASE WHEN attracts_hummingbirds THEN 'hummingbirds' END) AS "Pollinators",
+            is_vegetable AS "Vegetable"
         FROM plants
         ORDER BY common_name
     """).df()
@@ -86,20 +87,24 @@ def store_selected_plants(selected_rows):
 @callback(
     Output("plant-grid", "selectedRows"),
     Input("select-vegetables", "n_clicks"),
+    Input("select-edibles", "n_clicks"),
     Input("clear-button", "n_clicks"),
     State("plant-grid", "rowData"),
     State("plant-grid", "selectedRows"),
     prevent_initial_call=True,
 )
-def select_or_clear(_, __, rows, picked):
-    return with_vegetables(rows, picked) if ctx.triggered_id == "select-vegetables" else []
+def select_or_clear(_, __, ___, rows, picked):
+    if ctx.triggered_id == "clear-button":
+        return []
+    return with_vegetables(rows, picked, fruit=ctx.triggered_id == "select-edibles")
 
 
-def with_vegetables(rows, picked):
-    """Adds every vegetable and fruit to the picks, so picked herbs and flowers stay.
-    plants.csv keeps vegetables and fruit as one type, so they can't be split here."""
+def with_vegetables(rows, picked, fruit):
+    """Adds every vegetable to the picks, and every fruit if asked. Anything already
+    picked stays. The type is "Veg/Fruit" for both; is_vegetable in plants.csv splits them."""
     names = {row["Plant"] for row in picked or []}
-    return [row for row in rows or [] if row["Type"] == "Veg/Fruit" or row["Plant"] in names]
+    return [row for row in rows or []
+            if row["Vegetable"] or (fruit and row["Type"] == "Veg/Fruit") or row["Plant"] in names]
 
 
 # ── List of picks ─────────────────────────────────────────────────────────────
