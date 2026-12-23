@@ -37,7 +37,7 @@ Orchestration (Airflow or Dagster) comes after Phase 4.
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
-- **Planting data gaps:** add minimum soil temperature, frost hardiness and repeat interval to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
+- **Planting data gaps:** add minimum soil temperature and frost hardiness to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
 - **Slow Open-Meteo delays startup:** the app fetches the forecast before it serves pages. In the gunicorn test, API timeouts and retries stretched some starts to about 50 seconds.
 - **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
 - **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.

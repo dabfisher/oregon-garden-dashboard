@@ -280,11 +280,12 @@ con.execute("""
             p.ideal_temp_min_f,
             p.max_viable_temp_f,
             p.osu_coast_warm_crop,
+            p.repeat_every_weeks,
             CAST(p.days_to_maturity AS INTEGER) AS days_to_maturity,
             -- Halfway from survivable to ideal, but never below 45 or above 60
             LEAST(60, GREATEST(45, (p.min_viable_temp_f + p.ideal_temp_min_f) / 2)) AS start_soil,
-            -- Frost-tender transplants never go out before the frost date
-            CASE WHEN p.min_viable_temp_f >= 45 AND NOT p.direct_sow THEN 0
+            -- Warm-season and frost-tender plants never go out before the frost date
+            CASE WHEN p.growing_season = 'Warm Season' OR p.min_viable_temp_f >= 45 THEN 0
                  ELSE CAST(GREATEST(p.weeks_before_frost, 0) * 7 AS INTEGER)
             END AS days_before_frost,
             -- 365+ days to maturity: bought as a crown or bare root, not started indoors
@@ -292,7 +293,7 @@ con.execute("""
                  ELSE CAST(p.weeks_indoor_before_transplant * 7 AS INTEGER)
             END AS days_indoors,
             p.planting_pattern = 'fall_planted'
-                OR (p.planting_pattern = 'ornamental_bulb' AND p.growing_season = 'Cool Season')
+                OR (p.planting_pattern = 'bulb' AND p.growing_season = 'Cool Season')
                 AS planted_in_fall
         FROM plants p
         CROSS JOIN frost_dates f
@@ -350,31 +351,31 @@ con.execute("""
         FROM last_day
     ),
     windows AS (
-        SELECT city, plant_id, days_indoors, planting_pattern,
-               'Main' AS window_name, outdoor_start, last_good_day AS last_planting
+        SELECT city, plant_id, days_indoors, repeat_every_weeks,
+               'Main' AS window_type, outdoor_start, last_good_day AS last_planting_date
         FROM fall_start
         WHERE NOT planted_in_fall
-          AND planting_pattern IN ('one_window', 'repeat_sowing', 'ornamental_bulb')
+          AND planting_pattern IN ('one_window', 'repeat_sowing', 'bulb')
         UNION ALL
-        SELECT city, plant_id, days_indoors, planting_pattern,
+        SELECT city, plant_id, days_indoors, repeat_every_weeks,
                'Spring', outdoor_start,
                LEAST(COALESCE(heat_starts - days_to_maturity, fall_opens - 1), fall_opens - 1)
         FROM fall_start
         WHERE planting_pattern = 'spring_and_fall'
         UNION ALL
-        SELECT city, plant_id, days_indoors, planting_pattern,
+        SELECT city, plant_id, days_indoors, repeat_every_weeks,
                'Fall', fall_opens, last_good_day
         FROM fall_start
         WHERE planting_pattern = 'spring_and_fall'
         UNION ALL
-        SELECT city, plant_id, days_indoors, planting_pattern,
+        SELECT city, plant_id, days_indoors, repeat_every_weeks,
                'Fall', soil_cools,
                LEAST(COALESCE(soil_cold, MAKE_DATE(YEAR(getvariable('build_date')), 12, 15)),
                      MAKE_DATE(YEAR(getvariable('build_date')), 12, 15))
         FROM fall_start
         WHERE planted_in_fall
         UNION ALL
-        SELECT city, plant_id, days_indoors, planting_pattern,
+        SELECT city, plant_id, days_indoors, repeat_every_weeks,
                'Spring', outdoor_start, outdoor_start + 55
         FROM fall_start
         WHERE planting_pattern = 'perennial'
@@ -383,14 +384,14 @@ con.execute("""
         SELECT
             city,
             plant_id,
-            window_name,
+            window_type,
             CASE WHEN days_indoors > 0 THEN outdoor_start - days_indoors END AS indoor_start,
             outdoor_start,
-            last_planting,
-            CASE WHEN planting_pattern = 'repeat_sowing' THEN 2 END AS repeat_weeks,
+            last_planting_date,
+            CAST(repeat_every_weeks AS INTEGER) AS repeat_every_weeks,
             'ok' AS status
         FROM windows
-        WHERE last_planting - outdoor_start >= 7  -- under a week isn't a usable window
+        WHERE last_planting_date - outdoor_start >= 7  -- under a week isn't a usable window
     )
     SELECT * FROM usable
     UNION ALL

@@ -20,12 +20,19 @@ Change this file and `model.py` together.
 
 | Pattern | Plants | Windows |
 |---|---|---|
-| `one_window` | 105 | One, with a last planting date (tomato, pepper, squash) |
-| `repeat_sowing` | 18 | One, sown again every 2 weeks (carrot, beet, bush bean) |
-| `spring_and_fall` | 45 | Two (lettuce, pea, broccoli, kale) |
+| `one_window` | 99 | One, with a last planting date (tomato, pepper, winter squash, corn) |
+| `repeat_sowing` | 16 | One, sown again every 2 or 4 weeks (bush bean, radish, cucumber, basil) |
+| `spring_and_fall` | 53 | Two (lettuce, pea, broccoli, carrot, beet) |
 | `fall_planted` | 3 | Fall, for harvest next year (garlic, shallot, fava bean) |
 | `perennial` | 90 | One in spring (berries, mint, asparagus) |
-| `ornamental_bulb` | 23 | Cool Season bulbs in fall (tulip); Warm Season in spring (dahlia) |
+| `bulb` | 23 | Cool Season bulbs in fall (tulip); Warm Season in spring (dahlia) |
+
+**Plants that fit two patterns:**
+- **Lettuce** is `spring_and_fall`, not `repeat_sowing`: heat stops it in summer in most of our cities.
+- **Radish and cilantro** are `repeat_sowing`. OSU sows radish March to September without a break. Both may bolt in hot weeks, which one long window doesn't show.
+- **Daikon, Black and Watermelon Radish** are `spring_and_fall`, because they're mostly grown for fall.
+- **Coriander** is `spring_and_fall` though it's the same plant as cilantro, because it's grown for seed.
+- **Carrot and beet** are `spring_and_fall`. OSU also repeats sowings, so within a window you can sow more than once.
 
 ## Frost dates
 | City | Late spring frost | Early fall frost | Average first freeze |
@@ -49,7 +56,7 @@ Change this file and `model.py` together.
 Columns: `min_viable_temp_f`, `ideal_temp_min_f`, `weeks_before_frost`, `direct_sow`.
 
 The first day that passes both checks:
-- **Frost:** on or after the late spring frost date, minus `weeks_before_frost` when that's positive. Frost-tender transplants (minimum 45°F or higher) never go out early. Negative values are ignored, because the frost date is already the safe one.
+- **Frost:** on or after the late spring frost date, minus `weeks_before_frost` when that's positive. Warm Season plants, and any with a minimum of 45°F or higher, never go out early. Negative values are ignored, because the frost date is already the safe one.
 - **Soil:** the average soil temperature reaches the midpoint of the plant's minimum and ideal, but at least 45°F and at most 60°F. OSU says about 50°F for cool-season crops and at least 60°F for warm-season ones. The midpoint is our choice: a strict 60°F would start Portland tomatoes on May 30, but OSU says May.
 
 ### 2. Indoor start
@@ -67,10 +74,10 @@ The 14 days are OSU's "fall factor" for slower growth in short, cool days.
 **How `days_to_maturity` is counted:** from transplanting for plants started indoors, from sowing for the rest. OSU's formula works the same way. `plants.csv` doesn't say which was meant, so this is an assumption.
 
 ### 4. Repeat sowings
-Every 2 weeks until the last planting date. OSU suggests 14-day intervals.
+Column: `repeat_every_weeks`. Sow again at that interval until the last planting date: 2 weeks for beans, radish, cilantro, dill and green onion (OSU suggests 14-day intervals), and 4 weeks for cucumber, summer squash and basil, which crop for longer (our choice).
 
 ### 5. Spring and fall windows
-Column: `max_viable_temp_f`.
+Columns: `max_viable_temp_f`, `days_to_maturity`.
 - **Spring** ends early enough to mature before average highs pass the plant's maximum.
 - **Fall** ends on the last good planting date and opens up to 8 weeks earlier (our choice), but not so early that the crop matures in the heat.
 - Where summers never get too hot, the two windows meet and form one long season.
@@ -80,7 +87,7 @@ Column: `max_viable_temp_f`.
 From when soil cools to 55°F until it reaches 40°F, or December 15 at the latest. The two temperatures are our choice, set to fit OSU's dates: October to November in western Oregon, late September to November in Central Oregon.
 
 ### 7. Perennials
-Eight weeks from the first day outside (our choice). OSU says to plant berries in early spring. Fall planting also works in western Oregon but isn't shown.
+Eight weeks from the first day outside (our choice). OSU says to plant berries in early spring. Fall planting also works in western Oregon but isn't shown: no plant on our list clearly needs it.
 
 ### 8. No workable window
 A window under 7 days is dropped. A plant with none left shows one of two messages.
@@ -89,7 +96,7 @@ A window under 7 days is dropped. A plant with none left shows one of two messag
 
 **"Season too short or cool":**
 - **Astoria (17):** melons, eggplant, okra, sweet potato, lima bean and others. EM 9027 calls those five "not suitable" on the coast.
-- **Bend (8):** Sweet Potato, Habanero, Butternut Squash, Cumin, Watermelon, Honeydew, Luffa, Bitter Melon
+- **Bend (9):** Sweet Potato, Habanero, Butternut Squash, Cumin, Watermelon, Honeydew, Ornamental Corn, Luffa, Bitter Melon
 - **Eugene (4):** Sweet Potato, Habanero, Cumin, Luffa
 - **Portland and Hood River (3 each):** Habanero, Cumin, Luffa
 - **Medford (1):** Luffa
@@ -118,9 +125,9 @@ OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 da
 | Pea | Portland | Mar 27 to Aug 4 | Mar 16 to May 15; Jul 20 to Sep 13 | Feb to May | **Starts late, extra fall window** (d, e) |
 | Pea | Bend | May 17 to Jul 27 | Apr 20 to May 12; Jun 19 to Aug 1 | Mid-Apr to May | Close, **extra fall window** (d) |
 | Pea | Medford | Apr 15 to Jul 8 | Mar 20 to Apr 28; Jul 16 to Aug 26 | Mid-Feb; midsummer for fall | **Starts late** (e) |
-| Carrot | Portland | Mar 27 to Aug 4 | Mar 17 to Sep 3 | Mar to Jul 15 | **Ends 7 weeks late** (f) |
-| Carrot | Bend | May 17 to Jul 27 | Apr 28 to Jul 22 | Mid-Apr to May, Aug to Sep | **Different later dates** (b) |
-| Carrot | Medford | Apr 15 to Jul 8 | Mar 27 to Aug 16 | Mar to Jul 25 | **Ends 3 weeks late** (f) |
+| Carrot | Portland | Mar 27 to Aug 4 | Mar 17 to Sep 3 (two windows that meet) | Mar to Jul 15 | **Ends 7 weeks late** (f) |
+| Carrot | Bend | May 17 to Jul 27 | Apr 28 to Jul 22 (two that meet) | Mid-Apr to May, Aug to Sep | **Different later dates** (b) |
+| Carrot | Medford | Apr 15 to Jul 8 | Mar 27 to May 1; Jun 22 to Aug 16 | Mar to Jul 25 | **Gap, ends 3 weeks late** (c, f) |
 | Garlic | Portland | Mar 27 to Aug 4 | Oct 16 to Dec 15 | Sep to early Nov (EM 9027: to Feb) | Starts late, ends late (g) |
 | Garlic | Bend | May 17 to Jul 27 | Oct 5 to Nov 10 | Mid-Oct to Nov | Close |
 | Garlic | Medford | Apr 15 to Jul 8 | Oct 19 to Dec 14 | Sep to early Nov (EM 9027: to Feb) | Starts late, ends late (g) |
@@ -144,18 +151,17 @@ Columns that would replace a guess:
 - **Minimum soil temperature** for each plant. We estimate it from air temperatures.
 - **Frost hardiness**, so hardy fall crops could run past the first freeze.
 - **What `days_to_maturity` counts from**, and the real figure for perennials.
-- **Repeat interval**, instead of 2 weeks for everything.
 - **Bulb planting season.** We use `growing_season`.
 - **Day-length needs.** Onions need long spring days, so our late planting dates for them are too late. OSU says March to May in western valleys.
 
 ## Data problems in `plants.csv`
 - **Fixed:** Crocosmia was Cool Season, but its variety Crocosmia Lucifer was Warm Season. Both are now Warm Season, so they're planted in spring.
-- **Worked around:** Watermelon, Cantaloupe and Honeydew are listed as going out a week before the last frost. Rule 1 overrides it.
+- **Worked around:** 55 Warm Season plants, including melons, squash and beans, are listed as going out 1 or 2 weeks before the last frost. Rule 1 overrides it.
 
 ## For Danny to check: 20 random plants
 | ID | Plant | Pattern |
 |---|---|---|
-| 4 | Cucumber | `one_window` |
+| 4 | Cucumber | `repeat_sowing` |
 | 21 | Sweet Potato | `one_window` |
 | 27 | Dill | `repeat_sowing` |
 | 42 | Butternut Squash | `one_window` |
@@ -168,10 +174,10 @@ Columns that would replace a guess:
 | 137 | Viola | `spring_and_fall` |
 | 172 | Russian Sage | `perennial` |
 | 174 | Penstemon | `perennial` |
-| 192 | Camassia | `ornamental_bulb` |
-| 195 | Freesia | `ornamental_bulb` |
+| 192 | Camassia | `bulb` |
+| 195 | Freesia | `bulb` |
 | 217 | Mustard Greens | `spring_and_fall` |
 | 232 | Tulsi | `one_window` |
 | 238 | Peppermint | `perennial` |
-| 258 | Nantes Carrot | `repeat_sowing` |
+| 258 | Nantes Carrot | `spring_and_fall` |
 | 284 | Yardlong Bean | `one_window` |

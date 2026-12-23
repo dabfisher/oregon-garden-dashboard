@@ -209,8 +209,8 @@ def update_gantt(selected_city, selected_plants):
     ph = ",".join(["?"] * len(selected_plants))
     df = con.execute(f"""
         SELECT p.common_name, p.growing_season,
-               pw.window_name, pw.indoor_start, pw.outdoor_start, pw.last_planting,
-               pw.repeat_weeks, pw.status,
+               pw.window_type, pw.indoor_start, pw.outdoor_start, pw.last_planting_date,
+               pw.repeat_every_weeks, pw.status,
                p.attracts_bees, p.attracts_butterflies, p.attracts_hummingbirds
         FROM plants p
         JOIN planting_windows pw USING (plant_id)
@@ -222,7 +222,7 @@ def update_gantt(selected_city, selected_plants):
     if df.empty:
         return {}
 
-    for col in ["indoor_start", "outdoor_start", "last_planting"]:
+    for col in ["indoor_start", "outdoor_start", "last_planting_date"]:
         df[col] = pd.to_datetime(df[col])
 
     rows = []
@@ -243,9 +243,9 @@ def update_gantt(selected_city, selected_plants):
             no_window[name] = row["status"].capitalize()
             continue
 
-        when = f"{row['outdoor_start']:%b} {row['outdoor_start'].day} to {row['last_planting']:%b} {row['last_planting'].day}"
-        if pd.notna(row["repeat_weeks"]):
-            when += f", sow again every {int(row['repeat_weeks'])} weeks"
+        when = f"{row['outdoor_start']:%b} {row['outdoor_start'].day} to {row['last_planting_date']:%b} {row['last_planting_date'].day}"
+        if pd.notna(row["repeat_every_weeks"]):
+            when += f", sow again every {int(row['repeat_every_weeks'])} weeks"
         if pd.notna(row["indoor_start"]):
             when += f" (start indoors {row['indoor_start']:%b} {row['indoor_start'].day})"
             # Fall seedlings start while the spring bar is still running, so
@@ -255,14 +255,14 @@ def update_gantt(selected_city, selected_plants):
                 rows.append({
                     "Task": name, "Season": row["growing_season"],
                     "Start": indoor_from, "Finish": row["outdoor_start"],
-                    "Segment": "Indoor start", "Window": row["window_name"], "Plant outside": when,
+                    "Segment": "Indoor start", "Window": row["window_type"], "Plant outside": when,
                 })
         rows.append({
             "Task": name, "Season": row["growing_season"],
-            "Start": row["outdoor_start"], "Finish": row["last_planting"],
-            "Segment": "Outdoor", "Window": row["window_name"], "Plant outside": when,
+            "Start": row["outdoor_start"], "Finish": row["last_planting_date"],
+            "Segment": "Outdoor", "Window": row["window_type"], "Plant outside": when,
         })
-        previous_end[name] = row["last_planting"]
+        previous_end[name] = row["last_planting_date"]
 
     names = list(dict.fromkeys(df["common_name"]))
     tdf = pd.DataFrame(rows, columns=["Task", "Season", "Start", "Finish", "Segment",
@@ -358,11 +358,11 @@ def export_selected_plants(_, selected_plants, selected_city):
                     ELSE CAST(p.weeks_indoor_before_transplant AS VARCHAR) || ' weeks indoor'
                END AS "Sow Method",
                p.square_feet_needed AS "Sq Ft",
-               CASE WHEN pw.status = 'ok' THEN pw.window_name ELSE pw.status END AS "Window",
+               CASE WHEN pw.status = 'ok' THEN pw.window_type ELSE pw.status END AS "Window",
                pw.indoor_start AS "Start Indoors",
                pw.outdoor_start AS "Plant Outside From",
-               pw.last_planting AS "Last Planting",
-               pw.repeat_weeks AS "Repeat Every (Weeks)"
+               pw.last_planting_date AS "Last Planting",
+               pw.repeat_every_weeks AS "Repeat Every (Weeks)"
         FROM plants p
         JOIN planting_windows pw USING (plant_id)
         WHERE pw.city = ? AND p.common_name IN ({ph})
