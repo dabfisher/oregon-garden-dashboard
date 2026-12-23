@@ -1,0 +1,68 @@
+/* The almanac look. Colors and fonts come from theme.py.
+   Rules: no cards, boxes, shadows, gradients or emoji. Nothing under 12px. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+/* Dash's own controls use its purple unless told otherwise */
+body { --Dash-Fill-Interactive-Strong: var(--frost); --Dash-Stroke-Strong: var(--rule); --Dash-Text-Strong: var(--ink); }
+body { background: var(--ground); color: var(--ink); font-family: var(--serif); font-size: 20px; line-height: 1.45; }
+a, .text-link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover, .text-link:hover { color: var(--frost); }
+:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
+.page { max-width: 1120px; margin: 0 auto; padding: 40px 32px 64px; }
+.frost { color: var(--frost); }
+.hidden { position: absolute; left: -9999px; }
+
+/* Small text: labels, captions, dates */
+.masthead, .note, .caption, .when, .why, .ruler, .band, .months, .plant-note, .key,
+.rain-chart, .days, .footer, .picked, .plant-search, .filters { font-family: var(--sans); font-variant-numeric: tabular-nums lining-nums; }
+.caption { font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* 1. Masthead */
+.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px;
+    border-bottom: 1px solid var(--ink); padding-bottom: 12px; font-size: 13px; color: var(--muted); }
+.masthead-name { font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+
+/* Sections: a reading column, with a narrow margin for side notes */
+.section { margin-top: 64px; }
+.with-note { display: grid; grid-template-columns: minmax(0, 720px) 220px; justify-content: space-between; gap: 48px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+h2 { font-size: 28px; font-weight: 500; line-height: 1.2; }
+h3 { font-size: 22px; font-weight: 500; line-height: 1.25; }
+.note { font-size: 13px; line-height: 1.55; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 12px; align-self: start; }
+.note strong { display: block; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.note p + p { margin-top: 10px; }
+
+/* 2. Headline, with the city as a dropdown sized to its name */
+.lead { margin-top: 48px; }
+.lead.with-note { grid-template-columns: minmax(0, 1fr) 220px; }
+h1 { font-size: 50px; line-height: 1.12; font-weight: 500; letter-spacing: -0.01em; }
+.city { white-space: nowrap; }
+.city .dash-dropdown-wrapper { display: inline-block; }
+#city-dropdown { display: inline-block; width: auto; font: inherit; letter-spacing: inherit; color: inherit; vertical-align: baseline;
+    background: none; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; overflow: visible; }
+#city-dropdown:hover { color: var(--frost); border-color: var(--frost); }
+#city-dropdown .dash-dropdown-trigger { display: block; min-height: 0; padding: 0; }
+#city-dropdown .dash-dropdown-value { overflow: visible; }
+#city-dropdown .dash-dropdown-trigger-icon { display: none; } /* the underline marks it, as in the design */
+
+/* Menus open at the end of the page body, so these can't be nested under a section */
+body .dash-dropdown-content { background: var(--ground); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; box-shadow: none; font-family: var(--serif); font-size: 18px; }
+body .dash-dropdown-option { box-shadow: none; padding: 6px 14px; }
+body .dash-dropdown-option:hover, body .dash-dropdown-option:focus-within { color: var(--frost); }
+body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has(input:checked) { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 3. Briefing */
+.briefing p { margin-top: 16px; font-size: 24px; max-width: 680px; }
+.briefing p:first-child { margin-top: 28px; }
+
+/* Phones. 768 matches the check in callbacks/header.py. */
+@media (max-width: 767px) {
+    .page { padding: 24px 20px 48px; }
+    .section { margin-top: 48px; }
+    .lead { margin-top: 32px; }
+    .with-note, .lead.with-note { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 26px; }
+    .briefing p { font-size: 20px; }
+}

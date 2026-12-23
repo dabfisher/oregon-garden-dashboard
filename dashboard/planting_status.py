@@ -129,6 +129,6 @@ def week_plan(con, city, names, today):
         warning = None
         if goes_outside:
             warning = frost_warning(plant, forecast) if forecast else "No forecast: check for frost"
-        plan.append({"plant": plant, "actions": actions, "warning": warning,
+        plan.append({"plant": plant, "windows": windows, "actions": actions, "warning": warning,
                      "next_start": next_start(windows, today)})
     return plan

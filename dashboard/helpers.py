@@ -15,6 +15,14 @@ def today():
     return date.today()
 
 
+def week_rain(con, city, monday):
+    """(inches of rain, how many days have data) for the week, forecast included."""
+    return con.execute("""
+        SELECT SUM(precipitation), COUNT(precipitation) FROM six_weeks_weather
+        WHERE city = ? AND date >= ? AND date < ?
+    """, [city, monday, monday + timedelta(days=7)]).fetchone()
+
+
 def time_to_decimal(t):
     """Convert a time/timedelta to decimal hours (e.g. 06:30 → 6.5)."""
     if t is None:

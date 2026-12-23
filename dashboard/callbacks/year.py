@@ -1,0 +1,150 @@
+# year.py
+# "The year in [city]": frost, soil temperature and every plant's windows on one scale
+
+from datetime import date, timedelta
+from urllib.parse import quote
+
+from dash import callback, html, Input, Output
+
+from dashboard import helpers
+from dashboard.almanac import capitalize, plants_shown
+from dashboard.planting_status import day, load_plants
+from dashboard.theme import COLORS
+
+SOIL_LOW, SOIL_HIGH = 28, 84  # the same scale in every city, so they can be compared
+
+
+def pattern_note(plant, windows):
+    return {
+        "one_window": "one window",
+        "repeat_sowing": f"sow every {windows[0]['repeat_every_weeks']} weeks",
+        "spring_and_fall": "spring and fall",
+        "fall_planted": "plant in fall",
+        "perennial": "perennial",
+        "bulb": "bulb, plant in fall" if windows[0]["window_type"] == "Fall" else "bulb, plant in spring",
+    }[plant["planting_pattern"]]
+
+
+def soil_curve(soil):
+    """The curve as an image: Dash has no drawing elements of its own. It
+    stretches to fit, and the line keeps its thickness."""
+    temps = [t for _, t in soil]
+    points = []
+    for i in [*range(0, len(soil), 5), len(soil) - 1]:
+        nearby = temps[max(0, i - 7):i + 8]  # about two weeks: the daily wobble isn't information
+        points.append(f"{i} {(SOIL_HIGH - sum(nearby) / len(nearby)) / (SOIL_HIGH - SOIL_LOW) * 100:.1f}")
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365 100" preserveAspectRatio="none">'
+        f'<path d="M{" L".join(points)}" fill="none" stroke="{COLORS["soil"]}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
+    )
+    return "data:image/svg+xml," + quote(svg)
+
+
+def plant_bars(windows, at):
+    """One plant's bars and ticks. Hover, tap or tab to a bar for its exact dates."""
+    bars, previous_end = [], None
+    for w in windows:
+        start, last, indoor, every = (w[k] for k in ("outdoor_start", "last_planting_date", "indoor_start", "repeat_every_weeks"))
+
+        def bar(kind, first, end, tip):
+            side = " tip-left" if at(first) > 40 else ""  # so it stays on a phone's screen
+            return html.Div(className=f"bar {kind}{side}", tabIndex=0, role="img", **{"data-tip": tip, "aria-label": tip},
+                            style={"left": f"{at(first):.2f}%", "width": f"{max(at(end) - at(first), 0.4):.2f}%"})
+
+        if indoor:
+            # Fall seedlings start while the spring bar is still running, so draw
+            # only the part that doesn't cover it, and nothing if that's a sliver.
+            # The tips have the real date.
+            first = max(indoor, previous_end or indoor)
+            tip = f"Start indoors {day(indoor)}, outside from {day(start)}"
+            if first <= start - timedelta(days=7):
+                bars.append(bar("indoors", first, start, tip))
+        tip = f"Plant outside {day(start)} to {day(last)}"
+        if every:
+            tip += f", again every {every} weeks"
+        elif indoor:
+            tip += f" (start indoors {day(indoor)})"
+        bars.append(bar("outside", start, last, tip))
+        if every:
+            sowing = start
+            while sowing <= last:
+                bars.append(html.Div(className="tick", style={"left": f"{at(sowing):.2f}%"}))
+                sowing += timedelta(weeks=every)
+        previous_end = last
+    return bars
+
+
+@callback(
+    Output("year", "children"),
+    Input("city-dropdown", "value"),
+    Input("selected-plants-store", "data"),
+)
+def update_year(city, selected_plants):
+    if not city:
+        return []
+    today = helpers.today()
+    con = helpers.get_con()
+    plants = load_plants(con, city, plants_shown(selected_plants))
+    soil = con.execute("""
+        SELECT date, avg_shallow_soil_temp FROM daily_data WHERE city = ? ORDER BY date
+    """, [city]).fetchall()
+    safe, fall = con.execute("""
+        SELECT late_spring_frost, avg_first_freeze_10yr FROM frost_dates WHERE city = ?
+    """, [city]).fetchone()
+    con.close()
+
+    year = soil[0][0].year
+
+    def at(d):
+        """How far through the year, in percent."""
+        return (d - date(d.year, 1, 1)).days / 365 * 100
+
+    warmest, peak = max(soil, key=lambda row: row[1])
+    today_at = at(today)
+
+    band = html.Div([
+        html.Div(className="frost-likely", style={"left": 0, "width": f"{at(safe):.2f}%"}),
+        html.Div(className="frost-likely", style={"left": f"{at(fall):.2f}%", "right": 0}),
+        html.Div(day(safe), className="frost-date spring", style={"left": f"{at(safe):.2f}%"}),
+        # Inside the shading where it fits (Bend), so on a phone the labels don't collide
+        html.Div(day(fall), className="frost-date", style=(
+            {"left": f"{at(fall):.2f}%"} if at(fall) < 80 else {"right": f"{100 - at(fall):.2f}%"})),
+        html.Img(src=soil_curve(soil), alt=(
+            f"Average soil temperature through the year: lowest {min(t for _, t in soil):.0f}°F, "
+            f"highest {peak:.0f}°F in {warmest:%B}")),
+        html.Div(f"soil {peak:.0f}°F", className="soil-peak", style={
+            "left": f"{at(warmest):.2f}%", "top": f"{(SOIL_HIGH - peak) / (SOIL_HIGH - SOIL_LOW) * 100:.0f}%"}),
+    ], className="band")
+
+    months = html.Div([
+        html.Span(f"{date(year, m, 1):%b}", style={"left": f"{at(date(year, m, 1)):.2f}%"}) for m in range(1, 13)
+    ], className="months")
+
+    rows = [html.Div([
+        html.Div([html.Div(plant["common_name"], className="plant-name"),
+                  html.Div(pattern_note(plant, windows), className="plant-note")]),
+        html.Div(plant_bars(windows, at), className="track") if windows[0]["status"] == "ok" else
+        html.Div(capitalize(windows[0]["status"]), className="track no-window"),
+    ], className="plant-row") for plant, windows in plants]
+
+    return [
+        html.Div([
+            html.H2(f"The year in {city}"),
+            html.Div([
+                html.Span([html.I(className="key-indoors"), "Start indoors"]),
+                html.Span([html.I(className="key-outside"), "Plant outside"]),
+                html.Span([html.I(className="key-frost"), "Frost likely"]),
+                html.Span([html.I(className="key-soil"), "Soil temperature"]),
+            ], className="key"),
+        ], className="section-head"),
+        html.Div([
+            html.Div([html.Div(), band], className="year-line"),
+            html.Div([html.Div(), months], className="year-line"),
+            html.Div(rows, className="plant-rows"),
+            # Laid over the same column as the bars, so it runs through every row
+            html.Div(html.Div(html.Span("Today", style={"transform": f"translateX(-{today_at:.0f}%)"}),
+                              className="today-line", style={"left": f"{today_at:.2f}%"}),
+                     className="year-overlay"),
+        ], className="year-plot"),
+        html.P("Hover over or tap a bar for its dates. Ticks are repeat sowings.", className="caption year-caption"),
+    ]
