@@ -13,7 +13,7 @@ services:
     buildCommand: pip install -r requirements.txt
     # app.py builds the database at startup, but only while WEB_CONCURRENCY is 1,
     # which is Render's default on this plan.
-    # --no-control-socket: the likely cause of a freeze at startup on 2026-12-23.
+    # --no-control-socket: with it on, 3 of 20 test starts froze like the 2026-12-23 outage.
     startCommand: gunicorn --no-control-socket dashboard.app:server
     # Render must load this page before it switches to a new version.
     healthCheckPath: /
