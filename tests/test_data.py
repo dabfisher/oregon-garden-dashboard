@@ -27,6 +27,7 @@ KEY_COLUMNS = {
     "temp_soil_historical": ["city", "date"],
     "sun_times": ["city", "date"],
     "plants": ["plant_id", "growing_season", "harvest_type", "planting_pattern"],
+    "plant_spacing": ["plant_id", "ground_per_sq_ft", "confidence", "notes"],
     "six_weeks_weather": ["city", "date"],
     "irrigation_tracker": ["city", "week_start"],
     "avg_temp_daily": ["city", "date"],
