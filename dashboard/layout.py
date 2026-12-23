@@ -24,7 +24,9 @@ lead = html.Section([
             ], className="city"),
             " this week",
         ]),
+        html.Div(id="briefing", className="briefing"),
     ]),
+    html.Aside(id="frost-note", className="note"),
 ], className="lead with-note")
 
 # Credits are required by both data providers

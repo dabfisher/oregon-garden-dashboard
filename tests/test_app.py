@@ -127,3 +127,65 @@ def test_design_rules():
     assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
     assert sizes and min(sizes) >= 12
+
+
+# ── Briefing ──────────────────────────────────────────────────────────────────
+def test_starter_plants_exist():
+    """A misspelled name in the starter list would silently drop that plant."""
+    from dashboard.almanac import COMMON_PLANTS
+    assert set(COMMON_PLANTS) <= set(pd.read_csv(ROOT / "data" / "plants.csv")["common_name"])
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_briefing_reads_well_all_year(client, monkeypatch, city):
+    """The sentences are put together from parts, so check them in every month,
+    with the starter plants and with a pair that may have nothing to do."""
+    for day in EVERY_SEASON:
+        pretend(monkeypatch, day)
+        for plants in ([], ["Garlic", "Luffa"]):
+            text = text_of(run_callbacks(client, city, plants, only="briefing.children")["briefing.children"])
+            assert not re.search(r"None |nan|  \.|\.\.|, \.", text.replace("None of these", "")), text
+            assert "freeze" in text or "Frost" in text or "Hold off" in text or "check for frost" in text, text
+            assert "ater" in text, text
+
+
+def test_briefing_sentences():
+    """Winter, spring and fall in Portland, from made-up plans."""
+    from dashboard.almanac import briefing
+    year = 2026
+    frost = (date(year, 4, 14), date(year, 11, 29))
+
+    def entry(name, status, start, last, indoor=None, warning=None):
+        return {"plant": {"common_name": name}, "actions": [(status, "")], "warning": warning,
+                "windows": [{"indoor_start": indoor, "outdoor_start": start, "last_planting_date": last}]}
+
+    def words(plan, today):
+        return " ".join(text for text, _ in briefing(plan, frost, today))
+
+    tomato = ("Tomato", "Not yet", date(year, 5, 17), date(year, 7, 13), date(year, 4, 5))
+    assert words([entry(*tomato)], date(year, 12, 23)) == (
+        "Nothing goes in the ground this week. Frost stays likely until about April 14. "
+        "The next seeds to start indoors: tomato, from about April 5.")
+    assert words([entry(*tomato)], date(year, 5, 13)).startswith(
+        "Nothing goes in the ground until May 17, when it's time for tomato.")
+    growing = [entry(name, "Sow outside", date(year, 5, 1), date(year, 6, n), warning=None)
+               for n, name in enumerate(["Beet", "Kale", "Brussels Sprouts", "Pea"], 10)]
+    text = words(growing, date(year, 5, 20))
+    assert "Four crops can go in the ground now, most recently beet, kale and Brussels sprouts." in text
+    assert "The first to close is beet, on June 10." in text
+    assert "Spring frost has usually passed" in text
+    cold = [entry("Brussels Sprouts", "Sow outside", date(year, 5, 1), date(year, 6, 1), warning="29°F forecast May 22: wait")]
+    assert "Hold off on Brussels sprouts: 29°F forecast May 22." in words(cold, date(year, 5, 20))
+
+
+def test_watering_sentence():
+    from dashboard.almanac import watering, watering_sentence
+    summer, winter = date(2026, 7, 13), date(2026, 1, 12)
+    assert watering((0.96, 7), summer)[0] == "No watering"
+    assert watering((0.0, 7), winter)[0] == "No watering"
+    assert watering((0.3, 7), summer)[0] == "Water about 0.7 inches"
+    # No data must not read as "no rain"
+    assert "no rain data" in watering((None, 0), summer)[1]
+    text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15)), 2.71)
+    assert text == ("No watering: 13.3 inches of rain have fallen since December 15, "
+                    "and the next ten days bring about 2.7 more.")

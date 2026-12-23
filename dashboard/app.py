@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import dash
 from apscheduler.schedulers.background import BackgroundScheduler
 # Importing these registers their callbacks with Dash
-from dashboard.callbacks import header
+from dashboard.callbacks import header, briefing
 from dashboard.layout import layout
 from dashboard.page import INDEX_STRING
 from scripts.ingest_forecast import run_forecast_ingest
