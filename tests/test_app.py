@@ -44,6 +44,8 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     for callback in client.get("/_dash-dependencies").get_json():
         if callback["clientside_function"]:
             continue  # runs in the browser, not here
+        if "ALL" in str(callback) or "add-plant" in str(callback):
+            continue  # the Planner tab, tested on its own below
         name = callback["output"]
         if only and only not in name:
             continue
@@ -137,6 +139,8 @@ def test_callback_ids_exist(client):
     for callback in client.get("/_dash-dependencies").get_json():
         outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...")]
         for item in outputs + callback["inputs"] + callback["state"]:
+            if item["id"].startswith("{"):
+                continue  # one per plant in the bed, made by another callback
             assert f"'id': '{item['id']}'" in page, item["id"]
 
 
@@ -149,7 +153,7 @@ def test_every_callback_works(client, city, is_phone):
     assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
              if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel",
-                                                             "selected-plants-store.data")]
+                                                             "selected-plants-store.data", "bed-left-out.children")]
     assert empty == []
 
 
@@ -267,6 +271,66 @@ def test_link_says_when_it_replaced_a_plan(client):
 def test_blocked_storage_is_admitted(client):
     assert "isn't letting the page save" in text_of(open_tab(client, canSave=False)[0])
     assert "Saved in this browser" in text_of(open_tab(client, canSave=True)[0])
+
+
+# ── Planner ───────────────────────────────────────────────────────────────────
+def draw(picked=(), width=4, length=8, counts=None, is_phone=False):
+    from dashboard.callbacks.planner import draw_bed
+    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class"]
+    result = dict(zip(keys, draw_bed({"width": width, "length": length, "counts": counts or {}},
+                                     list(picked), is_phone)))
+    return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
+
+
+def labels(drawn):
+    return [square.children for square in drawn["bed"][1]["props"]["children"] if square.className == "block"]
+
+
+def test_planner_draws_the_design(client):
+    bed = draw(["Basil", "Lettuce", "Pepper", "Tomato"], counts={"Basil": 4, "Lettuce": 6, "Pepper": 2, "Tomato": 2})
+    assert (bed["squares"], bed["fit"], bed["class"]) == ("32 squares", "Your picks fit, with 10 squares free.", "fits")
+    assert (bed["free"], bed["left_out"]) == ("10", "")
+    assert labels(bed) == ["Tomato"] * 2 + ["Pepper"] * 2 + ["Basil"] * 4 + ["Lettuce"] * 6
+    assert "2 tomato, 2 pepper, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
+
+
+@pytest.mark.parametrize("picked, width, length, counts, fit, fits", [
+    ([], 4, 8, {}, "The 20 starter plants are over by 15 squares.", False),
+    (["Tomato"], 2, 2, {}, "Your picks fit exactly.", True),
+    (["Tomato"], 1, 5, {}, "This bed is too narrow for tomato.", False),
+    (["Lettuce"], 1, 1, {"Lettuce": 2}, "Your picks are over by 1 square.", False),
+    (["Zucchini"], 4, 8, {"Zucchini": 4}, "Your picks are over by 4 squares. 14 are still free, but not in the right shape for zucchini.", False),
+    (["Broccoli"], 3, 3, {"Broccoli": 2}, "5 squares are free, but this layout has no room for broccoli.", False),
+    (["Lettuce"], 1, 2, {}, "Your picks fit, with 1 square free.", True),
+    (["Lettuce"], 1, 1, {"Lettuce": 0}, "Nothing is in the bed yet.", True),
+])
+def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits):
+    bed = draw(picked, width, length, counts)
+    assert (bed["fit"], bed["class"]) == (fit, "fits" if fits else "over")
+    assert bool(bed["left_out"]) != fits
+
+
+def test_small_squares_use_the_list_numbers(client):
+    """On a phone a name won't fit in one square, so it shows its place in the list."""
+    phone = draw(["Lettuce", "Tomato"], is_phone=True)
+    assert labels(phone) == ["Tomato", "1"]
+    assert phone["rows_class"] == "bed-rows numbered"
+    assert draw(["Lettuce", "Tomato"])["rows_class"] == "bed-rows"
+
+
+def test_large_beds_say_what_is_in_unlabeled_squares(client):
+    drawn = draw(["Garlic", "Tomato"], 1, 40, {"Garlic": 3, "Tomato": 0}, is_phone=True)
+    assert labels(drawn) == ["", "", ""]
+    assert "Row 1 from the north: 3 garlic" in str(drawn["bed"][-1])
+
+
+def test_planner_lists_the_plants(client):
+    page = open_tab(client, "/planner", saved={"plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
+    row, = find(page, "bed-rows")["children"]
+    assert "'value': 3" in str(row) and "× 4 sq ft" in str(row)
+    options = find(page, "add-plant")["options"]
+    assert "Tomato" not in options and "Basil" in options
+    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 20
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
@@ -564,6 +628,6 @@ def test_credits(client):
 # ── How this works ────────────────────────────────────────────────────────────
 def test_about_page(client):
     page = client.get("/about").get_data(as_text=True)
-    for part in ["Known limits", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
+    for part in ["Known limits", "The planner", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
         assert part in page
     assert "/about" in str(tab(client))

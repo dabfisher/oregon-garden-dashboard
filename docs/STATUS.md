@@ -1,20 +1,20 @@
 # Status
 
-**Date:** 2026-12-23 (session 11: redesign as "the almanac")
-**Branch:** `feat/vegetables-only`, pull request #16. If you're reading this on `main`, it's merged. It adds an arrow beside the city name and "Select all vegetables" (without fruit). The redesign (#15) is live: 38 of 38 page requests and 192 of 192 live callbacks passed.
-**Done:** all 10 sections of the redesign, plus "Select all vegetables and fruit" in the picker. What changed, screenshots and a 5-minute check: `docs/REDESIGN_REVIEW.md`. The design rules are in `CLAUDE.md`.
+**Date:** 2026-12-23 (session 12: tabs, saving and the bed planner)
+**Branch:** `planner`, pull request #18, on top of `save-and-tabs`, #17. If you're reading this on `main`, both are merged. Last code commit: 1b3c840.
+**Done:** all 9 items. Tabs, a plan saved in the browser, shared links, add to home screen, and a planner that draws a bed in 1-foot squares. Screenshots and a 5-minute check: `docs/PLANNER_REVIEW.md`.
 **Skipped:** nothing. Data, planting rules and ingest are unchanged.
 
-**Tested:** 222 checks pass, 2 skipped by design. Looked at in Edge at 1280px, 768px and 375px, for today and a pretend May 20.
-
-**Section 8 choice:** "Sun and soil" stays, as two small charts near the bottom. Daylight and the average highs and lows appear nowhere else.
+**Tested:** 294 checks pass, 2 skipped by design. Looked at in Edge at 1280px and 375px, with two tabs open and with a slow server.
 
 **Fixes worth an interview story**
-- Grouping plants into one row gave tomato another plant's freeze date, a week too late. Every test had only one plant, so none could catch it. The review did, and now a test uses two plants with different limits.
-- The new tests compare the page with the planting table for every city and month, so a missing date fails the build.
+- Typing "12" quickly sometimes left the drawing on 1, because the server's reply for "1" arrived last: 11 of 63 tries before the fix, 0 of 63 after.
+- With two tabs open, one could save its old plan over a newer one. The first fix still had a gap, and the new browser test caught it.
 
-**Decision needed:** none. Danny approved Hosta as Ornamental and merging #16 on 2026-12-23.
+**Decision needed:** what should the Planner show first? The 20 starter plants need 47 squares and a 4 by 8 bed has 32, so newcomers see "over by 15 squares". Options: leave it, start with a bigger bed, or start with fewer plants. Pick: fewer plants.
 
-**Risks:** after a big page change, tabs that were already open log errors until they're reloaded. no gardener has reviewed the planting rules. Fonts come from Google; if they don't load, the page uses Georgia and Arial.
+**Risks:** the source of `square_feet_needed` isn't recorded anywhere. Safari can clear a saved plan after about a week without a visit; the copied link is the backup. No gardener has reviewed the planting rules.
 
-**Next 20-minute task:** do the 5-minute check in `docs/REDESIGN_REVIEW.md` on the live site. Also check the 5:55 and 6:00am jobs in the Render logs on 2026-12-24.
+**To undo:** revert the merge of #18, then #17. Render can also roll back to an earlier deploy.
+
+**Next 20-minute task:** do the 5-minute check in `docs/PLANNER_REVIEW.md` on the live site and on a phone. Also check the 5:55 and 6:00am jobs in the Render logs on 2026-12-24.

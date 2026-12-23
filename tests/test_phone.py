@@ -52,7 +52,7 @@ def frame():
             .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
         const ready = charts === 2 && rows > 0 && doc.querySelector("#briefing p")
-            && inside("planner").querySelector("h1");
+            && inside("planner").querySelector(".block");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();
@@ -81,12 +81,26 @@ def frame():
             const changed = Date.now();
             const change = setInterval(() => {
                 const other = inside("planner");
-                const reloaded = other.body && !other.body.dataset.old && Boolean(other.querySelector("h1"));
+                const reloaded = other.body && !other.body.dataset.old && Boolean(other.querySelector(".block"));
                 if (!(reloaded && saved().plants.length === 0) && Date.now() - changed < 10000) return;
                 clearInterval(change);
-                fetch("/phone-result", {method: "POST", body: JSON.stringify({
-                    ready: Boolean(ready), pages: measured, gridHidden: gridHidden,
-                    back: back, after: saved(), reloaded: reloaded})});
+                const after = saved();
+                // Type a new width in the Planner tab, the way React expects it
+                const width = other.getElementById("bed-width"), view = other.defaultView;
+                Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, "value").set.call(width, "6");
+                width.dispatchEvent(new view.Event("input", {bubbles: true}));
+                // Add a plant, then change a count straight away. Neither may undo the other.
+                view.dash_clientside.set_props("add-plant", {value: "Dahlia"});
+                const type = (plant, text) => {
+                    const box = [...other.querySelectorAll(".bed-rows li")].find(li => li.textContent.includes(plant)).querySelector("input");
+                    Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, "value").set.call(box, text);
+                    box.dispatchEvent(new view.Event("input", {bubbles: true}));
+                };
+                type("Basil", "9");
+                setTimeout(() => type("Garlic", "150"), 700);  // not a usable count, so it stays 1
+                setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
+                    ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
+                    reloaded: reloaded, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
             }, 200);
         }, 200);
     }, 200);</script>"""
@@ -157,6 +171,10 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
         assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
         assert page["reloaded"], "the second tab kept its old plan"
+        assert page["bed"] == {"width": 6, "length": 8, "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
+        assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
+        assert page["help"].endswith("Garlic is still 1.")
+        assert page["squares"] == "48 squares"
     finally:
         for process in (window, server):
             if process:

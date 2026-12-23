@@ -71,6 +71,7 @@ def open_page(opened, is_phone):
         ORDER BY common_name
     """).df().to_dict("records")
     plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
+    squares = dict(con.execute("SELECT common_name, square_feet_needed FROM plants ORDER BY common_name").fetchall())
     con.close()
 
     # A link wins over what's saved
@@ -79,7 +80,7 @@ def open_page(opened, is_phone):
     replaced = plan != saved and saved != clean(None, cities, plant_ids)
     can_save = opened.get("canSave", True)
     if opened["path"].rstrip("/") == "/planner":
-        page = planner_page(replaced, can_save)
+        page = planner_page(plan, squares, replaced, can_save)
     else:
         page = week_page(cities, plants, plan, is_phone, replaced, can_save)
     return page, plan["city"], plan["plants"], plan["bed"]
@@ -88,14 +89,23 @@ def open_page(opened, is_phone):
 # ── Save ──────────────────────────────────────────────────────────────────────
 # In the browser, so a change is saved at once. The stores are empty until the page
 # is built, and an empty plan is never saved.
+# Opening a page isn't a change, so it saves nothing unless a link brought the plan.
+# Otherwise a tab that was still opening could save the copy it had read over a newer one.
 clientside_callback(
-    """function(city, plants, bed) {
-        return city && plants && bed ? {city: city, plants: plants, bed: bed} : window.dash_clientside.no_update;
+    """function(city, plants, bed, opened) {
+        const same = window.dash_clientside.no_update;
+        if (!(city && plants && bed)) return same;
+        const plan = {city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
+        if (window.gardenPlan === undefined && !opened.query) window.gardenPlan = text;
+        if (window.gardenPlan === text) return same;
+        window.gardenPlan = text;
+        return plan;
     }""",
     Output("garden-plan", "data"),
     Input("city-store", "data"),
     Input("selected-plants-store", "data"),
     Input("bed-store", "data"),
+    State("opened", "data"),
 )
 
 clientside_callback(

@@ -13,6 +13,7 @@ COLORS = {
     "soil":       "#A86B1E",  # soil, heat and dry weeks: lines and bars only
     "soil-text":  "#955E19",  # the same, darker: small text needs 4.5 to 1
     "outside":    "#3F6B3A",  # plant outside
+    "outside-tint": "rgba(63,107,58,0.12)",
 }
 
 SERIF = "Newsreader, Georgia, serif"
