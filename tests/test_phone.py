@@ -84,9 +84,14 @@ def frame():
                 const reloaded = other.body && !other.body.dataset.old && Boolean(other.querySelector(".block"));
                 if (!(reloaded && saved().plants.length === 0) && Date.now() - changed < 10000) return;
                 clearInterval(change);
-                fetch("/phone-result", {method: "POST", body: JSON.stringify({
-                    ready: Boolean(ready), pages: measured, gridHidden: gridHidden,
-                    back: back, after: saved(), reloaded: reloaded})});
+                const after = saved();
+                // Type a new width in the Planner tab, the way React expects it
+                const width = other.getElementById("bed-width"), view = other.defaultView;
+                Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, "value").set.call(width, "6");
+                width.dispatchEvent(new view.Event("input", {bubbles: true}));
+                setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
+                    ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
+                    reloaded: reloaded, bed: saved().bed, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
             }, 200);
         }, 200);
     }, 200);</script>"""
@@ -157,6 +162,8 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
         assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
         assert page["reloaded"], "the second tab kept its old plan"
+        assert page["bed"] == {**plan["bed"], "width": 6}, "the new bed size wasn't saved"
+        assert page["squares"] == "48 squares"
     finally:
         for process in (window, server):
             if process:
