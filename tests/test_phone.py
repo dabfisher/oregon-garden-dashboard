@@ -43,7 +43,7 @@ def frame():
         const charts = [...doc.querySelectorAll(".js-plotly-plot")]
             .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
-        const ready = charts === 0 && rows > 0 && doc.querySelector("#briefing p");
+        const ready = charts === 2 && rows > 0 && doc.querySelector("#briefing p");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();

@@ -320,3 +320,15 @@ def test_old_forecast_never_poses_as_current(client, monkeypatch):
     results = run_callbacks(client, "Portland", [])
     assert "no recent rain data" in text_of(results["rain.children"])
     assert "no forecast" in text_of(results["ten-days.children"])
+
+
+# ── Sun and soil ──────────────────────────────────────────────────────────────
+def test_charts_label_their_lines(client):
+    """There's no legend, so a line without its label means nothing."""
+    results = run_callbacks(client, "Portland", [])
+    for chart, lines in [("daylight-chart", 4), ("temperature-chart", 3)]:
+        figure = results[f"{chart}.figure"]
+        labels = {note["text"] for note in figure["layout"]["annotations"]}
+        assert len(figure["data"]) == lines
+        assert {trace["name"] for trace in figure["data"]} <= labels
+    assert "hours" in results["sun-today.children"]

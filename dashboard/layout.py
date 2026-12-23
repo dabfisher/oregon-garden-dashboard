@@ -111,6 +111,18 @@ picker = html.Section([
 
 weather = html.Section([html.Div(id="rain"), html.Div(id="ten-days")], className="section weather")
 
+sun_and_soil = html.Section([
+    html.H3("Sun and soil"),
+    html.P(id="sun-today", className="caption"),
+    html.Div([
+        dcc.Graph(id="daylight-chart", config={"displayModeBar": False}),
+        dcc.Graph(id="temperature-chart", config={"displayModeBar": False}),
+    ], className="charts"),
+    html.P("Left: the steps are the clock changes in March and November. Right: average highs and lows since 1940, "
+           "and soil in the top 3 inches, smoothed over a week.",
+           className="caption"),
+], className="section")
+
 # Credits are required by both data providers
 footer = html.Footer([
     html.Div([
@@ -132,6 +144,7 @@ layout = html.Div([
         html.Section(id="year", className="section"),
         picker,
         weather,
+        sun_and_soil,
     ]),
     footer,
 ], className="page")
