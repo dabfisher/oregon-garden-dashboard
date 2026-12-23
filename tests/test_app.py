@@ -312,6 +312,13 @@ def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits
     assert bool(bed["left_out"]) != fits
 
 
+@pytest.mark.parametrize("mode, free", [("out", 1), ("up", 7)])
+def test_the_starter_plants_fit_the_starter_bed(client, mode, free):
+    """The first thing a newcomer sees should be a bed that works."""
+    drawn = draw(mode=mode)
+    assert (drawn["class"], drawn["free"]) == ("fits", str(free))
+
+
 def test_grow_up_puts_climbers_on_a_trellis(client):
     picks = ["Cucumber", "Lettuce", "Tomato"]
     out, up = draw(picks), draw(picks, mode="up")
