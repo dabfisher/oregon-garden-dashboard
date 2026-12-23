@@ -9,15 +9,15 @@ import pandas as pd
 from datetime import date
 import time
 
+# ── Paths (always relative to this file) ─────────────────────────────────────
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ROOT = os.path.dirname(_HERE)
+
 # Cities
-cities = {
-    "Portland": {"latitude": 45.5051, "longitude": -122.6750},
-    "Eugene": {"latitude": 44.0521, "longitude": -123.0868},
-    "Medford": {"latitude": 42.3265, "longitude": -122.8756},
-    "Bend": {"latitude": 44.0582, "longitude": -121.3153},
-    "Astoria": {"latitude": 46.1879, "longitude": -123.8313},
-    "Hood River": {"latitude": 45.7054, "longitude": -121.5217},
-}
+# One shared list: data/cities.csv. A duplicate city name raises an error here.
+cities = pd.read_csv(
+    os.path.join(_ROOT, "data", "cities.csv"), index_col="city"
+).to_dict("index")
 
 all_cities = []
 
@@ -67,9 +67,6 @@ for city, coords in cities.items():
 
 final_df = pd.concat(all_cities, ignore_index=True)
 
-# ── Paths (always relative to this file) ─────────────────────────────────────
-_HERE = os.path.dirname(os.path.abspath(__file__))
-_ROOT = os.path.dirname(_HERE)
 final_df.to_csv(os.path.join(_ROOT, "data", "sun_times.csv"), index=False)
 print("sun_times.csv saved")
 
