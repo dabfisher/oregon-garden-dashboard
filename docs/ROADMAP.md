@@ -5,14 +5,14 @@
 - [x] Data sources credited
 - [x] Data tests + CI
 
-## Phase 2: Easier to maintain (next)
+## Phase 2: Easier to maintain (done)
 - [x] Split `dashboard/app.py` into smaller files: 1,510 lines down to 71, output unchanged
 - [x] Reliable ingest: all three scripts reject a pull with a missing city and keep the old CSV
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [x] Scheduled model rebuild, so a new year needs no manual step
-- [ ] Dependency upgrades. Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, APScheduler 3.11, requests 2.34 and gunicorn 27 are done; Plotly 7 is left
+- [x] Dependency upgrades: Python 3.15, DuckDB 2, pandas 3.1, Dash 4.5, Plotly 7, APScheduler 3.11, requests 2.34 and gunicorn 27
 
-## Phase 3: Correct and clear (after Phase 2)
+## Phase 3: Correct and clear (next)
 From the 2026-12-23 review of the live site:
 - [ ] Per-plant planting windows instead of group averages; a window ends at the last good planting date, not at maturity; fall crops for cool-season plants.
 - [ ] An honest "What to plant this week": account for season, frost dates, and indoor start vs sowing outside ("start indoors", "sow outside", "not yet").
