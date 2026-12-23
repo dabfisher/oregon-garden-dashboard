@@ -44,5 +44,5 @@ hand-maintained      ------------------------>  plants.csv               (284)  
 1. **Fix the year rollover (done).** Real, dated bug with a good interview story: found by simulating a future date.
 2. **Add data tests and CI.** Row counts, six cities, no nulls, unique city + date. Makes a silent failure loud.
 3. **Repair the daily refresh (done).** Restore the import, let failures surface, reject partial pulls. Makes "live" true.
-4. **Correct the README and requirements encoding.** The first thing a reviewer tries currently fails.
+4. **Correct the README and requirements encoding (done in session 2).** The first thing a reviewer tries currently fails.
 5. **Keep each SQL model in one place.** Remove the duplicate; this also prepares for dbt if wanted later.
