@@ -28,6 +28,9 @@ def test_the_spacing_table_is_sound():
     (1, "confidence", "guess", "unknown confidence"),
     (69, "source_url", "https://example.com", "estimated, but names a source"),
     (1, "notes", None, "no note"),
+    (85, "ground_per_sq_ft", 4, "doesn't match its inches"),
+    (187, "in_row_in", 36, "doesn't match its inches"),
+    (5, "source_url", "https://example.com", "has 2 addresses"),
     (1, "plant_id", 2, "listed twice"),
     (1, "plant_id", 9999, "not in plants.csv"),
 ])
@@ -43,6 +46,7 @@ def test_a_missing_plant_is_caught():
 
 @pytest.mark.parametrize("name, ground, vertical", [
     ("Carrot", 16, None), ("Lettuce", 4, None), ("Bush Bean", 9, None), ("Broccoli", 1, None),
+    ("Cabbage", 1, None), ("Jalapeno", 1, None), ("Potato", 1, None), ("Garlic", 9, None), ("Radish", 16, None), ("Pea", 9, 9),
     ("Tomato", 0.33, 1), ("Cucumber", 0.444, 1), ("Pole Bean", 0.444, 8), ("Pumpkin", 0.042, None),
 ])
 def test_well_known_counts(name, ground, vertical):

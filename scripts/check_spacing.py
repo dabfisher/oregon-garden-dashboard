@@ -11,6 +11,16 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 CONFIDENCE = ["sourced", "derived", "estimated"]
 
 
+def count_from_inches(in_row, between_rows=None):
+    """Plants per square foot from published inches: see docs/SPACING.md."""
+    if between_rows:
+        return 144 / in_row / between_rows
+    for inches, count in [(3, 16), (4, 9), (6, 4), (8.5, 2), (12, 1)]:
+        if in_row <= inches:
+            return count
+    return 144 / in_row ** 2
+
+
 def problems(spacing, plants):
     """Everything wrong with the spacing table, as sentences."""
     found = []
@@ -39,6 +49,20 @@ def problems(spacing, plants):
     check(sourced & spacing["source"].isna(), "no source name")
     check(~sourced & spacing["source_url"].notna(), "estimated, but names a source")
     check(spacing["notes"].isna(), "no note")
+
+    # Each source has one address, so a link pasted beside the wrong name shows up
+    links = {}
+    for names, urls in spacing.loc[spacing["source_url"].notna(), ["source", "source_url"]].fillna("").values:
+        for name, url in zip(names.split("; "), urls.split("; "), strict=False):
+            links.setdefault(name, set()).add(url)
+    found += [f"{name} has {len(urls)} addresses" for name, urls in links.items() if len(urls) > 1]
+
+    # A derived count must match its inches, either as rows or as plants spaced evenly
+    def matches(row):
+        by_area = count_from_inches(row["in_row_in"], row["between_rows_in"]) if pd.notna(row["between_rows_in"]) else None
+        return any(n and abs(n - row["ground_per_sq_ft"]) < 0.002 for n in (count_from_inches(row["in_row_in"]), by_area))
+
+    check((spacing["confidence"] == "derived") & ~spacing.apply(matches, axis=1), "ground_per_sq_ft doesn't match its inches")
     return found
 
 
