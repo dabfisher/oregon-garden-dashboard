@@ -35,6 +35,8 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/model.py`: all DuckDB models.
 - `dashboard/app.py`: Dash layout, callbacks and the 6am Pacific forecast refresh.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
+- `tests/test_cities.py`: checks on `data/cities.csv`.
+- `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
 - `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`.
 

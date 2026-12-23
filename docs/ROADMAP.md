@@ -8,7 +8,7 @@
 ## Phase 2: Easier to maintain (next)
 - [ ] Split `dashboard/app.py` into smaller files
 - [ ] Reliable ingest: the historical and sun scripts should reject partial pulls, as the forecast script does
-- [ ] One city list: move it into `data/cities.csv`, read by all three ingest scripts (it's hardcoded in each today)
+- [x] One city list: `data/cities.csv`, read by all three ingest scripts
 - [ ] Scheduled model rebuild, so a new year needs no manual step
 - [ ] Python and dependency upgrades
 
