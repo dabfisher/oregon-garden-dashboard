@@ -99,6 +99,7 @@ def test_no_sideways_scroll_on_a_phone(tmp_path):
         assert wait_for(lambda: answers(port), 30), "the app didn't start"
         window = subprocess.Popen(
             [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run",
+             "--hide-scrollbars",  # phones draw them over the page; desktops take 15px
              f"--user-data-dir={tmp_path / 'profile'}", f"http://127.0.0.1:{port}/phone-frame"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
