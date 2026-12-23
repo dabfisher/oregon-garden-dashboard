@@ -34,8 +34,8 @@ hand-maintained      ------------------------>  plants.csv               (284)  
 
 ## What's fragile
 - **Year rollover (fixed after this audit):** any `model.py` run from 2027-01-01 emptied the planting model. See `docs/STATUS.md`.
-- **Silent failure:** errors are printed or logged, then ignored. Nothing checks row counts.
-- **Partial pulls:** if one city's request fails, the CSV is still overwritten without that city (from reading the code).
+- **Silent failure (fixed for the forecast refresh after this audit):** errors were printed or logged, then ignored. Nothing checks row counts.
+- **Partial pulls (fixed for the forecast after this audit):** if one city's request failed, the CSV was still overwritten without that city. `ingest_historical.py` and `ingest_sun.py` still do this.
 - **Duplicated SQL:** the irrigation logic lives in two files and can drift.
 - **Working directory:** `app.py` opens `data/weather.db` relative to where it is launched; from `dashboard/` it fails.
 - **Freeze averages:** the join keeps only years with both a spring and a fall freeze. Astoria uses 43 of 87 years, other cities 84-86.
@@ -43,6 +43,6 @@ hand-maintained      ------------------------>  plants.csv               (284)  
 ## Top 5 fixes, by value to a hiring manager
 1. **Fix the year rollover (done).** Real, dated bug with a good interview story: found by simulating a future date.
 2. **Add data tests and CI.** Row counts, six cities, no nulls, unique city + date. Makes a silent failure loud.
-3. **Repair the daily refresh.** Restore the import, let failures surface, reject partial pulls. Makes "live" true.
+3. **Repair the daily refresh (done).** Restore the import, let failures surface, reject partial pulls. Makes "live" true.
 4. **Correct the README and requirements encoding.** The first thing a reviewer tries currently fails.
 5. **Keep each SQL model in one place.** Remove the duplicate; this also prepares for dbt if wanted later.

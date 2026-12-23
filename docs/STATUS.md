@@ -1,23 +1,24 @@
 # Status
 
-**Date:** 2026-12-23 (session 1)
-**Branch + last commit:** `docs/session-1-audit` @ `449e852` (plus the commit updating these docs). Not pushed.
-**Done:** app runs on Python 3.15, DuckDB 2.0.1, pandas 3.1.2; `docs/AUDIT.md` written; 2027 rollover fixed.
-**Decided:** match sun times on city + month + day, ignoring year. Revisit if accuracy becomes a concern.
+**Date:** 2026-12-23 (session 1, extended)
+**Branch + last commit:** `docs/session-1-audit` @ `3adc9a6` (plus the commit updating these docs). Not pushed.
+**Done:** app runs on Python 3.15.3, DuckDB 2.0.1, pandas 3.1.2; `docs/AUDIT.md` written; 2027 rollover fixed (sun times matched on city + month + day); 6am forecast refresh repaired.
 
-**Tested**
-- Rollover fix: 2026 output identical to before. Simulated 2027 and 2028: `daily_data` 2,190 rows, `planting_gantt` 42, all 13 app callbacks return 200. Not checked by eye in a browser.
-- Live forecast pull: works, 6 of 6 cities (scratch copy; the committed CSV still ends 2026-03-06).
-- 6am job: still fails every run with a swallowed NameError. Restoring the import fixed it in a scratch copy.
+**Tested (scratch copies)**
+- 6am job, triggered early: pulled 6 of 6 cities and updated the CSV and database.
+- One city failing: job logs the error, keeps the old CSV and database, stays scheduled. Script exits 1.
+- Database failing: error is logged with a traceback; the CSV is already updated by then.
+- Debug mode started two schedulers; now one. All 13 callbacks return 200. Not checked by eye in a browser.
+- Rollover: 2026 output unchanged; simulated 2027 and 2028 fill `daily_data` (2,190) and `planting_gantt` (42).
 
 **Decision needed: what to do next**
-- A. Repair the 6am refresh and stop it hiding errors. Makes "live" true. **My pick.**
-- B. Add data tests and CI. Strong hiring signal; would have caught the 2027 bug.
-- C. Fix the README and requirements encoding. Quickest; helps anyone cloning the repo.
+- A. Data tests and CI. Strong hiring signal; protects both fixes. **My pick.**
+- B. README and requirements encoding. Quickest; helps anyone cloning the repo.
+- C. Rebuild the models on a schedule, so the new year needs no manual step.
 
 **Risks**
-- `model.py` must be rerun after Jan 1 to roll dates to 2027; the 6am job does not run it.
-- Feb 29 has no row in leap years (next: 2028), because the stored sun times are for 2026.
-- Before merging, check that Render's Python version supports the new pins. Render was not looked at.
+- `model.py` must be rerun by hand after Jan 1; the 6am job does not run it.
+- The refresh only runs while the app is running. Failures appear in logs, not on the dashboard.
+- Render was not looked at: check its Python version, and whether files written there survive a restart.
 
-**Next 20-minute task:** option A: restore the import, make failures visible, and reject pulls missing a city.
+**Next 20-minute task:** option A: pytest checks for row counts, six cities, nulls, unique city + date, and a 2027 date.
