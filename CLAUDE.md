@@ -34,9 +34,10 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/ingest_historical.py`: Open-Meteo archive since 1940. Slow; rarely needed.
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
-- `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell. `layout.py`: what's on the page. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
+- `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
+- `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
-- `dashboard/callbacks/`: one file per part of the page: `header.py`, `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`. `app.py` must import each one, or its callbacks don't run.
+- `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`. `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on 2027 and 2028 (leap year) builds.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
