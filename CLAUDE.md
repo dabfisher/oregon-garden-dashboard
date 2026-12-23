@@ -11,6 +11,7 @@ At the start of a session, read `docs/STATUS.md` (where things stand) and `docs/
 - No features unless Danny asks. New ideas go to the Parking lot in `docs/ROADMAP.md`.
 - Render: the live service is oregon-garden-dashboard (Starter plan, auto-deploys from main). You may make changes that don't raise the bill: deploys, settings, env vars, build and start commands. Ask Danny first before creating any service, database, disk or cron job, changing a plan or instance count, resuming a suspended service, or deleting anything.
 - If something fails twice, stop and write it up.
+- Future direction is in docs/PHASE4_PLAN.md. Don't build toward it unless Danny asks, but avoid choices that would block it: keep transformation SQL in model.py (it will move to dbt), and keep ingest separate from the app.
 
 ## Run (PowerShell, from the repo folder)
 First time only:
@@ -39,7 +40,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
-- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`.
+- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`.
 
 ## Conventions
 - Small commits with `feat:`, `fix:`, `docs:` or `chore:` prefixes.
