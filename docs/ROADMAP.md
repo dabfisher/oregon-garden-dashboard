@@ -22,7 +22,7 @@ From the 2026-12-23 review of the live site:
 - [x] Works on a phone.
 - [x] Chart cleanup: simplify Seasonal Conditions, fix clipped labels and legends over data, readable legend titles.
 - [x] Daylight saving sun times for 2027 (**due by Mar 8, 2027**): sunrise and sunset will be an hour off on Mar 8-13 and Nov 1-6, because 2026 times are reused. Also fixed: February 29 was missing in leap years.
-- [ ] Freeze card: recent 10-year average and a safer date (late frost), plus the first fall freeze.
+- [x] Freeze card: recent 10-year average and a safer date (late frost), plus the first fall freeze.
 - [ ] Polish: larger small labels. (The hardcoded header year is fixed.)
 
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)

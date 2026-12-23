@@ -29,10 +29,10 @@ KEY_COLUMNS = {
     "plants": ["plant_id", "growing_season", "harvest_type", "planting_pattern"],
     "six_weeks_weather": ["city", "date"],
     "irrigation_tracker": ["city", "week_start"],
-    "avg_freeze_dates": ["city", "avg_last_freeze_all_time"],
     "avg_temp_daily": ["city", "date"],
     "daily_data": ["city", "date"],
-    "frost_dates": ["city", "late_spring_frost", "early_fall_frost", "avg_first_freeze"],
+    "frost_dates": ["city", "late_spring_frost", "early_fall_frost", "avg_first_freeze",
+                    "avg_last_freeze_10yr", "avg_first_freeze_10yr"],
     # Dates are checked separately: a plant with no window has empty ones.
     "planting_windows": ["city", "plant_id", "window_type", "status"],
 }
@@ -251,6 +251,16 @@ def test_every_plant_has_a_status_all_year(built):
                 for status, _ in plant_actions(plant, windows, date(frost.year, 1, 1) + timedelta(days=n)):
                     assert status in {*ACTIVE, TOO_LATE, "Marginal", "Season too short or cool"} \
                         or status.startswith("Not yet: starts ")
+
+
+def test_safer_date_is_after_the_average(built):
+    """The card offers a 'safer' date, so it must be later than the average."""
+    con, _ = built
+    assert con.execute("""
+        SELECT city FROM frost_dates
+        WHERE late_spring_frost <= avg_last_freeze_10yr
+           OR avg_first_freeze_10yr <= late_spring_frost
+    """).fetchall() == []
 
 
 def test_never_plant_warm_crops_outside_before_the_last_frost(built):

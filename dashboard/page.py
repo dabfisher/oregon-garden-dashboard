@@ -218,32 +218,19 @@ INDEX_STRING = f"""
         }}
 
         /* ── Sidebar blocks ── */
-        .sb-freeze {{
+        .freeze-card {{
             background: white;
             border: 1px solid {COLORS["border"]};
-            border-left: 3px solid {COLORS["terracotta"]};
-            padding: 14px;
+            border-left: 3px solid {COLORS["slate"]};
+            padding: 4px 14px;
             margin-bottom: 18px;
             border-radius: 0 2px 2px 0;
         }}
-        .sb-freeze-label {{
-            font-size: 0.62rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: {COLORS["terracotta"]};
-            font-weight: 700;
-            margin-bottom: 6px;
-        }}
-        .sb-freeze-date {{
-            font-family: 'Playfair Display', serif;
-            font-size: 1.45rem;
-            color: {COLORS["text"]};
-        }}
-        .sb-freeze-sub {{
-            font-size: 0.63rem;
-            color: {COLORS["muted"]};
-            margin-top: 2px;
-        }}
+        .freeze-row {{ padding: 9px 0; }}
+        .freeze-row + .freeze-row {{ border-top: 1px solid {COLORS["border"]}; }}
+        .freeze-label {{ font-size: 0.75rem; font-weight: 700; }}
+        .freeze-date {{ font-family: 'Playfair Display', serif; font-size: 1.25rem; }}
+        .freeze-note {{ font-size: 0.75rem; color: {COLORS["muted"]}; }}
         .sb-sec-hed {{
             font-family: 'Playfair Display', serif;
             font-size: 0.88rem;

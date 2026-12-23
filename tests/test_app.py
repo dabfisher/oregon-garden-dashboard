@@ -100,6 +100,8 @@ def test_every_callback_works(client, city, is_phone):
     assert "°F" in str(results["today-stats-bar.children"])
     assert len(results["plant-grid.rowData"]) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
     assert results["plant-cards.children"]
+    assert "Last 10 years" in str(results["freeze-card.children"])
+    assert "9 in 10 years" in str(results["freeze-card.children"])
     assert f"This week in {city}" in str(results["this-week.children"])
     assert "Tomato" in results["export-download.data"]["content"]
 

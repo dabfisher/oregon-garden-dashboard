@@ -101,66 +101,6 @@ con.execute("""
     ORDER BY city, week_start
 """)
 
-# ── Average freeze dates (all-time + rolling windows) ────────────────────────
-con.execute("""
-    CREATE OR REPLACE TABLE avg_freeze_dates AS
-    WITH max_freeze_date AS (
-        SELECT
-            city,
-            YEAR(date) AS year,
-            MAX(date)  AS last_freeze
-        FROM temp_soil_historical
-        WHERE MONTH(date) <= 6
-          AND temp_min <= 32
-        GROUP BY city, YEAR(date)
-    ),
-    min_freeze_date AS (
-        SELECT
-            city,
-            YEAR(date) AS year,
-            MIN(date)  AS first_freeze
-        FROM temp_soil_historical
-        WHERE MONTH(date) > 6
-          AND temp_min <= 32
-        GROUP BY city, YEAR(date)
-    ),
-    freeze_by_year AS (
-        SELECT
-            mx.city, mx.year,
-            mx.last_freeze, mn.first_freeze
-        FROM max_freeze_date mx
-        JOIN min_freeze_date mn
-          ON mx.city = mn.city AND mx.year = mn.year
-    )
-    SELECT
-        city,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(ROUND(AVG(DAYOFYEAR(last_freeze))) - 1 AS INTEGER)
-            AS avg_last_freeze_all_time,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 10
-                                  THEN DAYOFYEAR(last_freeze) END)) - 1 AS INTEGER)
-            AS avg_last_freeze_ten_years,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 5
-                                  THEN DAYOFYEAR(last_freeze) END)) - 1 AS INTEGER)
-            AS avg_last_freeze_five_years,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(ROUND(AVG(DAYOFYEAR(first_freeze))) - 1 AS INTEGER)
-            AS avg_first_freeze_all_time,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 10
-                                  THEN DAYOFYEAR(first_freeze) END)) - 1 AS INTEGER)
-            AS avg_first_freeze_ten_years,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 5
-                                  THEN DAYOFYEAR(first_freeze) END)) - 1 AS INTEGER)
-            AS avg_first_freeze_five_years
-    FROM freeze_by_year
-    GROUP BY city
-    ORDER BY city
-""")
-
 # ── Daily historical averages (avg air + soil temp per calendar day) ──────────
 # Grouped by month and day, so March 1 is always compared with March 1. February
 # 29 is averaged over past leap years, and kept only when the build year has one.
@@ -217,12 +157,15 @@ con.execute("""
                               ELSE DAY(tsh.date) END
 """)
 
-# ── Frost dates for planting ──────────────────────────────────────────────────
+# ── Frost dates ──────────────────────────────────────────────────
 # From the last 30 full years. A year is full once it has December 31, because a
 # half-finished year would look as if it had no late frost.
 # late_spring_frost: in 9 of 10 years, the last freeze has passed by this date.
 # early_fall_frost:  in 9 of 10 years, the first freeze comes after this date.
+# avg_*_10yr: averages of the last 10 full years, for the freeze card.
 # A year with no freeze counts as Jan 1 in spring and Dec 31 in fall.
+# Replaces avg_freeze_dates; clears it from databases built before the change
+con.execute("DROP TABLE IF EXISTS avg_freeze_dates")
 con.execute("""
     CREATE OR REPLACE TABLE frost_dates AS
     WITH by_year AS (
@@ -239,15 +182,18 @@ con.execute("""
         HAVING MAX(date) = MAKE_DATE(YEAR(date), 12, 31)
     ),
     recent AS (
-        SELECT * FROM by_year
-        QUALIFY ROW_NUMBER() OVER (PARTITION BY city ORDER BY year DESC) <= 30
+        SELECT *, ROW_NUMBER() OVER (PARTITION BY city ORDER BY year DESC) AS years_back
+        FROM by_year
+        QUALIFY years_back <= 30
     ),
     days AS (
         SELECT
             city,
             CAST(ROUND(QUANTILE_CONT(last_freeze, 0.9)) AS INTEGER)  AS late_spring,
             CAST(ROUND(QUANTILE_CONT(first_freeze, 0.1)) AS INTEGER) AS early_fall,
-            CAST(ROUND(AVG(first_freeze)) AS INTEGER)                AS avg_fall
+            CAST(ROUND(AVG(first_freeze)) AS INTEGER)                AS avg_fall,
+            CAST(ROUND(AVG(last_freeze) FILTER (years_back <= 10)) AS INTEGER)  AS spring_10yr,
+            CAST(ROUND(AVG(first_freeze) FILTER (years_back <= 10)) AS INTEGER) AS fall_10yr
         FROM recent
         GROUP BY city
     )
@@ -255,7 +201,9 @@ con.execute("""
         city,
         MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + late_spring - 1 AS late_spring_frost,
         MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + early_fall - 1  AS early_fall_frost,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + avg_fall - 1    AS avg_first_freeze
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + avg_fall - 1    AS avg_first_freeze,
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + spring_10yr - 1 AS avg_last_freeze_10yr,
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1) + fall_10yr - 1   AS avg_first_freeze_10yr
     FROM days
     ORDER BY city
 """)
@@ -424,7 +372,7 @@ con.close()
 # ── Verify ────────────────────────────────────────────────────────────────────
 con2 = duckdb.connect(DB_PATH, read_only=True)
 for table in ['six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
-              'avg_freeze_dates', 'frost_dates', 'planting_windows', 'plants']:
+              'frost_dates', 'planting_windows', 'plants']:
     n = con2.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     print(f"  {table}: {n} rows")
 con2.close()

@@ -113,12 +113,9 @@ layout = html.Div([
         # ── Sidebar ──
         html.Div([
 
-            # Freeze date callout
-            html.Div([
-                html.Div("❄ Average Last Freeze", className="sb-freeze-label"),
-                html.Div(id="freeze-date-display", className="sb-freeze-date"),
-                html.Div(id="freeze-date-sub", className="sb-freeze-sub"),
-            ], className="sb-freeze"),
+            # Freeze dates
+            html.Div("❄ Freeze Dates", className="sb-sec-hed"),
+            html.Div(id="freeze-card", className="freeze-card"),
 
             # What to plant this week
             html.Div("What to Plant This Week", className="sb-sec-hed"),

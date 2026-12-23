@@ -1,7 +1,7 @@
 # seasonal.py
 # Daylight chart, temperature chart and the freeze card
 
-from dash import callback, Input, Output
+from dash import callback, html, Input, Output
 import plotly.graph_objects as go
 import pandas as pd
 
@@ -40,7 +40,7 @@ def update_seasonal_charts(selected_city, is_phone):
         ORDER BY date
     """, [selected_city]).df()
     freeze = con.execute("""
-        SELECT avg_last_freeze_all_time FROM avg_freeze_dates WHERE city = ?
+        SELECT avg_last_freeze_10yr FROM frost_dates WHERE city = ?
     """, [selected_city]).fetchone()[0]
     con.close()
 
@@ -107,20 +107,30 @@ def update_seasonal_charts(selected_city, is_phone):
     return daylight, temperature
 
 
-# ── Freeze date sidebar ───────────────────────────────────────────────────────
+# ── Freeze card ───────────────────────────────────────────────────────────────
 @callback(
-    Output("freeze-date-display", "children"),
-    Output("freeze-date-sub", "children"),
+    Output("freeze-card", "children"),
     Input("city-dropdown", "value")
 )
-def update_freeze_date(selected_city):
+def update_freeze_card(selected_city):
     if not selected_city:
-        return "—", ""
+        return []
     con = get_con()
-    row = con.execute("""
-        SELECT avg_last_freeze_all_time FROM avg_freeze_dates WHERE city = ?
+    average, safe, fall = con.execute("""
+        SELECT avg_last_freeze_10yr, late_spring_frost, avg_first_freeze_10yr
+        FROM frost_dates WHERE city = ?
     """, [selected_city]).fetchone()
     con.close()
-    if not row:
-        return "—", ""
-    return pd.Timestamp(row[0]).strftime("%B %d"), f"{selected_city} · All-time historical avg"
+
+    def row(label, date, note):
+        return html.Div([
+            html.Div(label, className="freeze-label"),
+            html.Div(f"{date:%B} {date.day}", className="freeze-date"),
+            html.Div(note, className="freeze-note"),
+        ], className="freeze-row")
+
+    return [
+        row("Average last spring freeze", average, "Last 10 years"),
+        row("Safer date for tender plants", safe, "The last freeze has passed by then in 9 in 10 years (last 30 years)"),
+        row("Average first fall freeze", fall, "Last 10 years"),
+    ]
