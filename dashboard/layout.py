@@ -1,12 +1,15 @@
 # layout.py
-# What is on the page and where; the callbacks fill it in
+# What is on each tab and where. callbacks/open_page.py builds the tab that was
+# opened, and the other callbacks fill it in.
 
 import dash_ag_grid as dag
 from dash import dcc, html
 
+from dashboard import helpers
 from dashboard.theme import COLORS
 
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
+TABS = [("This week", "/"), ("Planner", "/planner"), ("How this works", "/about")]  # about.py uses these too
 
 GRID_THEME = f"""themeQuartz.withParams({{
     fontFamily: "'Instrument Sans', Arial, sans-serif", fontSize: 13, headerFontSize: 12, spacing: 5, cellHorizontalPadding: 5,
@@ -35,80 +38,93 @@ def grid_filter(id, label, options=None):
     return dcc.Dropdown(id=id, placeholder=label, options=options or [], clearable=True, searchable=False)
 
 
-masthead = html.Header([
-    html.Div("The Garden Almanac · Oregon", className="masthead-name"),
-    html.Div([html.Span(id="header-date"), " · ", html.A("How this works", href="/about")]),
-], className="masthead")
+def long_date():
+    today = helpers.today()
+    return f"{today:%A, %B} {today.day}, {today.year}"
 
-lead = html.Section([
-    html.Div([
-        html.H1([
-            "Gardening in ",
-            html.Span([
-                dcc.Dropdown(
-                    id="city-dropdown",
-                    # Not empty: a value missing from the list sometimes left the box blank
-                    options=[{"label": "Portland", "value": "Portland"}],
-                    value="Portland", clearable=False, searchable=False,
-                ), ",",
-            ], className="city"),
-            " ", html.Span("this week", className="this-week"),
-        ]),
-        html.Div(id="briefing", className="briefing"),
-    ]),
-    html.Aside(id="frost-note", className="note"),
-], className="lead with-note")
 
-picker = html.Section([
-    html.Div([
-        html.H2("Your plants"),
-        dcc.Input(id="plant-search", type="search", placeholder="Search plants by name", debounce=False, className="plant-search"),
+def masthead(current):
+    return html.Header([
+        html.Div("The Garden Almanac · Oregon", className="masthead-name"),
+        html.Div(long_date(), className="masthead-date"),
+        html.Nav([
+            html.A(name, href=href, **({"aria-current": "page"} if name == current else {})) for name, href in TABS
+        ], **{"aria-label": "Sections"}),
+    ], className="masthead")
+
+
+def lead(cities):
+    return html.Section([
         html.Div([
-            grid_filter("growing-season-filter", "Any season"),
-            grid_filter("harvest-type-filter", "Any type"),
-            grid_filter("pollinator-filter", "Any pollinator", [
-                {"label": "Attracts bees", "value": "bees"},
-                {"label": "Attracts butterflies", "value": "butterflies"},
-                {"label": "Attracts hummingbirds", "value": "hummingbirds"},
+            html.H1([
+                "Gardening in ",
+                html.Span([
+                    dcc.Dropdown(
+                        id="city-dropdown",
+                        options=cities, value="Portland", clearable=False, searchable=False,
+                    ), ",",
+                ], className="city"),
+                " ", html.Span("this week", className="this-week"),
             ]),
-        ], className="filters"),
-        dag.AgGrid(
-            id="plant-grid",
-            # Rows are tracked by name, so a selection survives sorting and filtering
-            getRowId="params.data.Plant",
-            columnDefs=grid_columns(False),
-            defaultColDef={
-                "filter": "agTextColumnFilter",
-                "suppressHeaderFilterButton": True,
-                "suppressHeaderMenuButton": True,
-                "resizable": False,
-                "suppressMovable": True,
-            },
-            dashGridOptions={
-                "rowSelection": {
-                    "mode": "multiRow", "enableClickSelection": True,
-                    "enableSelectionWithoutKeys": True, "headerCheckbox": False,
-                },
-                "selectionColumnDef": {"width": 30},
-                "theme": {"function": GRID_THEME},
-            },
-            style={"height": "380px"},
-        ),
+            html.Div(id="briefing", className="briefing"),
+        ]),
+        html.Aside(id="frost-note", className="note"),
+    ], className="lead with-note")
+
+
+def picker(plants, is_phone):
+    return html.Section([
         html.Div([
-            html.Span(id="picked-plants"), " ",
-            html.Button("Select all vegetables", id="select-vegetables", className="text-link"), " · ",
-            html.Button("Select all vegetables and fruit", id="select-edibles", className="text-link"), " · ",
-            html.Button("Clear", id="clear-button", className="text-link"), " · ",
-            html.Button("Export these dates (CSV)", id="export-button", className="text-link"),
-            dcc.Download(id="export-download"),
-        ], className="picked"),
-    ]),
-    html.Aside([
-        html.Strong("What picking does"),
-        html.P("The briefing, the six weeks and the year above follow the plants you pick here."),
-        html.P("Picks last until you close or reload the page."),
-    ], className="note"),
-], className="section with-note")
+            html.H2("Your plants"),
+            dcc.Input(id="plant-search", type="search", placeholder="Search plants by name", debounce=False, className="plant-search"),
+            html.Div([
+                grid_filter("growing-season-filter", "Any season", sorted({p["Season"] for p in plants})),
+                grid_filter("harvest-type-filter", "Any type", sorted({p["Type"] for p in plants})),
+                grid_filter("pollinator-filter", "Any pollinator", [
+                    {"label": "Attracts bees", "value": "bees"},
+                    {"label": "Attracts butterflies", "value": "butterflies"},
+                    {"label": "Attracts hummingbirds", "value": "hummingbirds"},
+                ]),
+            ], className="filters"),
+            dag.AgGrid(
+                id="plant-grid",
+                # Rows are tracked by name, so a selection survives sorting and filtering
+                getRowId="params.data.Plant",
+                rowData=plants,
+                columnDefs=grid_columns(is_phone),
+                defaultColDef={
+                    "filter": "agTextColumnFilter",
+                    "suppressHeaderFilterButton": True,
+                    "suppressHeaderMenuButton": True,
+                    "resizable": False,
+                    "suppressMovable": True,
+                },
+                dashGridOptions={
+                    "rowSelection": {
+                        "mode": "multiRow", "enableClickSelection": True,
+                        "enableSelectionWithoutKeys": True, "headerCheckbox": False,
+                    },
+                    "selectionColumnDef": {"width": 30},
+                    "theme": {"function": GRID_THEME},
+                },
+                style={"height": "380px"},
+            ),
+            html.Div([
+                html.Span(id="picked-plants"), " ",
+                html.Button("Select all vegetables", id="select-vegetables", className="text-link"), " · ",
+                html.Button("Select all vegetables and fruit", id="select-edibles", className="text-link"), " · ",
+                html.Button("Clear", id="clear-button", className="text-link"), " · ",
+                html.Button("Export these dates (CSV)", id="export-button", className="text-link"),
+                dcc.Download(id="export-download"),
+            ], className="picked"),
+        ]),
+        html.Aside([
+            html.Strong("What picking does"),
+            html.P("The briefing, the six weeks and the year above follow the plants you pick here."),
+            html.P("Picks last until you close or reload the page."),
+        ], className="note"),
+    ], className="section with-note")
+
 
 weather = html.Section([html.Div(id="rain"), html.Div(id="ten-days")], className="section weather")
 
@@ -135,17 +151,36 @@ footer = html.Footer([
     html.Div([html.A("How this works", href="/about"), " · ", html.A("Source on GitHub", href=GITHUB)]),
 ], className="footer")
 
+
+def week_page(cities, plants, is_phone):
+    return [
+        masthead("This week"),
+        html.Main([
+            lead(cities),
+            html.Section(id="six-weeks", className="section"),
+            html.Section(id="year", className="section"),
+            picker(plants, is_phone),
+            weather,
+            sun_and_soil,
+        ]),
+        footer,
+    ]
+
+
+def planner_page():
+    return [
+        masthead("Planner"),
+        html.Main(html.Section([
+            html.H1("Plan a bed"),
+            html.P("The bed planner is being built. It isn't ready yet.", className="intro"),
+        ], className="lead")),
+        footer,
+    ]
+
+
 layout = html.Div([
-    dcc.Store(id="selected-plants-store", data=[]),
+    dcc.Store(id="opened"),
     dcc.Store(id="is-phone"),
-    masthead,
-    html.Main([
-        lead,
-        html.Section(id="six-weeks", className="section"),
-        html.Section(id="year", className="section"),
-        picker,
-        weather,
-        sun_and_soil,
-    ]),
-    footer,
-], className="page")
+    dcc.Store(id="selected-plants-store", data=[]),
+    html.Div(id="page", className="page"),
+])

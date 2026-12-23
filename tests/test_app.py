@@ -28,7 +28,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     """Run every callback as the browser would, or only the one that fills `only`.
     Returns {component.property: value}."""
     values = {
-        "city-dropdown.id": "city-dropdown",
+        "opened.data": {"path": "/"},
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
@@ -65,6 +65,27 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     return results
 
 
+def tab(client, path="/"):
+    """What the server builds for an address, as one string."""
+    reply = client.post("/_dash-update-component", json={
+        "output": "page.children", "outputs": {"id": "page", "property": "children"},
+        "inputs": [{"id": "opened", "property": "data", "value": {"path": path}}],
+        "state": [{"id": "is-phone", "property": "data", "value": False}],
+        "changedPropIds": ["opened.data"],
+    })
+    assert reply.status_code == 200
+    return reply.get_json()["response"]["page"]["children"]
+
+
+def find(node, id):
+    """The properties of the component with this id, or None."""
+    if isinstance(node, list):
+        return next(filter(None, (find(n, id) for n in node)), None)
+    if isinstance(node, dict):
+        props = node.get("props", {})
+        return props if props.get("id") == id else find(props.get("children"), id)
+
+
 def text_of(node):
     """All the words in a piece of the page, as a reader would see them."""
     if isinstance(node, list):
@@ -90,13 +111,32 @@ def test_page_loads(client):
     assert client.get("/assets/almanac.css").status_code == 200
 
 
+def test_tabs(client):
+    """Each tab is a real link, and only the open one is marked."""
+    for path, name in [("/", "This week"), ("/planner", "Planner")]:
+        links = re.findall(r"\{'children': '([^']+)', 'href': '(/[a-z]*)'(, 'aria-current': 'page')?\}|"
+                           r"\{'aria-current': 'page', 'children': '([^']+)', 'href': '(/[a-z]*)'\}", str(tab(client, path)[0]))
+        assert [a or d for a, _, _, d, _ in links] == ["This week", "Planner", "How this works"]
+        assert [a or d for a, _, marked, d, _ in links if marked or d] == [name]
+    assert '<a href="/about" aria-current="page">' in client.get("/about").get_data(as_text=True)
+
+
+def test_callback_ids_exist(client):
+    """Dash can't check these at startup, because each tab is built when it's opened."""
+    page = str(client.get("/_dash-layout").get_json()) + str(tab(client)) + str(tab(client, "/planner"))
+    for callback in client.get("/_dash-dependencies").get_json():
+        outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...")]
+        for item in outputs + callback["inputs"] + callback["state"]:
+            assert f"'id': '{item['id']}'" in page, item["id"]
+
+
 @pytest.mark.parametrize("is_phone", [False, True])
 @pytest.mark.parametrize("city", CITIES)
 def test_every_callback_works(client, city, is_phone):
     """An error in one callback leaves a blank section, and nothing else would
     report it."""
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
-    assert str(THIS_YEAR) in results["header-date.children"]
+    assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
              if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel")]
     assert empty == []
@@ -303,11 +343,11 @@ def test_filters_match_the_grid(client):
     """The filters compare text with the grid's own short labels. If one is
     renamed without the other, the filter would hide every plant."""
     from dashboard.callbacks.plants import filter_plant_grid
-    results = run_callbacks(client, "Portland", [])
-    rows = results["plant-grid.rowData"]
+    page = tab(client)
+    rows = find(page, "plant-grid")["rowData"]
     assert len(rows) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
-    assert set(results["growing-season-filter.options"]) == {row["Season"] for row in rows}
-    assert set(results["harvest-type-filter.options"]) == {row["Type"] for row in rows}
+    assert set(find(page, "growing-season-filter")["options"]) == {row["Season"] for row in rows}
+    assert set(find(page, "harvest-type-filter")["options"]) == {row["Type"] for row in rows}
     model = filter_plant_grid("Cool", "Herb", "bees")
     assert {column: rule["filter"] for column, rule in model.items()} == {
         "Season": "Cool", "Type": "Herb", "Pollinators": "bees"}
@@ -316,7 +356,7 @@ def test_filters_match_the_grid(client):
 
 def test_select_all_vegetables(client):
     from dashboard.callbacks.plants import with_vegetables
-    rows = run_callbacks(client, "Portland", [], only="plant-grid.rowData")["plant-grid.rowData"]
+    rows = find(tab(client), "plant-grid")["rowData"]
     basil = [row for row in rows if row["Plant"] == "Basil"]
     plants = pd.read_csv(ROOT / "data" / "plants.csv")
     edible = set(plants[plants["harvest_type"] == "Vegetable/Fruit"]["common_name"])
@@ -399,7 +439,7 @@ def test_charts_label_their_lines(client):
 # ── Footer ────────────────────────────────────────────────────────────────────
 def test_credits(client):
     """Both data providers require a credit with a link."""
-    layout = str(client.get("/_dash-layout").get_json())
+    layout = str(tab(client))
     for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
                  "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
         assert link in layout
@@ -410,4 +450,4 @@ def test_about_page(client):
     page = client.get("/about").get_data(as_text=True)
     for part in ["Known limits", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
         assert part in page
-    assert "/about" in str(client.get("/_dash-layout").get_json())
+    assert "/about" in str(tab(client))

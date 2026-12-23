@@ -5,43 +5,9 @@ from dash import callback, ctx, dcc, Input, Output, Patch, State
 
 from dashboard import helpers
 from dashboard.almanac import MOST_NAMES, name_list, plants_shown
-from dashboard.layout import grid_columns
 
 
 # ── Plant picker ──────────────────────────────────────────────────────────────
-@callback(
-    Output("plant-grid", "rowData"),
-    Output("growing-season-filter", "options"),
-    Output("harvest-type-filter", "options"),
-    Input("plant-grid", "id"),
-)
-def load_plant_grid(_):
-    con = helpers.get_con()
-    df = con.execute("""
-        SELECT
-            common_name AS "Plant",
-            REPLACE(growing_season, ' Season', '') AS "Season",
-            REPLACE(harvest_type, 'Vegetable', 'Veg') AS "Type",
-            CASE WHEN direct_sow THEN 'Direct'
-                 ELSE CAST(CAST(weeks_indoor_before_transplant AS INTEGER) AS VARCHAR) || ' wk indoors'
-            END AS "Sow",
-            CONCAT_WS(', ',
-                CASE WHEN attracts_bees THEN 'bees' END,
-                CASE WHEN attracts_butterflies THEN 'butterflies' END,
-                CASE WHEN attracts_hummingbirds THEN 'hummingbirds' END) AS "Pollinators",
-            is_vegetable AS "Vegetable"
-        FROM plants
-        ORDER BY common_name
-    """).df()
-    con.close()
-    return df.to_dict("records"), sorted(df["Season"].unique()), sorted(df["Type"].unique())
-
-
-@callback(Output("plant-grid", "columnDefs"), Input("is-phone", "data"))
-def size_plant_grid(is_phone):
-    return grid_columns(is_phone)
-
-
 # The grid always holds every plant and hides the ones that don't match. That
 # keeps picked plants picked while you filter for the next one.
 @callback(
