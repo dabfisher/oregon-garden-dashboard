@@ -2,6 +2,8 @@
 # Loads weather data into DuckDB and builds analytical models
 
 import os
+import sys
+from datetime import date
 import duckdb
 import pandas as pd
 
@@ -15,8 +17,14 @@ CSV_HISTORICAL  = os.path.join(_ROOT, "data", "temp_soil_historical.csv")
 CSV_SUN         = os.path.join(_ROOT, "data", "sun_times.csv")
 CSV_PLANTS      = os.path.join(_ROOT, "data", "plants.csv")
 
+# Build for today, or for a date given on the command line:
+#   python scripts/model.py 2027-01-15
+# fromisoformat raises on a bad date, so a typo can't build the wrong year.
+BUILD_DATE = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else date.today()
+
 # Connect to database
 con = duckdb.connect(DB_PATH)
+con.execute(f"SET VARIABLE build_date = DATE '{BUILD_DATE}'")
 
 # ── Raw forecast weather ──────────────────────────────────────────────────────
 con.execute(f"""
@@ -126,26 +134,26 @@ con.execute("""
     )
     SELECT
         city,
-        MAKE_DATE(YEAR(current_date), 1, 1)
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
             + CAST(ROUND(AVG(DAYOFYEAR(last_freeze))) - 1 AS INTEGER)
             AS avg_last_freeze_all_time,
-        MAKE_DATE(YEAR(current_date), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(current_date) - 10
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
+            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 10
                                   THEN DAYOFYEAR(last_freeze) END)) - 1 AS INTEGER)
             AS avg_last_freeze_ten_years,
-        MAKE_DATE(YEAR(current_date), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(current_date) - 5
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
+            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 5
                                   THEN DAYOFYEAR(last_freeze) END)) - 1 AS INTEGER)
             AS avg_last_freeze_five_years,
-        MAKE_DATE(YEAR(current_date), 1, 1)
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
             + CAST(ROUND(AVG(DAYOFYEAR(first_freeze))) - 1 AS INTEGER)
             AS avg_first_freeze_all_time,
-        MAKE_DATE(YEAR(current_date), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(current_date) - 10
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
+            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 10
                                   THEN DAYOFYEAR(first_freeze) END)) - 1 AS INTEGER)
             AS avg_first_freeze_ten_years,
-        MAKE_DATE(YEAR(current_date), 1, 1)
-            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(current_date) - 5
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
+            + CAST(ROUND(AVG(CASE WHEN year >= YEAR(getvariable('build_date')) - 5
                                   THEN DAYOFYEAR(first_freeze) END)) - 1 AS INTEGER)
             AS avg_first_freeze_five_years
     FROM freeze_by_year
@@ -159,7 +167,7 @@ con.execute("""
     CREATE OR REPLACE TABLE avg_temp_daily AS
     SELECT
         city,
-        MAKE_DATE(YEAR(current_date), 1, 1)
+        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
             + CAST(DAYOFYEAR(date) - 1 AS INTEGER) AS date,
         AVG(temp_min)            AS avg_min_temp,
         AVG(temp_max)            AS avg_max_temp,
@@ -167,7 +175,7 @@ con.execute("""
         AVG(soil_temp_7_to_28cm) AS avg_deep_soil_temp
     FROM temp_soil_historical
     GROUP BY city,
-             MAKE_DATE(YEAR(current_date), 1, 1)
+             MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
                  + CAST(DAYOFYEAR(date) - 1 AS INTEGER)
     ORDER BY city, date
 """)
@@ -196,7 +204,7 @@ con.execute("""
       ON tsh.city = sun.city
      AND MONTH(tsh.date) = MONTH(sun.date)
      AND DAY(tsh.date)   = DAY(sun.date)
-    WHERE YEAR(tsh.date) = YEAR(current_date)
+    WHERE YEAR(tsh.date) = YEAR(getvariable('build_date'))
 """)
 
 # ── Planting gantt ────────────────────────────────────────────────────────────
