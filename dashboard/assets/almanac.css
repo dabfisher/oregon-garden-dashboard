@@ -111,6 +111,21 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .today-line span { position: absolute; bottom: 100%; font: 600 12px/1.3 var(--sans); }
 .year-caption { margin-top: 10px; }
 
+/* 6. Your plants */
+.dash-input-container.plant-search { height: 40px; margin-top: 12px; background: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; }
+.dash-input-container.plant-search:focus-within { border-bottom-color: var(--frost); outline: 0; box-shadow: none; }
+.plant-search input.dash-input-element { padding: 0; font-family: var(--sans); font-size: 16px; }
+.plant-search input::placeholder { color: var(--muted); opacity: 1; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0; font-size: 13px; }
+.filters .dash-dropdown { width: auto; flex: 0 1 auto; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; font: inherit; }
+.filters .dash-dropdown-trigger { min-height: 28px; padding: 0; gap: 6px; }
+.filters .dash-dropdown-placeholder { color: var(--muted); }
+.filters .dash-dropdown-trigger-icon { color: var(--muted); fill: none; }
+.grid-plant { font-family: var(--serif); font-size: 16px; }
+.grid-plant, .grid-words { line-height: 1.25 !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+.picked { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.text-link { font: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+
 /* Phones. 768 matches the check in callbacks/header.py. */
 @media (max-width: 767px) {
     .page { padding: 24px 20px 48px; }

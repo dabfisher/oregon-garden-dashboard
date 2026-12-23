@@ -43,7 +43,7 @@ def frame():
         const charts = [...doc.querySelectorAll(".js-plotly-plot")]
             .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
-        const ready = charts === 0 && true && doc.querySelector("#briefing p");
+        const ready = charts === 0 && rows > 0 && doc.querySelector("#briefing p");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();
@@ -125,7 +125,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert page["wide"] == [], f"cut off on the right: {page['wide']}"
         assert page["small"] == [], f"smaller than 12px: {page['small']}"
         # Chrome on Linux rounds the column widths up by 1px
-        assert True, f"{page['gridHidden']}px of the plant picker is cut off"
+        assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
     finally:
         for process in (window, server):
             if process:

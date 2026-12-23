@@ -269,3 +269,28 @@ def test_bars_stay_inside_the_year(client, city):
     bars = re.findall(r"'left': '([\d.]+)%', 'width': '([\d.]+)%'", year)
     assert len(bars) > 300
     assert all(0 <= float(left) and float(left) + float(width) <= 100.5 for left, width in bars)
+
+
+# ── The picker and the export ─────────────────────────────────────────────────
+def test_filters_match_the_grid(client):
+    """The filters compare text with the grid's own short labels. If one is
+    renamed without the other, the filter would hide every plant."""
+    from dashboard.callbacks.plants import filter_plant_grid
+    results = run_callbacks(client, "Portland", [])
+    rows = results["plant-grid.rowData"]
+    assert len(rows) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
+    assert set(results["growing-season-filter.options"]) == {row["Season"] for row in rows}
+    assert set(results["harvest-type-filter.options"]) == {row["Type"] for row in rows}
+    model = filter_plant_grid("Cool", "Herb", "bees")
+    assert {column: rule["filter"] for column, rule in model.items()} == {
+        "Season": "Cool", "Type": "Herb", "Pollinators": "bees"}
+    assert any(row["Season"] == "Cool" and row["Type"] == "Herb" and "bees" in row["Pollinators"] for row in rows)
+
+
+def test_export(client):
+    def lines(city, plants):
+        return run_callbacks(client, city, plants, only="export-download.data")["export-download.data"]["content"].strip().splitlines()
+    assert len(lines("Portland", ["Broccoli"])) == 3  # header, spring, fall
+    assert "choose early varieties and protect" in lines("Astoria", ["Tomato"])[1]
+    # Before anything is picked, it exports the plants on the page
+    assert len(lines("Portland", [])) > 20
