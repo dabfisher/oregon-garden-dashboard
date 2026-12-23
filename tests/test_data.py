@@ -1,7 +1,8 @@
 """Data checks on the DuckDB tables that scripts/model.py builds.
 
-Every check runs twice: on data/weather.db as built today, and on a throwaway
-copy built for 2027, so a new year can't break the models unnoticed.
+Every check runs three times: on data/weather.db as built today, and on throwaway
+copies built for 2027 and 2028 (a leap year), so a new year can't break the
+models unnoticed.
 Run `python scripts/model.py` first.
 """
 
@@ -52,7 +53,7 @@ def build_for(build_date, folder):
     return folder / "data" / "weather.db"
 
 
-@pytest.fixture(scope="module", params=["today", "2027-01-15"])
+@pytest.fixture(scope="module", params=["today", "2027-01-15", "2028-01-15"])
 def built(request, tmp_path_factory):
     """(connection, expected year); expected year is None for today's build."""
     if request.param == "today":
@@ -269,15 +270,49 @@ def test_never_plant_warm_crops_outside_before_the_last_frost(built):
 
 
 def test_dates_land_in_the_build_year(built):
-    """Proves the 2027 build really is 2027, and that each city has all 365
-    days. Without it, a build that ignored the date would still pass."""
+    """Proves the 2027 build really is 2027, and that each city has every day,
+    including February 29, 2028. Without it, a build that ignored the date
+    would still pass."""
     con, year = built
     if year is None:
         pytest.skip("today's database may have been built last year")
     assert con.execute(
         "SELECT DISTINCT YEAR(date) FROM daily_data"
     ).fetchall() == [(year,)]
-    assert scalar(con, "SELECT COUNT(*) FROM daily_data") == CITIES * 365
+    assert scalar(con, "SELECT COUNT(*) FROM daily_data") == CITIES * (366 if year % 4 == 0 else 365)
     assert con.execute(
         "SELECT DISTINCT YEAR(outdoor_start) FROM planting_windows WHERE status = 'ok'"
     ).fetchall() == [(year,)]
+
+
+# The Sundays the clocks change
+CLOCK_CHANGES = {2027: ("03-14", "11-07"), 2028: ("03-12", "11-05")}
+
+
+def test_sun_times_follow_the_years_own_clock_changes(built):
+    """Sun times are stored for 2026, when the clocks changed on March 8 and
+    November 1. Reusing them as they are put other years an hour off for days."""
+    con, year = built
+    if year is None:
+        pytest.skip("the dates below are for 2027 and 2028")
+    spring, fall = (date.fromisoformat(f"{year}-{d}") for d in CLOCK_CHANGES[year])
+
+    def hour_shift(change):
+        """Minutes sunrise and sunset move, from the day before to the day after."""
+        return con.execute("""
+            SELECT DATE_DIFF('minute', b.sunrise, a.sunrise), DATE_DIFF('minute', b.sunset, a.sunset)
+            FROM daily_data b JOIN daily_data a USING (city)
+            WHERE b.date = ? AND a.date = ?
+        """, [change - timedelta(days=1), change + timedelta(days=1)]).fetchall()
+
+    for sunrise, sunset in hour_shift(spring):
+        assert 50 <= sunrise <= 65 and 55 <= sunset <= 70
+    for sunrise, sunset in hour_shift(fall):
+        assert -65 <= sunrise <= -50 and -70 <= sunset <= -55
+    # No other day jumps
+    jumps = con.execute("""
+        SELECT DISTINCT date FROM (
+            SELECT date, ABS(DATE_DIFF('minute', LAG(sunrise) OVER (PARTITION BY city ORDER BY date), sunrise)) AS moved
+            FROM daily_data) WHERE moved > 10 ORDER BY date
+    """).fetchall()
+    assert jumps == [(spring,), (fall,)]

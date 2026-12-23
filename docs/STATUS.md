@@ -2,9 +2,10 @@
 
 **Date:** 2026-12-23 (session 10: all of Phase 3 in one run)
 **Branch:** `phase-3`, local only. One commit per item, named "phase3 #N". Danny reviews at the end; don't merge.
-**Done:** items 1-7: Per-plant planting windows; Honest "What to plant this week"; Watering signal; Lead with the answer; Plant picker; Phone layout; Chart cleanup.
-**Tested:** 142 checks pass, 1 skipped by design. Every chart looked at in Edge for December and a pretend May 20.
-**Next:** item 8: Daylight saving sun times.
+**Done:** items 1-8: Per-plant planting windows; Honest "What to plant this week"; Watering signal; Lead with the answer; Plant picker; Phone layout; Chart cleanup; Daylight saving sun times.
+**Tested:** about 240 checks pass, 2 skipped by design, including builds for 2027 and 2028 (a leap year).
+**Next:** item 9: Freeze card.
+**Item 8 choice:** sun times are moved to the build year in UTC, then read back as Pacific time. It needs no new package and keeps SunriseSunset.io as the source; calculating them ourselves would need a package and give slightly different times.
 **Skipped:** nothing.
 
 **Resume from here:** the full brief is the Phase 3 list in `docs/ROADMAP.md` plus these limits: new packages allowed are `dash-ag-grid` and one small sun-time package; don't touch the weather and history CSVs, the ingest scripts' API calls, `main`, or Render.

@@ -50,7 +50,7 @@ con.execute(f"""
         sunset::TIME             AS sunset,
         morning_twilight::TIME   AS morning_twilight,
         evening_twilight::TIME   AS evening_twilight,
-        solar_noon,
+        solar_noon::TIME         AS solar_noon,
         day_length
     FROM read_csv_auto('{CSV_SUN}')
 """)
@@ -162,49 +162,59 @@ con.execute("""
 """)
 
 # ── Daily historical averages (avg air + soil temp per calendar day) ──────────
-# Subtract 1 from DAYOFYEAR so Jan 1 (day 1) stays as Jan 1, not Jan 2
+# Grouped by month and day, so March 1 is always compared with March 1. February
+# 29 is averaged over past leap years, and kept only when the build year has one.
 con.execute("""
     CREATE OR REPLACE TABLE avg_temp_daily AS
     SELECT
         city,
-        MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-            + CAST(DAYOFYEAR(date) - 1 AS INTEGER) AS date,
+        MAKE_DATE(YEAR(getvariable('build_date')), MONTH(date), DAY(date)) AS date,
         AVG(temp_min)            AS avg_min_temp,
         AVG(temp_max)            AS avg_max_temp,
         AVG(soil_temp_0_7cm)     AS avg_shallow_soil_temp,
         AVG(soil_temp_7_to_28cm) AS avg_deep_soil_temp
     FROM temp_soil_historical
-    GROUP BY city,
-             MAKE_DATE(YEAR(getvariable('build_date')), 1, 1)
-                 + CAST(DAYOFYEAR(date) - 1 AS INTEGER)
+    WHERE NOT (MONTH(date) = 2 AND DAY(date) = 29)
+       OR DAY(LAST_DAY(MAKE_DATE(YEAR(getvariable('build_date')), 2, 1))) = 29
+    GROUP BY city, MONTH(date), DAY(date)
     ORDER BY city, date
 """)
 
 # ── Daily data: join sun times with historical temp averages ──────────────────
-# Match on month + day, not full date: sun times barely change year to year, so
-# one stored year works for any year. The WHERE drops day 366 of past leap years,
-# which avg_temp_daily rolls into next Jan 1 and would otherwise match twice.
+# One stored year of sun times works for any year, because the sun itself barely
+# changes from year to year. The clock does: daylight saving starts and ends on
+# different dates. So move each time to the build year in UTC, then read it back
+# as Pacific time, which applies that year's daylight saving dates.
+con.execute("""
+    CREATE OR REPLACE TEMP MACRO in_build_year(d, t) AS CAST(
+        (
+            ((d + t) AT TIME ZONE 'America/Los_Angeles') AT TIME ZONE 'UTC'
+            + TO_YEARS(CAST(YEAR(getvariable('build_date')) - YEAR(d) AS INTEGER))
+        ) AT TIME ZONE 'UTC' AT TIME ZONE 'America/Los_Angeles'
+    AS TIME)
+""")
 con.execute("""
     CREATE OR REPLACE TABLE daily_data AS
     SELECT
         tsh.date,
         tsh.city,
-        sun.morning_twilight,
-        sun.sunrise,
-        sun.solar_noon,
-        sun.sunset,
-        sun.evening_twilight,
+        in_build_year(sun.date, sun.morning_twilight) AS morning_twilight,
+        in_build_year(sun.date, sun.sunrise)          AS sunrise,
+        in_build_year(sun.date, sun.solar_noon)       AS solar_noon,
+        in_build_year(sun.date, sun.sunset)           AS sunset,
+        in_build_year(sun.date, sun.evening_twilight) AS evening_twilight,
         sun.day_length,
         tsh.avg_min_temp,
         tsh.avg_max_temp,
         tsh.avg_shallow_soil_temp,
         tsh.avg_deep_soil_temp
-    FROM sun_times AS sun
-    JOIN avg_temp_daily AS tsh
-      ON tsh.city = sun.city
-     AND MONTH(tsh.date) = MONTH(sun.date)
-     AND DAY(tsh.date)   = DAY(sun.date)
-    WHERE YEAR(tsh.date) = YEAR(getvariable('build_date'))
+    FROM avg_temp_daily AS tsh
+    JOIN sun_times AS sun
+      ON sun.city = tsh.city
+     AND MONTH(sun.date) = MONTH(tsh.date)
+     -- February 29 uses February 28's sun times, which are within 2 minutes
+     AND DAY(sun.date) = CASE WHEN MONTH(tsh.date) = 2 THEN LEAST(DAY(tsh.date), 28)
+                              ELSE DAY(tsh.date) END
 """)
 
 # ── Frost dates for planting ──────────────────────────────────────────────────

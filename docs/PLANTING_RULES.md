@@ -110,30 +110,30 @@ OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 da
 
 | Plant | City | Before | Now | OSU | Match |
 |---|---|---|---|---|---|
-| Tomato | Portland | Apr 20 to Jul 13 | May 17 to Jul 13 | May | Start close, **end late** (a) |
-| Tomato | Bend | May 17 to Aug 9 | May 28 to Jun 30 | Late May to early Jun | Start close, **end late** (a) |
-| Tomato | Medford | Apr 21 to Jul 14 | May 17 to Jul 25 | Mid-May to early Jun | Start close, **end late** (a) |
+| Tomato | Portland | Apr 20 to Jul 13 | May 16 to Jul 12 | May | Start close, **end late** (a) |
+| Tomato | Bend | May 17 to Aug 9 | May 26 to Jun 30 | Late May to early Jun | Start close, **end late** (a) |
+| Tomato | Medford | Apr 21 to Jul 14 | May 16 to Jul 25 | Mid-May to early Jun | Start close, **end late** (a) |
 | Pepper | Portland | Apr 20 to Jul 13 | May 30 to Jun 27 | May to Jun | Close |
 | Pepper | Bend | May 17 to Aug 9 | Jun 2 to Jun 13 | Mid-May to mid-Jun | Close |
-| Pepper | Medford | Apr 21 to Jul 14 | May 29 to Jul 8 | Mid-May to early Jun | Close, **end late** (a) |
-| Broccoli | Portland | Mar 27 to Aug 4 | Mar 16 to Aug 24 (two windows that meet) | Mar to Aug | Close |
+| Pepper | Medford | Apr 21 to Jul 14 | May 29 to Jul 7 | Mid-May to early Jun | Close, **end late** (a) |
+| Broccoli | Portland | Mar 27 to Aug 4 | Mar 15 to Aug 24 (two windows that meet) | Mar to Aug | Close |
 | Broccoli | Bend | May 17 to Jul 27 | Apr 20 to Jul 12 (two that meet) | Apr, May, Aug | **No August** (b) |
 | Broccoli | Medford | Apr 15 to Jul 8 | Mar 20 to Apr 21; Jun 12 to Aug 6 | Mar to Aug | **Gap** (c) |
-| Lettuce | Portland | Mar 27 to Aug 4 | Mar 17 to May 10; Jul 30 to Sep 23 | Apr to Aug | **Gap, end late** (c) |
+| Lettuce | Portland | Mar 27 to Aug 4 | Mar 17 to May 9; Jul 30 to Sep 23 | Apr to Aug | **Gap, end late** (c) |
 | Lettuce | Bend | May 17 to Jul 27 | Apr 28 to May 11; Jul 20 to Aug 11 | Apr to May | Close, **extra fall window** (d) |
 | Lettuce | Medford | Apr 15 to Jul 8 | Mar 27 to Apr 26; Aug 11 to Sep 5 | Apr to Aug | **Gap** (c) |
-| Pea | Portland | Mar 27 to Aug 4 | Mar 16 to May 15; Jul 20 to Sep 13 | Feb to May | **Starts late, extra fall window** (d, e) |
-| Pea | Bend | May 17 to Jul 27 | Apr 20 to May 12; Jun 19 to Aug 1 | Mid-Apr to May | Close, **extra fall window** (d) |
+| Pea | Portland | Mar 27 to Aug 4 | Mar 15 to May 15; Jul 20 to Sep 13 | Feb to May | **Starts late, extra fall window** (d, e) |
+| Pea | Bend | May 17 to Jul 27 | Apr 20 to May 11; Jun 19 to Aug 1 | Mid-Apr to May | Close, **extra fall window** (d) |
 | Pea | Medford | Apr 15 to Jul 8 | Mar 20 to Apr 28; Jul 16 to Aug 26 | Mid-Feb; midsummer for fall | **Starts late** (e) |
 | Carrot | Portland | Mar 27 to Aug 4 | Mar 17 to Sep 3 (two windows that meet) | Mar to Jul 15 | **Ends 7 weeks late** (f) |
 | Carrot | Bend | May 17 to Jul 27 | Apr 28 to Jul 22 (two that meet) | Mid-Apr to May, Aug to Sep | **Different later dates** (b) |
 | Carrot | Medford | Apr 15 to Jul 8 | Mar 27 to May 1; Jun 22 to Aug 16 | Mar to Jul 25 | **Gap, ends 3 weeks late** (c, f) |
 | Garlic | Portland | Mar 27 to Aug 4 | Oct 16 to Dec 15 | Sep to early Nov (EM 9027: to Feb) | Starts late, ends late (g) |
-| Garlic | Bend | May 17 to Jul 27 | Oct 5 to Nov 10 | Mid-Oct to Nov | Close |
+| Garlic | Bend | May 17 to Jul 27 | Oct 4 to Nov 9 | Mid-Oct to Nov | Close |
 | Garlic | Medford | Apr 15 to Jul 8 | Oct 19 to Dec 14 | Sep to early Nov (EM 9027: to Feb) | Starts late, ends late (g) |
-| Basil | Portland | Mar 30 to May 31 | May 17 to Aug 27 | No date; soil 60°F+ | Start about 2 weeks before 60°F soil |
-| Basil | Bend | May 17 to Jul 18 | May 28 to Aug 14 | No date; soil 60°F+ | Close |
-| Basil | Medford | Apr 15 to Jun 16 | May 17 to Sep 8 | No date; soil 60°F+ | Start about 2 weeks before 60°F soil |
+| Basil | Portland | Mar 30 to May 31 | May 16 to Aug 26 | No date; soil 60°F+ | Start about 2 weeks before 60°F soil |
+| Basil | Bend | May 17 to Jul 18 | May 26 to Aug 14 | No date; soil 60°F+ | Close |
+| Basil | Medford | Apr 15 to Jun 16 | May 16 to Sep 8 | No date; soil 60°F+ | Start about 2 weeks before 60°F soil |
 
 **Why they differ**
 - **(a)** OSU gives the best time; ours is the last date that could still ripen. Late plantings will give a smaller crop.
