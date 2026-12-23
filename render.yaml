@@ -1,0 +1,14 @@
+# The live Render service, written down as code. For reference only: it isn't
+# linked to Render, so editing this file changes nothing there.
+# Don't create or sync a Blueprint from it without asking Danny; that can
+# create new paid services.
+services:
+  - type: web
+    name: oregon-garden-dashboard
+    runtime: python
+    plan: starter
+    region: oregon
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/model.py && gunicorn dashboard.app:server
