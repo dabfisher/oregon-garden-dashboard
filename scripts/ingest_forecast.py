@@ -97,9 +97,11 @@ def run_forecast_ingest():
             logging.error(f"{city} dataframe build failed: {e}")
             continue
 
-    if not all_cities:
-        logging.error("All city fetches failed — aborting ingest safely")
-        return
+    # Stop before touching the CSV: yesterday's complete data beats today's partial data
+    fetched = {df["city"].iloc[0] for df in all_cities if not df.empty}
+    missing = [city for city in cities if city not in fetched]
+    if missing:
+        raise RuntimeError(f"No data for {', '.join(missing)}; keeping previous weather data")
 
     final_df = pd.concat(all_cities, ignore_index=True)
 
@@ -161,7 +163,7 @@ def run_forecast_ingest():
 
     except Exception as e:
         logging.error(f"DuckDB update failed: {e}")
-        return
+        raise
 
     logging.info("Forecast ingest complete")
 
