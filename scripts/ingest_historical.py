@@ -19,14 +19,10 @@ CSV_PATH = os.path.join(_ROOT, "data", "temp_soil_historical.csv")
 TIMEOUT  = 30  # longer timeout — large historical payload
 
 # ── Cities ────────────────────────────────────────────────────────────────────
-cities = {
-    "Portland":   {"latitude": 45.5051, "longitude": -122.6750},
-    "Eugene":     {"latitude": 44.0521, "longitude": -123.0868},
-    "Medford":    {"latitude": 42.3265, "longitude": -122.8756},
-    "Bend":       {"latitude": 44.0582, "longitude": -121.3153},
-    "Astoria":    {"latitude": 46.1879, "longitude": -123.8313},
-    "Hood River": {"latitude": 45.7054, "longitude": -121.5217},
-}
+# One shared list: data/cities.csv. A duplicate city name raises an error here.
+cities = pd.read_csv(
+    os.path.join(_ROOT, "data", "cities.csv"), index_col="city"
+).to_dict("index")
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 logging.basicConfig(

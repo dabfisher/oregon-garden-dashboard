@@ -12,10 +12,11 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CITIES = 6
+CITIES = len(pd.read_csv(ROOT / "data" / "cities.csv"))
 
 # The columns each table is joined, filtered or plotted on.
 KEY_COLUMNS = {
@@ -82,9 +83,9 @@ def test_table_has_rows(built, table):
 
 
 @pytest.mark.parametrize("table", CITY_TABLES)
-def test_exactly_six_cities(built, table):
+def test_exactly_the_listed_cities(built, table):
     """Catches a city lost in a partial API pull or dropped by a join, and a
-    misspelled name that would count as a seventh city."""
+    misspelled name that would count as an extra city."""
     con, _ = built
     assert scalar(con, f"SELECT COUNT(DISTINCT city) FROM {table}") == CITIES
 
@@ -110,11 +111,12 @@ def test_one_row_per_city_and_date(built, table):
     assert duplicates == []
 
 
-def test_planting_gantt_has_42_rows(built):
-    """6 cities x 7 season/harvest groups. Fewer means a group never found a
-    start date, so its bar would be missing from the planting chart."""
+def test_planting_gantt_has_every_row(built):
+    """Each city x 7 season/harvest groups (42 rows for 6 cities).
+    Fewer means a group never found a start date, so its bar would be missing
+    from the planting chart."""
     con, _ = built
-    assert scalar(con, "SELECT COUNT(*) FROM planting_gantt") == 42
+    assert scalar(con, "SELECT COUNT(*) FROM planting_gantt") == CITIES * 7
 
 
 def test_dates_land_in_the_build_year(built):
