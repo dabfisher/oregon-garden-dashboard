@@ -156,3 +156,107 @@ def watering_sentence(week, monday, fallen, coming):
         return "No watering: winter rain covers it."
     more = f", and the next ten days bring about {coming:.1f} more" if coming and round(coming, 1) > 0 else ""
     return f"No watering: {fallen[0]:.1f} inches of rain have fallen since {long_day(fallen[1])}{more}."
+
+
+# ── The next six weeks ────────────────────────────────────────────────────────
+def verb(plant, window, again=False):
+    """('Start', 'indoors')-style words that go around the plant names."""
+    word = outside_label(plant).split()[0]  # Sow, Transplant or Plant
+    if again:
+        return "Sow", "again"
+    if plant["planting_pattern"] in ("fall_planted", "bulb") and window["window_type"] == "Fall":
+        return "Plant", "for next year"
+    return word, "outside, for fall" if window["window_type"] == "Fall" else "outside"
+
+
+def open_now(plan):
+    """What can be done today, one row per kind of job, with each plant's deadline."""
+    jobs = {}
+    for entry in plan:
+        plant = entry["plant"]
+        for status, reason in entry["actions"]:
+            if status not in ACTIVE:
+                continue
+            if status == START_INDOORS:
+                words = ("Start", "indoors")
+            elif status == SOW_AGAIN:
+                words = ("Sow", "again")
+            elif status == FOR_FALL:
+                next_year = plant["planting_pattern"] in ("fall_planted", "bulb")
+                words = ("Plant", "for next year" if next_year else "outside, for fall")
+                reason = "By " + reason.split(" by ")[1].split(",")[0]
+            else:
+                words = (status.split()[0], "outside")
+            warning = entry["warning"] if status != START_INDOORS else None
+            jobs.setdefault(words, []).append((plant["common_name"], reason, warning))
+
+    rows = []
+    for (before, after), items in jobs.items():
+        if len(items) == 1:
+            why = items[0][1] + "."
+        else:
+            why = capitalize("; ".join(f"{in_prose(n)} {r[0].lower()}{r[1:]}" for n, r, _ in items)) + "."
+        warned = [(n, w) for n, _, w in items if w]
+        warning = f"{capitalize(name_list([n for n, _ in warned]))}: {warned[0][1][0].lower()}{warned[0][1][1:]}." if warned else None
+        rows.append({"kind": "indoors" if after == "indoors" else "outside", "dates": [], "when": "Now",
+                     "what": f"{before} {name_list([n for n, _, _ in items])} {after}", "why": why, "warning": warning})
+    order = ["Start", "Sow", "Transplant", "Plant"]
+    return sorted(rows, key=lambda r: (order.index(r["what"].split()[0]), "again" in r["what"]))
+
+
+def six_weeks(plan, soil, safe, today):
+    """Rows for the next six weeks, in date order. soil is {(month, day): average °F}."""
+    end = today + timedelta(days=42)
+    jobs = {}
+    for entry in plan:
+        plant, name = entry["plant"], entry["plant"]["common_name"]
+        for w in entry["windows"]:
+            if w["status"] != "ok":
+                continue
+            for shift in (timedelta(0), timedelta(days=365)):  # January's dates, seen from December
+                start, last = w["outdoor_start"] + shift, w["last_planting_date"] + shift
+                if w["indoor_start"] and today < w["indoor_start"] + shift <= end:
+                    after = "indoors, for fall" if w["window_type"] == "Fall" else "indoors"
+                    jobs.setdefault((w["indoor_start"] + shift, "Start", after), []).append(
+                        (name, f"outside from {day(start)}", plant["weeks_indoor_before_transplant"]))
+                if today < start <= end:
+                    jobs.setdefault((start, *verb(plant, w)), []).append((name, f"by {day(last)}", None))
+                every = w["repeat_every_weeks"]
+                # Only the first repeat: after that it's in the "Now" row, not a new date
+                if every and today < (again := start + timedelta(weeks=every)) <= min(end, last):
+                    jobs.setdefault((again, "Sow", "again"), []).append((name, f"every {every} weeks until {day(last)}", None))
+
+    rows = []
+    for (date, before, after), items in sorted(jobs.items()):
+        reasons = {reason for _, reason, _ in items}
+        shared = reasons.pop() if len(reasons) == 1 else None
+        each = capitalize("; ".join(f"{in_prose(n)} {reason}" for n, reason, _ in items))
+        if before == "Start":
+            weeks = {w for _, _, w in items}
+            why = f"{weeks.pop():g} weeks indoors, then {shared}." if shared and len(weeks) == 1 else f"{each}."
+        elif after == "again":
+            why = f"{capitalize(shared) if shared else each}."
+        else:
+            frost = "Spring frost has usually passed. " if (date.month, date.day) == (safe.month, safe.day) else ""
+            why = (f"{frost}Soil averages {soil[(date.month, date.day)]:.0f}°F by then. "
+                   f"{f'Plant {shared}' if shared else each}.")
+        rows.append({"kind": "indoors" if before == "Start" else "outside", "dates": [date], "when": day(date),
+                     "what": f"{before} {name_list([n for n, _, _ in items])} {after}", "why": why, "warning": None})
+    return rows
+
+
+def with_empty_weeks(rows, today):
+    """Adds a row for each run of weeks with nothing in it, so a gap reads as a
+    fact and not as missing data."""
+    busy = {min((d - today).days // 7, 5) for row in rows for d in row["dates"]}
+    empty, start = [], None
+    for week in range(7):
+        if week < 6 and week not in busy:
+            start = week if start is None else start
+        elif start is not None:
+            first, last = today + timedelta(weeks=start), today + timedelta(days=week * 7 - (week < 6))
+            empty.append({"kind": "empty", "dates": [], "sort": first, "when": f"{day(first)} to {day(last)}",
+                          "what": "Nothing to start or plant", "why": "No planting date falls in these weeks.", "warning": None})
+            start = None
+    result = [{"sort": r["dates"][0], **r} for r in rows] + empty
+    return sorted(result, key=lambda r: r["sort"])

@@ -56,6 +56,24 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .briefing p { margin-top: 16px; font-size: 24px; max-width: 680px; }
 .briefing p:first-child { margin-top: 28px; }
 
+/* 4. The next six weeks */
+.ruler { position: relative; height: 54px; margin-top: 22px; font-size: 12px; color: var(--muted); }
+.ruler-line { position: absolute; left: 0; right: 0; top: 26px; border-top: 1px solid var(--ink); }
+.ruler-today { position: absolute; left: 0; top: 0; font-weight: 600; color: var(--ink); }
+.ruler-week { position: absolute; top: 26px; height: 8px; border-left: 1px solid var(--ink); }
+.ruler-week span { position: absolute; top: 10px; transform: translateX(-50%); white-space: nowrap; }
+.dot { position: absolute; top: 20px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--ground); }
+.dot.outside { background: var(--outside); border-color: var(--outside); }
+.agenda { list-style: none; margin-top: 18px; border-top: 1px solid var(--rule); }
+.agenda li { display: grid; grid-template-columns: 128px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule-light); }
+.when { font-size: 14px; font-weight: 600; }
+.what { line-height: 1.35; }
+.why { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.why .frost { font-weight: 600; }
+.agenda .outside .when { color: var(--outside); }
+.agenda .water .when { color: var(--frost); }
+.agenda .empty .when, .agenda .empty .what { color: var(--muted); }
+
 /* Phones. 768 matches the check in callbacks/header.py. */
 @media (max-width: 767px) {
     .page { padding: 24px 20px 48px; }
@@ -65,4 +83,5 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     h1 { font-size: 36px; }
     h2 { font-size: 26px; }
     .briefing p { font-size: 20px; }
+    .agenda li { grid-template-columns: minmax(0, 1fr); }
 }

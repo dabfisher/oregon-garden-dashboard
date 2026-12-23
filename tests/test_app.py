@@ -189,3 +189,52 @@ def test_watering_sentence():
     text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15)), 2.71)
     assert text == ("No watering: 13.3 inches of rain have fallen since December 15, "
                     "and the next ten days bring about 2.7 more.")
+
+
+# ── The next six weeks ────────────────────────────────────────────────────────
+@pytest.mark.parametrize("day", [date(THIS_YEAR, m, 20) for m in (2, 5, 8, 11)])
+def test_six_weeks_in_every_season(client, monkeypatch, day):
+    pretend(monkeypatch, day)
+    text = text_of(run_callbacks(client, "Portland", [], only="six-weeks.children")["six-weeks.children"])
+    assert {2: "onion", 5: "tomato", 8: "lettuce", 11: "garlic"}[day.month] in text
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_every_date_in_the_six_weeks_is_listed(client, monkeypatch, city):
+    """Compares the list with the planting table itself, month by month. A date
+    missing here is a job someone misses."""
+    import duckdb
+    from dashboard.almanac import COMMON_PLANTS, in_prose
+    rows = duckdb.connect("data/weather.db", read_only=True).execute("""
+        SELECT p.common_name, w.indoor_start, w.outdoor_start FROM planting_windows w JOIN plants p USING (plant_id)
+        WHERE w.city = ? AND w.status = 'ok' AND list_contains(?, p.common_name)
+    """, [city, COMMON_PLANTS]).fetchall()
+    for day in EVERY_SEASON:
+        pretend(monkeypatch, day)
+        agenda = run_callbacks(client, city, [], only="six-weeks.children")["six-weeks.children"][-1]["props"]["children"]
+        listed = {tuple(text_of(cell) for cell in row["props"]["children"][:2]) for row in agenda}
+        for name, *dates in rows:
+            for start in filter(None, dates):
+                for d in (start, start + timedelta(days=365)):
+                    if day < d <= day + timedelta(days=42):
+                        assert any(when == f"{d:%b} {d.day}" and in_prose(name) in what for when, what in listed), (day, name, d)
+
+
+def test_quiet_weeks_say_so(client, monkeypatch):
+    """Late December in Portland has nothing to do for weeks. A blank list
+    would look broken."""
+    pretend(monkeypatch, date(THIS_YEAR, 12, 23))
+    text = text_of(run_callbacks(client, "Portland", [], only="six-weeks.children")["six-weeks.children"])
+    assert "Nothing to start or plant" in text
+    assert "Start" in text  # January's and February's dates, from next year
+    assert "No watering" in text
+
+
+def test_frost_warning_reaches_the_page():
+    from dashboard.almanac import open_now
+    plan = [{"plant": {"common_name": "Tomato", "planting_pattern": "one_window"}, "windows": [],
+             "actions": [("Transplant outside", "By Jul 12")], "warning": "31°F forecast May 22: wait"}]
+    row = open_now(plan)[0]
+    assert row["what"] == "Transplant tomato outside"
+    assert row["why"] == "By Jul 12."
+    assert "31°F forecast May 22: wait" in row["warning"]
