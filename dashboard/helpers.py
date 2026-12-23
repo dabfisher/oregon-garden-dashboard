@@ -1,13 +1,18 @@
 # helpers.py
 # Database connection and time formatting used by the callbacks
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import duckdb
 
 
 def get_con():
     return duckdb.connect("data/weather.db", read_only=True)
+
+
+def today():
+    """Today's date, in one place so a test or preview can pretend it's spring."""
+    return date.today()
 
 
 def time_to_decimal(t):

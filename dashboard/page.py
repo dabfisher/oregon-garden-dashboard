@@ -221,25 +221,31 @@ INDEX_STRING = f"""
             display: block;
             margin-top: 1px;
         }}
-        .plant-card-sow {{
-            font-size: 0.65rem;
-            color: {COLORS["bark"]};
-            display: block;
-            margin-top: 3px;
-        }}
-        .plant-card-viable-good {{
-            font-size: 0.65rem;
+        .plant-card-status {{
+            font-size: 0.75rem;
             font-weight: 700;
-            color: {COLORS["forest"]};
             display: block;
-            margin-top: 4px;
+            margin-top: 5px;
         }}
-        .plant-card-viable-bad {{
-            font-size: 0.65rem;
+        .plant-card-status.go {{ color: {COLORS["forest"]}; }}
+        .plant-card-status.wait {{ color: {COLORS["muted"]}; }}
+        .plant-card-reason {{
+            font-size: 0.7rem;
+            color: {COLORS["text"]};
+            display: block;
+            margin-top: 2px;
+        }}
+        .plant-card-warning {{
+            font-size: 0.7rem;
             font-weight: 700;
             color: {COLORS["terracotta"]};
             display: block;
-            margin-top: 4px;
+            margin-top: 3px;
+        }}
+        .plant-card-icons {{
+            font-size: 0.7rem;
+            display: block;
+            margin-top: 3px;
         }}
 
         /* ── Buttons ── */

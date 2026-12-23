@@ -1,15 +1,22 @@
 # plants.py
 # Plant table, selection, cards, planting windows chart and CSV export
 
-from datetime import datetime
-
 from dash import callback, dcc, html, Input, Output, State
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 
-from dashboard.helpers import get_con
+from dashboard import helpers
+from dashboard.planting_status import ACTIVE, week_plan
 from dashboard.theme import CHART_LAYOUT, COLORS, GANTT_COLORS
+
+
+def pollinator_icons(plant):
+    return "".join(filter(None, [
+        "🐝" if plant["attracts_bees"] else "",
+        "🦋" if plant["attracts_butterflies"] else "",
+        "🌺" if plant["attracts_hummingbirds"] else "",
+    ]))
 
 
 # ── Plant table ───────────────────────────────────────────────────────────────
@@ -26,7 +33,7 @@ from dashboard.theme import CHART_LAYOUT, COLORS, GANTT_COLORS
 def update_plant_table(selected_city, growing_season, harvest_type, pollinator):
     if not selected_city:
         return [], [], [], []
-    con = get_con()
+    con = helpers.get_con()
     season_opts = [{"label": r[0], "value": r[0]} for r in
         con.execute("SELECT DISTINCT growing_season FROM plants ORDER BY growing_season").fetchall()]
     type_opts = [{"label": r[0], "value": r[0]} for r in
@@ -95,56 +102,30 @@ def update_plant_cards(selected_city, selected_plants):
         return []
     if not selected_plants:
         return [html.P(
-            "Select plants below to check this week's viability.",
+            "Select plants below to see what to do with them this week.",
             style={
                 "color": COLORS["muted"], "fontStyle": "italic",
                 "fontSize": "0.72rem", "gridColumn": "1/-1",
             },
         )]
 
-    con = get_con()
-    forecast = con.execute("""
-        SELECT date, temp_max, temp_min FROM six_weeks_weather
-        WHERE city = ? AND date >= CURRENT_DATE AND date < CURRENT_DATE + 7
-        ORDER BY date
-    """, [selected_city]).df()
-    ph = ",".join(["?"] * len(selected_plants))
-    plants = con.execute(f"""
-        SELECT common_name, plant_family, min_viable_temp_f, max_viable_temp_f,
-               attracts_bees, attracts_butterflies, attracts_hummingbirds,
-               CASE WHEN direct_sow THEN 'Direct Sow'
-                    ELSE CAST(weeks_indoor_before_transplant AS VARCHAR) || ' wks indoor'
-               END AS sow_method
-        FROM plants WHERE common_name IN ({ph})
-    """, selected_plants).df()
+    con = helpers.get_con()
+    plan = week_plan(con, selected_city, selected_plants, helpers.today())
     con.close()
 
-    if forecast.empty:
-        return [html.P("No forecast data.", style={"color": COLORS["muted"]})]
-
     cards = []
-    for _, plant in plants.sort_values("common_name").iterrows():
-        viable_days = forecast[
-            (forecast["temp_max"] >= plant["min_viable_temp_f"]) &
-            (forecast["temp_max"] <= plant["max_viable_temp_f"])
-        ].shape[0]
-        good = viable_days >= 4
+    for entry in plan:
+        plant = entry["plant"]
+        (status, reason), *others = entry["actions"]
+        sow = "Direct Sow" if plant["direct_sow"] else f"{plant['weeks_indoor_before_transplant']:g} wks indoor"
         cards.append(html.Div([
             html.Span(plant["common_name"], className="plant-card-name"),
-            html.Span(plant["plant_family"], className="plant-card-family"),
-            html.Span(plant["sow_method"], className="plant-card-sow"),
-            html.Span(
-                f"{viable_days}/7 ✓" if good else f"{viable_days}/7 ✗",
-                className="plant-card-viable-good" if good else "plant-card-viable-bad",
-            ),
-            html.Span(
-                " ".join(filter(None, [
-                    "🐝" if plant.get("attracts_bees") else "",
-                    "🦋" if plant.get("attracts_butterflies") else "",
-                    "🌺" if plant.get("attracts_hummingbirds") else "",
-                ])),
-                style={"fontSize": "0.7rem", "display": "block", "marginTop": "2px"},
-            ),
+            html.Span(f"{plant['plant_family']} · {sow}", className="plant-card-family"),
+            html.Span(status, className="plant-card-status " + ("go" if status in ACTIVE else "wait")),
+            html.Span(reason, className="plant-card-reason"),
+            *[html.Span(f"Also: {s[0].lower()}{s[1:]}. {r}", className="plant-card-reason") for s, r in others],
+            html.Span(f"❄ {entry['warning']}", className="plant-card-warning") if entry["warning"] else None,
+            html.Span(pollinator_icons(plant), className="plant-card-icons"),
         ], className="plant-card"))
 
     return cards
@@ -160,8 +141,8 @@ def update_gantt(selected_city, selected_plants):
     if not selected_city:
         return {}
     if not selected_plants:
-        year = datetime.now().year
-        today_str = datetime.now().strftime("%Y-%m-%d")
+        year = helpers.today().year
+        today_str = helpers.today().strftime("%Y-%m-%d")
         # Dummy invisible scatter to force datetime x-axis type
         fig = go.Figure(go.Scatter(
             x=[f"{year}-01-01", f"{year}-12-31"],
@@ -205,7 +186,7 @@ def update_gantt(selected_city, selected_plants):
         )
         return fig
 
-    con = get_con()
+    con = helpers.get_con()
     ph = ",".join(["?"] * len(selected_plants))
     df = con.execute(f"""
         SELECT p.common_name, p.growing_season,
@@ -231,11 +212,7 @@ def update_gantt(selected_city, selected_plants):
     previous_end = {}       # common_name -> end of its earlier window
     for _, row in df.iterrows():
         name = row["common_name"]
-        icons = "".join(filter(None, [
-            "🐝" if row.get("attracts_bees") else "",
-            "🦋" if row.get("attracts_butterflies") else "",
-            "🌺" if row.get("attracts_hummingbirds") else "",
-        ]))
+        icons = pollinator_icons(row)
         if icons:
             pollinator_labels[name] = {"icons": icons}
 
@@ -288,7 +265,7 @@ def update_gantt(selected_city, selected_plants):
         )
 
     # Static full-year x-axis — always Jan 1 to Dec 31 of current year
-    year = datetime.now().year
+    year = helpers.today().year
     fig.update_xaxes(
         range=[f"{year}-01-01", f"{year}-12-31"],
         tickformat="%b",
@@ -313,7 +290,7 @@ def update_gantt(selected_city, selected_plants):
         )
 
     # Today marker
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    today_str = helpers.today().strftime("%Y-%m-%d")
     fig.add_shape(
         type="line", xref="x", yref="paper",
         x0=today_str, x1=today_str, y0=0, y1=1,
@@ -346,7 +323,7 @@ def update_gantt(selected_city, selected_plants):
 def export_selected_plants(_, selected_plants, selected_city):
     if not selected_plants:
         return None
-    con = get_con()
+    con = helpers.get_con()
     ph = ",".join(["?"] * len(selected_plants))
     df = con.execute(f"""
         SELECT p.common_name AS "Plant", p.plant_family AS "Family",

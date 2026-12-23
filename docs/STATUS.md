@@ -1,20 +1,12 @@
 # Status
 
-**Date:** 2026-12-23 (session 9)
-**Branch + last commit:** `feat/planting-windows`, pull request open, not merged.
-**Done:** each plant has its own planting windows (table `planting_windows`), replacing the 7 group averages. The planting chart and CSV export use them and show both windows for spring + fall crops. Rules, sources and OSU spot check: `docs/PLANTING_RULES.md`.
+**Date:** 2026-12-23 (session 10: all of Phase 3 in one run)
+**Branch:** `phase-3`, local only. One commit per item, named "phase3 #N". Danny reviews at the end; don't merge.
+**Done:** items 1-2: Per-plant planting windows; Honest "What to plant this week".
+**Tested:** 125 checks pass, 1 skipped by design, including a 2027 build.
+**Next:** item 3: Watering signal.
+**Skipped:** nothing.
 
-**Fix worth an interview story:** average frost dates put tender plants out too early (Medford Apr 3; OSU says about May 1). Switching to a date that's safe in 9 of 10 years, over 30 years, gave Apr 24. For Bend it gives May 26; OSU says Jun 1.
+**Resume from here:** the full brief is the Phase 3 list in `docs/ROADMAP.md` plus these limits: new packages allowed are `dash-ag-grid` and one small sun-time package; don't touch the weather and history CSVs, the ingest scripts' API calls, `main`, or Render.
 
-**Tested:** 112 checks pass, 1 skipped, including a 2027 build. Planting charts compared before and after in Edge for all 6 cities, no browser errors.
-
-**Big mismatches with OSU**
-- **Astoria tomatoes, peppers and winter squash:** we find no workable window; OSU gives May or June dates. The page now says "Marginal: choose early varieties and protect".
-- **Carrots in Portland:** our last date is Sep 3; OSU stops Jul 15.
-- **Onions:** our last dates run into summer; OSU says March to May. They need long spring days, which we don't model.
-
-**Decision needed:** merge now (**my pick**: the new dates are closer to OSU than the live ones) or review the rules doc first.
-
-**Risks:** Danny hasn't reviewed the rules or patterns yet (20 plants to check are in the rules doc). If `WEB_CONCURRENCY` goes above 1, the app has no database.
-
-**Next 20-minute task:** review the rules doc, then merge. After that: "What to plant this week". Check the 5:55 and 6:00am jobs in the Render logs on 2026-12-24.
+**Known mismatches with OSU** (details in `docs/PLANTING_RULES.md`): Astoria tomatoes and peppers, late carrot dates in Portland, late onion dates.

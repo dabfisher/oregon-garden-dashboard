@@ -8,7 +8,7 @@ Run `python scripts/model.py` first.
 import shutil
 import subprocess
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
@@ -16,6 +16,8 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from dashboard.planting_status import OUTSIDE, SOW_AGAIN, load_plants, plant_actions  # noqa: E402
 CITIES = len(pd.read_csv(ROOT / "data" / "cities.csv"))
 
 # The columns each table is joined, filtered or plotted on.
@@ -233,6 +235,22 @@ def test_tender_plants_wait_for_the_frost_date(built):
         WHERE (p.min_viable_temp_f >= 45 OR p.growing_season = 'Warm Season')
           AND w.outdoor_start < f.late_spring_frost
     """).fetchall() == []
+
+
+def test_never_plant_warm_crops_outside_before_the_last_frost(built):
+    """The most costly wrong advice: one frost kills the plants. Checks every
+    warm-season plant, in every city, on every day up to the frost date."""
+    con, _ = built
+    warm = [r[0] for r in con.execute(
+        "SELECT common_name FROM plants WHERE growing_season = 'Warm Season'").fetchall()]
+    for city, frost in con.execute("SELECT city, late_spring_frost FROM frost_dates").fetchall():
+        plants = load_plants(con, city, warm)
+        assert len(plants) == len(warm)
+        for n in range((frost - date(frost.year, 1, 1)).days):
+            day = date(frost.year, 1, 1) + timedelta(days=n)
+            for plant, windows in plants:
+                told = {status for status, _ in plant_actions(plant, windows, day)}
+                assert not told & {*OUTSIDE, SOW_AGAIN}, f"{plant['common_name']} in {city} on {day}"
 
 
 def test_dates_land_in_the_build_year(built):
