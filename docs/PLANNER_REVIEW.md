@@ -76,3 +76,30 @@ On https://oregon-garden-dashboard.onrender.com:
 - **Limit:** clearing a box right after typing something unusable, such as -3, keeps the last good count instead of 0. The page says which count it kept.
 
 **Fixing these turned up one more, in saving:** opening a tab saved the plan it had just read, which could overwrite a newer one and reload the other tab while you typed. Now a page saves only after a change, or when it was opened from a link.
+
+---
+
+# Spacing data: review
+
+Pull request 1 of 3, 2026-12-23. The page doesn't change yet; the planner starts using these numbers in the next one.
+
+`data/plant_spacing.csv` gives every plant a count per square foot, with its source. 93 come straight from a chart, 110 are worked out from published inches, and 81 are estimates. [SPACING.md](SPACING.md) explains the rules and weak spots.
+
+## Check it in 5 minutes
+1. Run `python scripts/check_spacing.py`. It should say "no problems" and list the 20 biggest changes.
+2. Open [data/plant_spacing.csv](../data/plant_spacing.csv) and pick three plants you know. Click each `source_url` and find the number.
+3. Filter `confidence` to "estimated" and skim the notes. Those 81 are the ones to doubt.
+
+## Biggest changes
+| Plants | Before | Now |
+|---|---|---|
+| Carrots, radishes, arugula, parsnips, green onions | 1 to a square | 16 to a square |
+| Beans, beets, spinach, garlic, onions | 1 to a square | 9 to a square |
+| Lettuce, basil, chard, corn | 1 (chard 2 squares each) | 4 to a square |
+| Broccoli, cabbage, cauliflower, eggplant | 4 squares each | 1 square each |
+| Cucumber | 9 squares each | about 2 on the ground, 1 on a trellis |
+
+## Not sure about
+- **Potatoes** are 1 to a square, but UC's chart says 4.
+- **Phipps Conservatory** isn't a university Extension. It's the only chart I could open that gives trellis counts for beans, squash and melons.
+- **A vine's space comes from farm-style rows,** as you asked, so it may look too big in a bed.
