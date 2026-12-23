@@ -23,14 +23,15 @@ KEY_COLUMNS = {
     "raw_weather": ["city", "date"],
     "temp_soil_historical": ["city", "date"],
     "sun_times": ["city", "date"],
-    "plants": ["plant_id", "growing_season", "harvest_type"],
+    "plants": ["plant_id", "growing_season", "harvest_type", "planting_pattern"],
     "six_weeks_weather": ["city", "date"],
     "irrigation_tracker": ["city", "week_start"],
     "avg_freeze_dates": ["city", "avg_last_freeze_all_time"],
     "avg_temp_daily": ["city", "date"],
     "daily_data": ["city", "date"],
-    "planting_gantt": ["city", "growing_season", "harvest_type",
-                       "planting_start", "outdoor_start", "planting_end"],
+    "frost_dates": ["city", "late_spring_frost", "early_fall_frost", "avg_first_freeze"],
+    # Dates are checked separately: a plant with no window has empty ones.
+    "planting_windows": ["city", "plant_id", "window_name", "status"],
 }
 CITY_TABLES = [t for t, columns in KEY_COLUMNS.items() if "city" in columns]
 
@@ -111,12 +112,99 @@ def test_one_row_per_city_and_date(built, table):
     assert duplicates == []
 
 
-def test_planting_gantt_has_every_row(built):
-    """Each city x 7 season/harvest groups (42 rows for 6 cities).
-    Fewer means a group never found a start date, so its bar would be missing
-    from the planting chart."""
+PATTERNS = {"one_window", "repeat_sowing", "spring_and_fall", "fall_planted",
+            "perennial", "ornamental_bulb"}
+
+
+def test_every_plant_has_a_known_pattern(built):
+    """model.py picks the rules by pattern, so a typo would match no rule and
+    mark the plant as unsuited to every city."""
     con, _ = built
-    assert scalar(con, "SELECT COUNT(*) FROM planting_gantt") == CITIES * 7
+    found = {row[0] for row in con.execute("SELECT DISTINCT planting_pattern FROM plants").fetchall()}
+    assert found == PATTERNS
+
+
+def test_every_plant_and_city_has_a_row(built):
+    """A plant missing here vanishes from the chart with no explanation."""
+    con, _ = built
+    missing = con.execute("""
+        SELECT c.city, p.common_name
+        FROM plants p CROSS JOIN frost_dates c
+        LEFT JOIN planting_windows w ON w.city = c.city AND w.plant_id = p.plant_id
+        WHERE w.plant_id IS NULL
+    """).fetchall()
+    assert missing == []
+
+
+def test_windows_run_forwards(built):
+    """Start indoors, then plant outside, then stop. A backwards window draws
+    a bar in the wrong place."""
+    con, _ = built
+    bad = con.execute("""
+        SELECT city, plant_id, window_name FROM planting_windows
+        WHERE status = 'ok'
+          AND (outdoor_start IS NULL OR last_planting IS NULL
+               OR outdoor_start >= last_planting OR indoor_start >= outdoor_start)
+    """).fetchall()
+    assert bad == []
+
+
+def test_plants_without_a_window_have_no_dates(built):
+    """'Season too short' next to real dates would contradict itself. Most
+    plants must still have a window, or a broken rule could pass as weather."""
+    con, _ = built
+    assert scalar(con, """
+        SELECT COUNT(*) FROM planting_windows
+        WHERE status <> 'ok' AND (outdoor_start IS NOT NULL OR last_planting IS NOT NULL)
+    """) == 0
+    # Astoria's cool summers rule out about 1 in 8 plants; other cities far fewer.
+    share = scalar(con, """
+        SELECT MAX(share) FROM (
+            SELECT AVG(CASE WHEN status <> 'ok' THEN 1.0 ELSE 0 END) AS share
+            FROM planting_windows GROUP BY city)
+    """)
+    assert share < 0.2
+
+
+@pytest.mark.parametrize("pattern", ["spring_and_fall", "fall_planted"])
+def test_fall_window_exists(built, pattern):
+    """The point of these patterns is the fall planting."""
+    con, _ = built
+    missing = con.execute("""
+        SELECT c.city, p.common_name
+        FROM plants p CROSS JOIN frost_dates c
+        WHERE p.planting_pattern = ?
+          AND NOT EXISTS (
+              SELECT 1 FROM planting_windows w
+              WHERE w.city = c.city AND w.plant_id = p.plant_id AND w.window_name = 'Fall')
+    """, [pattern]).fetchall()
+    assert missing == []
+
+
+def test_two_windows_never_overlap(built):
+    """Overlapping bars hide each other on the chart."""
+    con, _ = built
+    assert con.execute("""
+        SELECT s.city, s.plant_id
+        FROM planting_windows s
+        JOIN planting_windows f USING (city, plant_id)
+        WHERE s.window_name = 'Spring' AND f.window_name = 'Fall'
+          AND s.last_planting >= f.outdoor_start
+    """).fetchall() == []
+
+
+def test_tender_transplants_wait_for_the_frost_date(built):
+    """plants.csv lists melons as going out a week before the last frost,
+    which would kill them. The model must override that."""
+    con, _ = built
+    assert con.execute("""
+        SELECT w.city, p.common_name
+        FROM planting_windows w
+        JOIN plants p USING (plant_id)
+        JOIN frost_dates f USING (city)
+        WHERE p.min_viable_temp_f >= 45 AND NOT p.direct_sow
+          AND w.outdoor_start < f.late_spring_frost
+    """).fetchall() == []
 
 
 def test_dates_land_in_the_build_year(built):
@@ -130,5 +218,5 @@ def test_dates_land_in_the_build_year(built):
     ).fetchall() == [(year,)]
     assert scalar(con, "SELECT COUNT(*) FROM daily_data") == CITIES * 365
     assert con.execute(
-        "SELECT DISTINCT YEAR(outdoor_start) FROM planting_gantt"
+        "SELECT DISTINCT YEAR(outdoor_start) FROM planting_windows WHERE status = 'ok'"
     ).fetchall() == [(year,)]
