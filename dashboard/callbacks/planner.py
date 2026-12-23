@@ -137,19 +137,29 @@ def fit_sentence(plan, who):
     def squares(n):
         return f"{n} square{'' if n == 1 else 's'}"
 
-    are = "is" if plan["free"] == 1 else "are"
-    names = name_list([p["name"] for p in plan["left_out"]], 3) if plan["left_out"] else ""
-    too_big = [p["name"] for p in plan["left_out"] if p["too_big"]]
-    if too_big:
-        return f"This bed is too small for {name_list(too_big, 3)}.", False
-    if plan["over"]:
-        spare = f" {plan['free']} {are} still free, but not in the right shape for {names}." if plan["free"] else ""
-        return f"{who} are over by {squares(plan['over'])}.{spare}", False
-    if any(p["trellis"] for p in plan["left_out"]):
-        names = name_list([p["name"] for p in plan["left_out"] if p["trellis"]], 3)
-        return f"The trellis is full, with no room for {names}. {squares(plan['free']).capitalize()} {are} free in the rest of the bed.", False
-    if plan["left_out"]:
-        return f"{squares(plan['free'])} {are} free, but this layout has no room for {names}.", False
+    def names(trellis, too_big):
+        found = [p["name"] for p in plan["left_out"] if (p["trellis"], p["too_big"]) == (trellis, too_big)]
+        return name_list(found, 3) if found else ""
+
+    free, are = plan["free"], "is" if plan["free"] == 1 else "are"
+    # Each limit is named on its own, because the answer to each is different
+    said = [text.format(names(*which)) for text, which in [
+        ("The trellis is too short for {}.", (True, True)),
+        ("The trellis is full, with no room for {}.", (True, False)),
+        ("This bed is too small for {}.", (False, True)),
+    ] if names(*which)]
+    no_room = names(False, False)
+    if no_room and plan["over"]:
+        said.append(f"The bed is also over by {squares(plan['over'])}." if said else f"{who} are over by {squares(plan['over'])}.")
+        if free:
+            said.append(f"{free} {are} still free, but not in the right shape for {no_room}.")
+    elif no_room:
+        said.append(f"There's also no room for {no_room}." if said else
+                    f"{squares(free)} {are} free, but this layout has no room for {no_room}.")
+    elif free and any(p["trellis"] for p in plan["left_out"]):
+        said.append(f"{squares(free)} {are} free in the rest of the bed.")
+    if said:
+        return " ".join(said), False
     if not plan["blocks"]:
         return "Nothing is in the bed yet.", True
     return (f"{who} fit, with {squares(plan['free'])} free." if plan["free"] else f"{who} fit exactly."), True

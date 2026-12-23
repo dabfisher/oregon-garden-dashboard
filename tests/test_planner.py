@@ -166,9 +166,11 @@ def test_every_plant_fits_somewhere_in_both_modes():
     assert TALL <= set(PLANTS["common_name"])
 
 
+@pytest.mark.parametrize("mode", ["out", "up"])
 @pytest.mark.parametrize("count", [1, 999])
-def test_the_biggest_bed_is_quick(count):
-    plants = [(plant(p.common_name, p.ground_per_sq_ft, p.needs_support), count) for p in PLANTS.itertuples()]
+def test_the_biggest_bed_is_quick(count, mode):
+    plants = [((p.common_name, spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft)[mode],
+                p.needs_support), count) for p in PLANTS.itertuples()]
     start = time.perf_counter()
     bed(20, 40, *plants)
     assert time.perf_counter() - start < 2

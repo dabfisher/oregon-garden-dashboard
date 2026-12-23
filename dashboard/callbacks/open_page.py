@@ -78,9 +78,16 @@ def open_page(opened, is_phone):
     spaces = helpers.plant_spaces(con)
     con.close()
 
+    def without_starting_counts(plan):
+        # The page leaves these out too. If they came in, opening it would look like a change.
+        counts = plan["bed"]["counts"]
+        plan["bed"]["counts"] = {name: n for name, n in counts.items() if n != spaces[name]["start"]}
+        return plan
+
     # A link wins over what's saved
-    saved = clean(opened.get("saved"), cities, plant_ids)
-    plan = from_link(opened.get("query"), cities, plant_ids) or saved
+    saved = without_starting_counts(clean(opened.get("saved"), cities, plant_ids))
+    linked = from_link(opened.get("query"), cities, plant_ids)
+    plan = without_starting_counts(linked) if linked else saved
     replaced = plan != saved and saved != clean(None, cities, plant_ids)
     can_save = opened.get("canSave", True)
     if opened["path"].rstrip("/") == "/planner":
