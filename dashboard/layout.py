@@ -229,9 +229,9 @@ def planner_page(plan, spaces, replaced, can_save):
                     ], className="intro"),
                     html.P(id="bed-help", className="caption", role="alert"),
                     dcc.RadioItems(
-                        id="spacing", value="recommended", className="spacing",
-                        options=[{"label": "Recommended spacing", "value": "recommended"},
-                                 {"label": "Grow up: vertical square foot (next)", "value": "vertical", "disabled": True}],
+                        id="spacing", value=bed["mode"], className="spacing",
+                        options=[{"label": "Grow out: no supports", "value": "out"},
+                                 {"label": "Grow up: climbers on a trellis", "value": "up"}],
                     ),
                 ]),
                 html.Aside([
@@ -239,6 +239,7 @@ def planner_page(plan, spaces, replaced, can_save):
                     html.P("Each square is one foot. It holds one or more small plants, such as 16 carrots or 4 lettuces. A big plant takes several squares. "
                            "Tall plants go toward the north edge when they fit there, so they shade the rest less."),
                     html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once."),
+                    html.P(id="bed-trellis"),
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([

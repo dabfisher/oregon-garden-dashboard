@@ -40,16 +40,17 @@ clientside_callback(
 # Dash sends nothing for a number out of range, the same as for an empty box, so this
 # looks at the box itself. Empty means none; anything else unusable keeps the last count.
 clientside_callback(
-    """function(width, length, counts, ids, old, spaces) {
+    """function(width, length, mode, counts, ids, old, spaces) {
         const whole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
         const bed = {
             width: whole(width, 1, 20) ? width : old.width,
             length: whole(length, 1, 40) ? length : old.length,
+            mode: mode,
             counts: {...old.counts},
         };
         const kept = [], each = [], totals = [];
         ids.forEach((id, i) => {
-            const start = spaces[id.plant].start, space = spaces[id.plant].out;
+            const start = spaces[id.plant].start, space = spaces[id.plant][mode];
             const before = old.counts[id.plant] ?? start, block = space.across * space.deep;
             let count = counts[i];
             if (!whole(count, 0, 999)) {
@@ -75,6 +76,7 @@ clientside_callback(
     Output({"type": "total", "plant": ALL}, "children"),
     Input("bed-width", "value"),
     Input("bed-length", "value"),
+    Input("spacing", "value"),
     Input({"type": "count", "plant": ALL}, "value"),
     State({"type": "count", "plant": ALL}, "id"),
     State("bed-store", "data"),
@@ -94,6 +96,7 @@ clientside_callback(
     Output("bed-left-out", "children"),
     Output("bed-free", "children"),
     Output("bed-rows", "className"),
+    Output("bed-trellis", "children"),
     Input("bed-store", "data"),
     Input("selected-plants-store", "data"),
     State("is-phone", "data"),
@@ -106,7 +109,7 @@ def draw_bed(bed, picked, is_phone):
     con.close()
     counts = {name: bed["counts"].get(name, spaces[name]["start"]) for name in names}
     width, length = bed["width"], bed["length"]
-    plan = plan_bed(width, length, [(name, spaces[name]["out"], needs_support[name], counts[name]) for name in names])
+    plan = plan_bed(width, length, [(name, spaces[name][bed["mode"]], needs_support[name], counts[name]) for name in names])
     squares = width * length
 
     fit, fits = fit_sentence(plan, "Your picks" if picked else "The 20 starter plants")
@@ -118,7 +121,15 @@ def draw_bed(bed, picked, is_phone):
         left_out_sentence(plan["left_out"]),
         str(plan["free"]),
         "bed-rows numbered" if numbered else "bed-rows",
+        trellis_sentence(plan) if bed["mode"] == "up" else "",
     )
+
+
+def trellis_sentence(plan):
+    on_it = list(dict.fromkeys(b["name"] for b in plan["blocks"] if b["trellis"]))
+    if not on_it:
+        return "Nothing in this bed is on a trellis."
+    return f"The green line along the north edge is a trellis. On it: {name_list(on_it)}."
 
 
 def fit_sentence(plan, who):
@@ -134,6 +145,9 @@ def fit_sentence(plan, who):
     if plan["over"]:
         spare = f" {plan['free']} {are} still free, but not in the right shape for {names}." if plan["free"] else ""
         return f"{who} are over by {squares(plan['over'])}.{spare}", False
+    if any(p["trellis"] for p in plan["left_out"]):
+        names = name_list([p["name"] for p in plan["left_out"] if p["trellis"]], 3)
+        return f"The trellis is full, with no room for {names}. {squares(plan['free']).capitalize()} {are} free in the rest of the bed.", False
     if plan["left_out"]:
         return f"{squares(plan['free'])} {are} free, but this layout has no room for {names}.", False
     if not plan["blocks"]:
@@ -185,15 +199,19 @@ def draw(plan, width, length, names, is_phone):
     blocks = [html.Div(label(b), className="block", title=f"{b['name']}, {b['plants']}" if b["plants"] > 1 else b["name"], style={
         "gridArea": f"{b['row'] + 1} / {b['col'] + 1} / span {b['deep']} / span {b['across']}"}) for b in plan["blocks"]]
 
+    trellis = sum(b["across"] for b in plan["blocks"] if b["trellis"])
+    if trellis:
+        blocks.append(html.Div(className="trellis", style={"gridArea": f"1 / 1 / span 1 / span {trellis}"}))
+
     in_bed = {}
     for b in plan["blocks"]:
         in_bed[b["name"]] = in_bed.get(b["name"], 0) + b["plants"]
     summary = ", ".join(f"{n} {in_prose(name)}" for name, n in in_bed.items()) or "nothing planted"
     size = {"maxWidth": f"{math.floor(length * min(90, 720 / length, 900 / width))}px"}
     drawing = [
-        html.Div([html.Span("North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
+        html.Div([html.Span("North, with a trellis" if trellis else "North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
         html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="img",
-                 **{"aria-label": f"Bed plan, {width} by {length} feet, from the north edge: {summary}. {plan['free']} square{'' if plan['free'] == 1 else 's'} free."},
+                 **{"aria-label": f"Bed plan, {width} by {length} feet, from the north edge: {summary}.{' A trellis runs along the north edge.' if trellis else ''} {plan['free']} square{'' if plan['free'] == 1 else 's'} free."},
                  style={**size, "aspectRatio": f"{length} / {width}", "gridTemplateColumns": f"repeat({length}, minmax(0, 1fr))",
                         "gridTemplateRows": f"repeat({width}, minmax(0, 1fr))"}),
         html.Div([html.Span("South"), html.Span(f"{width} ft deep")], className="bed-edge", style=size),

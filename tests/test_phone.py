@@ -38,7 +38,7 @@ from dashboard.app import app
 def frame():
     return """<script>
     localStorage.setItem("garden-plan", JSON.stringify({city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
-        bed: {width: 4, length: 8, counts: {Tomato: 2}}}));
+        bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 2}}}));
     const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
     </script>
     <iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
@@ -97,6 +97,7 @@ def frame():
                     box.dispatchEvent(new view.Event("input", {bubbles: true}));
                 };
                 type("Basil", "9");
+                [...other.querySelectorAll("#spacing input")][1].click();
                 setTimeout(() => type("Garlic", "1500"), 700);  // too many, so it stays 9
                 setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
@@ -166,12 +167,12 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         # Chrome on Linux rounds the column widths up by 1px
         assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
 
-        plan = {"city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "counts": {"Tomato": 2}}}
+        plan = {"city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
         assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
         assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
         assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
         assert page["reloaded"], "the second tab kept its old plan"
-        assert page["bed"] == {"width": 6, "length": 8, "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
+        assert page["bed"] == {"width": 6, "length": 8, "mode": "up", "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
         assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
         assert page["help"].endswith("Garlic is still 9.")
         assert page["squares"] == "48 squares"
