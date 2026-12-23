@@ -651,7 +651,7 @@ def update_temp_precip(selected_city):
         SELECT week_start, total_rainfall, irrigation_status
         FROM irrigation_tracker
         WHERE city = ?
-        ORDER BY week_start DESC LIMIT 5
+        ORDER BY week_start
     """, [selected_city]).df()
 
     # Weekly avg temps from six_weeks_weather (last 30 days)

@@ -1,5 +1,5 @@
 # ingest_forecast.py
-# Pulls 30 days historical + 7 day forecast weather data
+# Pulls 30 days historical + 10 day forecast weather data
 # for 6 Oregon cities from the Open-Meteo API
 # saves to data/weather_raw.csv and rebuilds affected DB tables
 
@@ -66,7 +66,7 @@ def run_forecast_ingest():
             f"&precipitation_unit=inch"
             f"&timezone=America/Los_Angeles"
             f"&past_days=30"
-            f"&forecast_days=7"
+            f"&forecast_days=10"
         )
 
         try:
