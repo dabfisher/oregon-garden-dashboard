@@ -1,23 +1,23 @@
 # Status
 
 **Date:** 2026-12-23 (session 1)
-**Branch + last commit:** `docs/session-1-audit` @ `44d0e2e` (plus the commit adding this file). Not pushed.
-**Done:** app runs in `.venv` on Python 3.15; `duckdb` 2.0.1 and `pandas` 3.1.2 pinned; `docs/AUDIT.md` written.
+**Branch + last commit:** `docs/session-1-audit` @ `449e852` (plus the commit updating these docs). Not pushed.
+**Done:** app runs on Python 3.15, DuckDB 2.0.1, pandas 3.1.2; `docs/AUDIT.md` written; 2027 rollover fixed.
+**Decided:** match sun times on city + month + day, ignoring year. Revisit if accuracy becomes a concern.
 
 **Tested**
-- Model build: all tables populated. App: 13 of 13 callbacks return 200. Not checked by eye in a browser.
+- Rollover fix: 2026 output identical to before. Simulated 2027 and 2028: `daily_data` 2,190 rows, `planting_gantt` 42, all 13 app callbacks return 200. Not checked by eye in a browser.
 - Live forecast pull: works, 6 of 6 cities (scratch copy; the committed CSV still ends 2026-03-06).
-- 2027 date: `daily_data` and `planting_gantt` are empty, with no error.
-- 6am job: fails every run with a swallowed NameError. Restoring the import fixed it in a scratch copy.
+- 6am job: still fails every run with a swallowed NameError. Restoring the import fixed it in a scratch copy.
 
-**Decision needed: how to fix the 2027 rollover (due Jan 1)**
-- A. Rerun `ingest_sun.py` each January. No code change, but it breaks again every year.
-- B. Join sun times on city + month + day, ignoring year. Small SQL change; sun times barely move between years. **My pick.**
-- C. Store several years of sun times. Exact, but more data and still expires.
+**Decision needed: what to do next**
+- A. Repair the 6am refresh and stop it hiding errors. Makes "live" true. **My pick.**
+- B. Add data tests and CI. Strong hiring signal; would have caught the 2027 bug.
+- C. Fix the README and requirements encoding. Quickest; helps anyone cloning the repo.
 
 **Risks**
-- Rebuilding on or after Jan 1 without a fix empties the planting charts.
+- `model.py` must be rerun after Jan 1 to roll dates to 2027; the 6am job does not run it.
+- Feb 29 has no row in leap years (next: 2028), because the stored sun times are for 2026.
 - Before merging, check that Render's Python version supports the new pins. Render was not looked at.
-- DuckDB 2.0 output was not compared with 1.4.4 output.
 
-**Next 20-minute task:** Danny writes the option B join in `model.py`, then we rerun the 2026 and 2027 checks (expect `daily_data` 2,190 in both). Watch for leap years: day 366 spills into next Jan 1, so a plain month + day join gives 2,196.
+**Next 20-minute task:** option A: restore the import, make failures visible, and reject pulls missing a city.

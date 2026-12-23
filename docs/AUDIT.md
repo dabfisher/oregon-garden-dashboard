@@ -33,7 +33,7 @@ hand-maintained      ------------------------>  plants.csv               (284)  
 | 2027 date | Confirmed with `current_date` replaced by 2027-01-15: `daily_data` 0 rows, `planting_gantt` 0 rows, city dropdown empty. `model.py` still exits 0 and prints "complete". |
 
 ## What's fragile
-- **Year rollover:** any `model.py` run from 2027-01-01 empties the planting model until sun times are refreshed.
+- **Year rollover (fixed after this audit):** any `model.py` run from 2027-01-01 emptied the planting model. See `docs/STATUS.md`.
 - **Silent failure:** errors are printed or logged, then ignored. Nothing checks row counts.
 - **Partial pulls:** if one city's request fails, the CSV is still overwritten without that city (from reading the code).
 - **Duplicated SQL:** the irrigation logic lives in two files and can drift.
@@ -41,7 +41,7 @@ hand-maintained      ------------------------>  plants.csv               (284)  
 - **Freeze averages:** the join keeps only years with both a spring and a fall freeze. Astoria uses 43 of 87 years, other cities 84-86.
 
 ## Top 5 fixes, by value to a hiring manager
-1. **Fix the year rollover.** Real, dated bug with a good interview story: found by simulating a future date.
+1. **Fix the year rollover (done).** Real, dated bug with a good interview story: found by simulating a future date.
 2. **Add data tests and CI.** Row counts, six cities, no nulls, unique city + date. Makes a silent failure loud.
 3. **Repair the daily refresh.** Restore the import, let failures surface, reject partial pulls. Makes "live" true.
 4. **Correct the README and requirements encoding.** The first thing a reviewer tries currently fails.
