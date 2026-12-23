@@ -611,7 +611,7 @@ def update_today_bar(selected_city):
     """, [selected_city]).fetchone()
 
     sun_row = con.execute("""
-        SELECT sunrise, sunset FROM sun_times
+        SELECT sunrise, sunset FROM daily_data
         WHERE city = ? AND date = CAST(CURRENT_DATE AS DATE)
         LIMIT 1
     """, [selected_city]).fetchone()
@@ -896,7 +896,7 @@ def update_seasonal_chart(selected_city):
 
     sun = con.execute("""
         SELECT date, sunrise, sunset, morning_twilight, evening_twilight
-        FROM sun_times
+        FROM daily_data
         WHERE city = ?
         ORDER BY date
     """, [selected_city]).df()

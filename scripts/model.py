@@ -173,6 +173,9 @@ con.execute("""
 """)
 
 # ── Daily data: join sun times with historical temp averages ──────────────────
+# Match on month + day, not full date: sun times barely change year to year, so
+# one stored year works for any year. The WHERE drops day 366 of past leap years,
+# which avg_temp_daily rolls into next Jan 1 and would otherwise match twice.
 con.execute("""
     CREATE OR REPLACE TABLE daily_data AS
     SELECT
@@ -190,8 +193,10 @@ con.execute("""
         tsh.avg_deep_soil_temp
     FROM sun_times AS sun
     JOIN avg_temp_daily AS tsh
-      ON tsh.date = sun.date
-     AND tsh.city = sun.city
+      ON tsh.city = sun.city
+     AND MONTH(tsh.date) = MONTH(sun.date)
+     AND DAY(tsh.date)   = DAY(sun.date)
+    WHERE YEAR(tsh.date) = YEAR(current_date)
 """)
 
 # ── Planting gantt ────────────────────────────────────────────────────────────
