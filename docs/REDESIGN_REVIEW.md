@@ -36,7 +36,7 @@ Also: [Portland in May before anything is picked](images/redesign/may-starter-po
 3. **Briefing:** two to four sentences plus watering, built from the same statuses as before.
 4. **Next six weeks:** "Now" rows come first, one per kind of job, with each plant's deadline. The dates follow. "Sow again" gets a dated row only the first time; after that it's under "Now".
 5. **The year:** the frost shading ends on the safer spring date (Portland April 14) and starts on the 10-year average first fall freeze.
-6. **Your plants:** pollinators are words. On a phone, the Season and Sow columns are hidden so the rest fit; the season filter still works. Export now works before you pick anything. "Select all vegetables" picks 115 plants and "Select all vegetables and fruit" picks 148. Past 20 plants, "The year" folds the rest behind "Show all".
+6. **Your plants:** pollinators are words. On a phone, the Season and Sow columns are hidden so the rest fit; the season filter still works. Export now works before you pick anything. "Select all vegetables" picks 115 plants and "Select all vegetables and fruit" picks 147. Past 20 plants, "The year" folds the rest behind "Show all".
 7. **Weather:** blue bars had enough rain, ochre needed water. "Last five weeks" says "four" when only four full weeks have data, which happens from Thursday to Sunday.
 8. **Sun and soil:** I kept it, as two small charts near the bottom. The year band already shows soil, but daylight, today's sunrise and sunset, and the average highs and lows appear nowhere else.
 9. **Footer** and 10. **How this works:** the second page is plain HTML, so it doesn't start the dashboard.

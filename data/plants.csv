@@ -156,7 +156,7 @@ plant_id,common_name,growing_season,harvest_type,plant_family,min_viable_temp_f,
 155,Columbine,Cool Season,Ornamental,Ranunculaceae,20,50,75,85,4,True,0.0,90,2,Partial Shade,True,True,True,False,False,perennial,False,,False
 156,Bleeding Heart,Cool Season,Ornamental,Papaveraceae,20,45,70,80,4,False,8.0,90,4,Full Shade,False,False,True,True,False,perennial,False,,False
 157,Astilbe,Cool Season,Ornamental,Saxifragaceae,20,50,75,85,4,False,8.0,90,4,Partial Shade,True,True,False,False,False,perennial,False,,False
-158,Hosta,Cool Season,Vegetable/Fruit,Asparagaceae,20,50,75,85,4,False,8.0,90,4,Full Shade,True,False,False,False,False,perennial,False,,False
+158,Hosta,Cool Season,Ornamental,Asparagaceae,20,50,75,85,4,False,8.0,90,4,Full Shade,True,False,False,False,False,perennial,False,,False
 159,Fern,Cool Season,Ornamental,Polypodiaceae,20,45,70,80,4,False,8.0,365,4,Full Shade,False,False,False,False,False,perennial,False,,False
 160,Hellebore,Cool Season,Ornamental,Ranunculaceae,15,45,65,75,4,False,8.0,365,4,Partial Shade,True,False,False,True,False,perennial,False,,False
 161,Echinacea (Coneflower),Cool Season,Ornamental,Asteraceae,20,55,80,90,2,False,8.0,90,2,Full Sun,True,True,False,False,False,perennial,False,,False

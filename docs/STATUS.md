@@ -1,7 +1,7 @@
 # Status
 
 **Date:** 2026-12-23 (session 11: redesign as "the almanac")
-**Branch:** `feat/vegetables-only`, open pull request, not merged. It adds an arrow beside the city name and "Select all vegetables" (without fruit). The redesign (#15) is live: 38 of 38 page requests and 192 of 192 live callbacks passed.
+**Branch:** `feat/vegetables-only`, pull request #16. If you're reading this on `main`, it's merged. It adds an arrow beside the city name and "Select all vegetables" (without fruit). The redesign (#15) is live: 38 of 38 page requests and 192 of 192 live callbacks passed.
 **Done:** all 10 sections of the redesign, plus "Select all vegetables and fruit" in the picker. What changed, screenshots and a 5-minute check: `docs/REDESIGN_REVIEW.md`. The design rules are in `CLAUDE.md`.
 **Skipped:** nothing. Data, planting rules and ingest are unchanged.
 
@@ -13,7 +13,7 @@
 - Grouping plants into one row gave tomato another plant's freeze date, a week too late. Every test had only one plant, so none could catch it. The review did, and now a test uses two plants with different limits.
 - The new tests compare the page with the planting table for every city and month, so a missing date fails the build.
 
-**Decision needed:** merge the open pull request (**my pick**). Also, should Hosta change from Vegetable/Fruit to Ornamental in `plants.csv`? I'd change it. It only affects the picker's type filter, "Select all vegetables and fruit" and the export.
+**Decision needed:** none. Danny approved Hosta as Ornamental and merging #16 on 2026-12-23.
 
 **Risks:** after a big page change, tabs that were already open log errors until they're reloaded. no gardener has reviewed the planting rules. Fonts come from Google; if they don't load, the page uses Georgia and Arial.
 
