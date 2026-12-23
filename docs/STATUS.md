@@ -9,8 +9,7 @@
 - 70 data tests pass locally, 1 skipped by design. They don't cover `app.py`.
 
 **Render (checked 2026-12-23)**
-- `oregon-garden-dashboard` is live on the paid Starter plan and deploys every merge to `main`.
-- `garden-dashboard` is a second copy, suspended 2026-12-07.
+- `oregon-garden-dashboard` is live on the paid Starter plan and deploys every merge to `main`. A second copy, `garden-dashboard`, is suspended.
 - To do: set `TZ` to `America/Los_Angeles`, or the site may show tomorrow's date from 4pm.
 
 **Decision needed: paid or free hosting**
