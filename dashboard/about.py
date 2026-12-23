@@ -13,7 +13,7 @@ BODY = f"""
 
 <section>
 <h2>What it does</h2>
-<p>Pick a city and the plants you grow. The page tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Hood River, Medford and Portland.</p>
+<p>Pick a city and the plants you grow. This week tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Hood River, Medford and Portland.</p>
 <p>The dates come from each city's own weather history, so Bend and Medford get different advice for the same tomato.</p>
 </section>
 
@@ -31,12 +31,20 @@ BODY = f"""
 </section>
 
 <section>
+<h2>The planner</h2>
+<p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. The space each one takes comes from this site's plant list, rounded to 1, 2, 4, 9 or 16 squares. One square is the least a plant can take, so for small crops such as carrots, count squares and not plants.</p>
+<p>Tall plants go along the north edge so they don't shade the rest. Then bigger plants are placed before smaller ones. It's one layout that works, not the only one. A tighter spacing for plants grown up a trellis is next.</p>
+</section>
+
+<section>
 <h2>Known limits</h2>
 <ul>
 <li>No gardener or Extension expert has reviewed the rules. Treat the dates as a starting point.</li>
 <li>Astoria is the weakest city. The rules find no good window for some crops that OSU says can grow on the coast, such as most tomatoes. Those are marked "Marginal".</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
+<li>The planner only looks at space and height. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
+<li>Your city, plants and bed are saved only in the browser you used. Some browsers, Safari among them, can clear that if you don't visit for a while. The copied link is the safe copy.</li>
 <li>"Sow again" assumes you first sowed on the day the window opened.</li>
 </ul>
 </section>

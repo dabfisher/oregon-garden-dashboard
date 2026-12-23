@@ -622,6 +622,6 @@ def test_credits(client):
 # ── How this works ────────────────────────────────────────────────────────────
 def test_about_page(client):
     page = client.get("/about").get_data(as_text=True)
-    for part in ["Known limits", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
+    for part in ["Known limits", "The planner", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
         assert part in page
     assert "/about" in str(tab(client))
