@@ -19,8 +19,12 @@ a:hover, .text-link:hover { color: var(--frost); }
 .caption { font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* 1. Masthead */
-.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px;
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px;
     border-bottom: 1px solid var(--ink); padding-bottom: 12px; font-size: 13px; color: var(--muted); }
+.masthead nav { display: flex; gap: 22px; margin-left: auto; }
+.masthead nav a { padding: 4px 0; color: var(--muted); text-decoration: none; }
+.masthead nav a:hover { color: var(--frost); }
+.masthead nav a[aria-current] { font-weight: 600; color: var(--ink); text-decoration: underline; }
 .masthead-name { font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
 
 /* Sections: a reading column, with a narrow margin for side notes */
@@ -63,8 +67,9 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .ruler-today { position: absolute; left: 0; top: 0; font-weight: 600; color: var(--ink); }
 .ruler-week { position: absolute; top: 26px; height: 8px; border-left: 1px solid var(--ink); }
 .ruler-week span { position: absolute; top: 10px; transform: translateX(-50%); white-space: nowrap; }
-.dot { position: absolute; top: 20px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--ground); }
+.dot { position: absolute; top: 20px; min-width: 13px; height: 13px; margin-left: -6px; border-radius: 7px; border: 1.5px solid var(--ink); background: var(--ground); }
 .dot.outside { background: var(--outside); border-color: var(--outside); }
+.dot.indoors.outside { border-color: var(--ink); } /* both kinds, a day apart or less */
 .agenda { list-style: none; margin-top: 18px; border-top: 1px solid var(--rule); }
 .agenda li { display: grid; grid-template-columns: 128px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule-light); }
 .when { font-size: 14px; font-weight: 600; }
@@ -128,6 +133,15 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .picked { margin-top: 12px; font-size: 13px; color: var(--muted); }
 .text-link { font: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; }
 
+/* Saving, under the picker and the planner */
+.link-notice { margin-top: 12px; }
+.opening { visibility: hidden; animation: appear 0s 3s forwards; }
+@keyframes appear { to { visibility: visible; } }
+.save { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.save p { max-width: 640px; font-size: 19px; }
+.save-links { display: flex; gap: 22px; font: 14px/1.4 var(--sans); }
+.quiet, .text-link.quiet { color: var(--muted); }
+
 /* 7. Weather */
 .weather { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 40px 56px; border-top: 1px solid var(--ink); padding-top: 24px; }
 .weather h3 { margin-bottom: 4px; }
@@ -144,7 +158,8 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .days > div { border-left: 1px solid var(--rule-light); padding: 0 2px 8px 7px; white-space: nowrap; }
 .days .high, .days .low { font-family: var(--serif); font-size: 20px; line-height: 1.2; color: var(--ink); }
 .days .high { margin-top: 10px; }
-.days .low { margin-bottom: 10px; color: var(--frost); }
+.days .low { margin-bottom: 10px; }
+.days .low.frost { color: var(--frost); }
 
 /* 8. Sun and soil */
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 56px; margin: 12px 0; }
@@ -160,7 +175,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .about ul { padding-left: 22px; }
 .about .steps { list-style: none; padding: 0; margin-top: 16px; border-top: 1px solid var(--rule); }
 .about .steps li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 24px; max-width: none; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule-light); }
-.about .intro { font-size: 24px; margin-top: 28px; }
+.intro { font-size: 24px; margin-top: 28px; }
 
 /* Tablets: ten days don't fit beside the rain bars */
 @media (max-width: 1040px) {
@@ -168,7 +183,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     #rain { max-width: 480px; }
 }
 
-/* Phones. 768 matches the check in callbacks/header.py. */
+/* Phones. 768 matches the check in callbacks/open_page.py. */
 @media (max-width: 767px) {
     .page { padding: 24px 20px 48px; }
     .section { margin-top: 48px; }
@@ -192,5 +207,6 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     .charts { grid-template-columns: minmax(0, 1fr); }
     .footer { margin-top: 48px; }
     .about .steps li { grid-template-columns: minmax(0, 1fr); }
-    .about .intro { font-size: 20px; }
+    .intro { font-size: 20px; }
+    .masthead nav { width: 100%; margin: 6px 0 0; font-size: 14px; }
 }

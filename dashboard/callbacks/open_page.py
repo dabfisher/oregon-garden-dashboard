@@ -1,0 +1,149 @@
+# open_page.py
+# Builds the tab for the address that was opened, with the saved plan filled in,
+# and saves the plan again whenever it changes
+
+from dash import callback, clientside_callback, Input, Output, State
+
+from dashboard import helpers
+from dashboard.layout import planner_page, week_page
+from dashboard.saved_plan import clean, from_link, to_link
+
+# The server can't see the address, the screen or what's saved, so the browser reports
+# them once, when the page opens. The saved plan is read here, before any default is
+# on the page, so a default can never be saved over it. 768 matches assets/almanac.css.
+# A shared link's query comes off the address once it's read. Left there, a reload or
+# a bookmark would put the old plan back over later changes.
+# A page brought back by the Back button is stale, so it reloads. So does one in a
+# second tab when the plan changes elsewhere: it would save its old copy over the new.
+clientside_callback(
+    """function(_) {
+        let saved = null, canSave = false;
+        try {
+            localStorage.setItem("garden-test", "1");
+            localStorage.removeItem("garden-test");
+            canSave = true;
+            saved = JSON.parse(localStorage.getItem("garden-plan"));
+        } catch (e) {}
+        window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+        window.addEventListener("storage", e => { if (e.key === "garden-plan") location.reload(); });
+        // Dash's copy control is a plain div, so give it a button's keys
+        document.addEventListener("keydown", e => {
+            if (e.target.id === "copy-link" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); }
+        });
+        if (location.pathname.startsWith("/planner")) document.title = "Planner: The Garden Almanac";
+        const opened = {path: location.pathname, address: location.origin + location.pathname,
+                        query: location.search, saved: saved, canSave: canSave};
+        if (location.search) history.replaceState(null, "", location.pathname);
+        return [opened, window.innerWidth < 768];
+    }""",
+    Output("opened", "data"),
+    Output("is-phone", "data"),
+    Input("page", "id"),
+)
+
+
+@callback(
+    Output("page", "children"),
+    Output("city-store", "data"),
+    Output("selected-plants-store", "data"),
+    Output("bed-store", "data"),
+    Input("opened", "data"),
+    State("is-phone", "data"),
+    prevent_initial_call=True,
+)
+def open_page(opened, is_phone):
+    con = helpers.get_con()
+    cities = [r[0] for r in con.execute("SELECT DISTINCT city FROM planting_windows ORDER BY city").fetchall()]
+    plants = con.execute("""
+        SELECT
+            common_name AS "Plant",
+            REPLACE(growing_season, ' Season', '') AS "Season",
+            REPLACE(harvest_type, 'Vegetable', 'Veg') AS "Type",
+            CASE WHEN direct_sow THEN 'Direct'
+                 ELSE CAST(CAST(weeks_indoor_before_transplant AS INTEGER) AS VARCHAR) || ' wk indoors'
+            END AS "Sow",
+            CONCAT_WS(', ',
+                CASE WHEN attracts_bees THEN 'bees' END,
+                CASE WHEN attracts_butterflies THEN 'butterflies' END,
+                CASE WHEN attracts_hummingbirds THEN 'hummingbirds' END) AS "Pollinators",
+            is_vegetable AS "Vegetable"
+        FROM plants
+        ORDER BY common_name
+    """).df().to_dict("records")
+    plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
+    con.close()
+
+    # A link wins over what's saved
+    saved = clean(opened.get("saved"), cities, plant_ids)
+    plan = from_link(opened.get("query"), cities, plant_ids) or saved
+    replaced = plan != saved and saved != clean(None, cities, plant_ids)
+    can_save = opened.get("canSave", True)
+    if opened["path"].rstrip("/") == "/planner":
+        page = planner_page(replaced, can_save)
+    else:
+        page = week_page(cities, plants, plan, is_phone, replaced, can_save)
+    return page, plan["city"], plan["plants"], plan["bed"]
+
+
+# ── Save ──────────────────────────────────────────────────────────────────────
+# In the browser, so a change is saved at once. The stores are empty until the page
+# is built, and an empty plan is never saved.
+clientside_callback(
+    """function(city, plants, bed) {
+        return city && plants && bed ? {city: city, plants: plants, bed: bed} : window.dash_clientside.no_update;
+    }""",
+    Output("garden-plan", "data"),
+    Input("city-store", "data"),
+    Input("selected-plants-store", "data"),
+    Input("bed-store", "data"),
+)
+
+clientside_callback(
+    "function(city, old) { return city && city !== old ? city : window.dash_clientside.no_update; }",
+    Output("city-store", "data", allow_duplicate=True),
+    Input("city-dropdown", "value"),
+    State("city-store", "data"),
+    prevent_initial_call=True,
+)
+
+@callback(
+    Output("copy-link", "content"),
+    Input("city-store", "data"),
+    Input("selected-plants-store", "data"),
+    Input("bed-store", "data"),
+    State("opened", "data"),
+)
+def link_to_plan(city, plants, bed, opened):
+    con = helpers.get_con()
+    plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
+    con.close()
+    return opened["address"] + to_link({"city": city, "plants": plants, "bed": bed}, plant_ids)
+
+
+# Tells the keyboard and screen readers that the copy control is a button
+clientside_callback(
+    """function(id) {
+        const copy = document.getElementById(id);
+        copy.tabIndex = 0;
+        copy.setAttribute("role", "button");
+        copy.setAttribute("aria-live", "polite");
+        return window.dash_clientside.no_update;
+    }""",
+    Output("copy-link", "title"),
+    Input("copy-link", "id"),
+)
+
+
+# Reloading with nothing saved is the surest way back to a fresh page
+clientside_callback(
+    """function(clicks) {
+        if (clicks && confirm("Clear your city, plants and bed from this browser?")) {
+            try { localStorage.removeItem("garden-plan"); } catch (e) {}
+            location.reload();
+        }
+        return window.dash_clientside.no_update;
+    }""",
+    Output("start-over", "title"),
+    Input("start-over", "n_clicks"),
+    prevent_initial_call=True,
+)

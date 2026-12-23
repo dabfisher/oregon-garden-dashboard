@@ -2,8 +2,7 @@
 # The "How this works" page at /about. Plain HTML: it has nothing to click on, so
 # it doesn't need Dash, and opening it doesn't start the dashboard's callbacks.
 
-from dashboard import helpers
-from dashboard.layout import GITHUB
+from dashboard.layout import GITHUB, TABS, long_date
 from dashboard.page import HEAD
 
 RULES = f"{GITHUB}/blob/main/docs/PLANTING_RULES.md"
@@ -66,7 +65,8 @@ BODY = f"""
 
 
 def about_page():
-    today = helpers.today()
+    current = ' aria-current="page"'
+    tabs = "".join(f'<a href="{href}"{current if href == "/about" else ""}>{name}</a>' for name, href in TABS)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -79,15 +79,16 @@ def about_page():
 <body>
 <div class="page about">
     <header class="masthead">
-        <a class="masthead-name" href="/">The Garden Almanac · Oregon</a>
-        <div>{today:%A, %B} {today.day}, {today.year} · <a href="/">Back to the almanac</a></div>
+        <div class="masthead-name">The Garden Almanac · Oregon</div>
+        <div class="masthead-date">{long_date()}</div>
+        <nav aria-label="Sections">{tabs}</nav>
     </header>
     <main>{BODY}</main>
     <footer class="footer">
         <div>Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) ·
             Powered by <a href="https://sunrisesunset.io">SunriseSunset.io</a> ·
             Planting rules from <a href="https://extension.oregonstate.edu">OSU Extension</a> guides</div>
-        <div><a href="/">Back to the almanac</a> · <a href="{GITHUB}">Source on GitHub</a></div>
+        <div><a href="{GITHUB}">Source on GitHub</a></div>
     </footer>
 </div>
 </body>

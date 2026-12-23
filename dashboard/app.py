@@ -11,7 +11,7 @@ import dash
 from apscheduler.schedulers.background import BackgroundScheduler
 from dashboard.about import about_page
 # Importing these registers their callbacks with Dash
-from dashboard.callbacks import header, briefing, six_weeks, year, plants, weather, sun_soil
+from dashboard.callbacks import open_page, briefing, six_weeks, year, plants, weather, sun_soil
 from dashboard.layout import layout
 from dashboard.page import INDEX_STRING
 from scripts.ingest_forecast import run_forecast_ingest
@@ -21,6 +21,9 @@ from scripts.ingest_forecast import run_forecast_ingest
 app = dash.Dash(
     __name__,
     meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"}],
+    # Each tab is built when it's opened, so Dash can't check the ids at startup.
+    # tests/test_app.py checks them instead.
+    suppress_callback_exceptions=True,
 )
 server = app.server
 app.index_string = INDEX_STRING

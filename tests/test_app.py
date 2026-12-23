@@ -28,7 +28,9 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     """Run every callback as the browser would, or only the one that fills `only`.
     Returns {component.property: value}."""
     values = {
-        "city-dropdown.id": "city-dropdown",
+        "opened.data": {"path": "/", "address": "https://example.org/"},
+        "city-store.data": city,
+        "bed-store.data": {"width": 4, "length": 8, "counts": {}},
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
@@ -65,6 +67,35 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     return results
 
 
+def open_tab(client, path="/", **opened):
+    """The page and the plan the server builds for an address."""
+    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data")]
+    reply = client.post("/_dash-update-component", json={
+        "output": f"..{'...'.join('.'.join(o) for o in outputs)}..",
+        "outputs": [{"id": id, "property": prop} for id, prop in outputs],
+        "inputs": [{"id": "opened", "property": "data", "value": {"path": path, **opened}}],
+        "state": [{"id": "is-phone", "property": "data", "value": False}],
+        "changedPropIds": ["opened.data"],
+    })
+    assert reply.status_code == 200
+    made = reply.get_json()["response"]
+    return made["page"]["children"], {
+        "city": made["city-store"]["data"], "plants": made["selected-plants-store"]["data"], "bed": made["bed-store"]["data"]}
+
+
+def tab(client, path="/"):
+    return open_tab(client, path)[0]
+
+
+def find(node, id):
+    """The properties of the component with this id, or None."""
+    if isinstance(node, list):
+        return next(filter(None, (find(n, id) for n in node)), None)
+    if isinstance(node, dict):
+        props = node.get("props", {})
+        return props if props.get("id") == id else find(props.get("children"), id)
+
+
 def text_of(node):
     """All the words in a piece of the page, as a reader would see them."""
     if isinstance(node, list):
@@ -90,15 +121,35 @@ def test_page_loads(client):
     assert client.get("/assets/almanac.css").status_code == 200
 
 
+def test_tabs(client):
+    """Each tab is a real link, and only the open one is marked."""
+    for path, name in [("/", "This week"), ("/planner", "Planner")]:
+        links = re.findall(r"\{'children': '([^']+)', 'href': '(/[a-z]*)'(, 'aria-current': 'page')?\}|"
+                           r"\{'aria-current': 'page', 'children': '([^']+)', 'href': '(/[a-z]*)'\}", str(tab(client, path)[0]))
+        assert [a or d for a, _, _, d, _ in links] == ["This week", "Planner", "How this works"]
+        assert [a or d for a, _, marked, d, _ in links if marked or d] == [name]
+    assert '<a href="/about" aria-current="page">' in client.get("/about").get_data(as_text=True)
+
+
+def test_callback_ids_exist(client):
+    """Dash can't check these at startup, because each tab is built when it's opened."""
+    page = str(client.get("/_dash-layout").get_json()) + str(tab(client)) + str(tab(client, "/planner"))
+    for callback in client.get("/_dash-dependencies").get_json():
+        outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...")]
+        for item in outputs + callback["inputs"] + callback["state"]:
+            assert f"'id': '{item['id']}'" in page, item["id"]
+
+
 @pytest.mark.parametrize("is_phone", [False, True])
 @pytest.mark.parametrize("city", CITIES)
 def test_every_callback_works(client, city, is_phone):
     """An error in one callback leaves a blank section, and nothing else would
     report it."""
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
-    assert str(THIS_YEAR) in results["header-date.children"]
+    assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
-             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel")]
+             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel",
+                                                             "selected-plants-store.data")]
     assert empty == []
 
 
@@ -129,6 +180,93 @@ def test_design_rules():
     assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
     assert sizes and min(sizes) >= 12
+
+
+def test_can_be_added_to_a_home_screen(client):
+    from dashboard.theme import COLORS
+    for path in ["/", "/planner", "/about"]:
+        assert 'rel="manifest" href="/assets/manifest.json"' in client.get(path).get_data(as_text=True)
+    manifest = client.get("/assets/manifest.json").get_json()
+    assert manifest["start_url"] == "/" and manifest["theme_color"] == COLORS["ground"]
+    for icon in manifest["icons"]:
+        png = client.get(icon["src"]).data
+        size = int.from_bytes(png[16:20], "big")  # a PNG keeps its width here
+        assert png.startswith(b"\x89PNG") and icon["sizes"] == f"{size}x{size}"
+    svg = client.get("/assets/icon.svg").get_data(as_text=True)
+    assert set(re.findall(r"#[0-9A-F]{6}", svg)) <= set(COLORS.values())
+
+
+# ── Saving ────────────────────────────────────────────────────────────────────
+def test_saved_plan_comes_back(client):
+    saved = {"city": "Bend", "plants": ["Garlic", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Tomato": 2}}}
+    page, plan = open_tab(client, saved=saved)
+    assert plan == saved
+    assert find(page, "city-dropdown")["value"] == "Bend"
+    assert [row["Plant"] for row in find(page, "plant-grid")["selectedRows"]] == ["Garlic", "Tomato"]
+
+
+@pytest.mark.parametrize("saved", [
+    None, [], "text", 7, {}, {"city": ["Bend"], "plants": "Tomato", "bed": []},
+    {"city": "Atlantis", "plants": [None, 3, {"a": 1}, "Triffid"], "bed": {"width": "wide", "length": -1, "counts": [1]}},
+    {"plants": None, "bed": {"width": 9e99, "length": None, "counts": {"Triffid": 2, "Tomato": "many", "Pepper": 1000}}},
+])
+def test_unusable_saved_plan_falls_back(client, saved):
+    """Storage can hold anything: an older version's format, or a plant since removed."""
+    fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "counts": {}}}
+    assert open_tab(client, saved=saved)[1] == fresh
+
+
+# ── Shared links ──────────────────────────────────────────────────────────────
+PLANT_IDS = pd.read_csv(ROOT / "data" / "plants.csv").set_index("common_name")["plant_id"].to_dict()
+
+
+def test_link_is_short_and_readable():
+    from dashboard.saved_plan import to_link
+    plan = {"city": "Hood River", "plants": ["Garlic", "Tomato"],
+            "bed": {"width": 4, "length": 8, "counts": {"Tomato": 2, "Basil": 5}}}
+    tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2"
+
+
+@pytest.mark.parametrize("plants", [[], ["Tomato"], sorted(PLANT_IDS)])
+@pytest.mark.parametrize("city", CITIES)
+def test_link_brings_the_plan_back(client, city, plants):
+    from dashboard.saved_plan import to_link
+    plan = {"city": city, "plants": plants, "bed": {"width": 20, "length": 40, "counts": {"Tomato": 0}}}
+    saved = {"city": "Bend", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "counts": {"Kale": 9}}}
+    assert open_tab(client, query=to_link(plan, PLANT_IDS), saved=saved)[1] == plan
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("?city=bend&plants=1,99999,zebra,,-1", {"city": "Bend", "plants": ["Tomato"]}),
+    ("?plants=1&n=1:2,99999:3,1:x:y,:,5&bed=4xx8", {"plants": ["Tomato"]}),
+    ("?city=atlantis&plants=1&bed=999x-2&n=1:1000", {"plants": ["Tomato"]}),
+    ("?bed=2x3", {"bed": {"width": 2, "length": 3, "counts": {}}}),
+])
+def test_bad_parts_of_a_link_are_dropped(client, query, expected):
+    fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "counts": {}}}
+    assert open_tab(client, query=query, saved={"city": "Medford", "plants": ["Kale"]})[1] == {**fresh, **expected}
+
+
+@pytest.mark.parametrize("query", ["", "?", "?utm_source=mail", "?plants=", "?city=atlantis&plants=99999&bed=0x0&n=x", "?%ff=%00&&&=="])
+def test_address_without_a_plan_keeps_what_is_saved(client, query):
+    saved = {"city": "Medford", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "counts": {"Kale": 9}}}
+    assert open_tab(client, query=query, saved=saved)[1] == saved
+
+
+def test_link_says_when_it_replaced_a_plan(client):
+    kale = {"plants": ["Kale"]}
+    for path in ["/", "/planner"]:
+        said = lambda **opened: "It replaced the one saved" in text_of(open_tab(client, path, **opened)[0])
+        assert said(query="?city=bend", saved=kale)
+        assert not said(query="?city=bend", saved=None)
+        assert not said(query="?city=portland&plants=" + str(PLANT_IDS["Kale"]), saved=kale)
+        assert not said(query="", saved=kale)
+
+
+def test_blocked_storage_is_admitted(client):
+    assert "isn't letting the page save" in text_of(open_tab(client, canSave=False)[0])
+    assert "Saved in this browser" in text_of(open_tab(client, canSave=True)[0])
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
@@ -226,6 +364,13 @@ def test_every_date_in_the_six_weeks_is_listed(client, monkeypatch, city):
                         assert any(when == f"{d:%b} {d.day}" and in_prose(name) in what for when, what in listed), (day, name, d)
 
 
+def test_close_dots_merge():
+    from dashboard.callbacks.six_weeks import merge_dots
+    d = lambda n: date(2026, 5, n)
+    assert merge_dots([(d(4), "outside"), (d(1), "indoors"), (d(2), "outside"), (d(4), "outside")]) == [
+        (d(1), d(2), ["indoors", "outside"]), (d(4), d(4), ["outside"])]
+
+
 def test_quiet_weeks_say_so(client, monkeypatch):
     """Late December in Portland has nothing to do for weeks. A blank list
     would look broken."""
@@ -303,11 +448,11 @@ def test_filters_match_the_grid(client):
     """The filters compare text with the grid's own short labels. If one is
     renamed without the other, the filter would hide every plant."""
     from dashboard.callbacks.plants import filter_plant_grid
-    results = run_callbacks(client, "Portland", [])
-    rows = results["plant-grid.rowData"]
+    page = tab(client)
+    rows = find(page, "plant-grid")["rowData"]
     assert len(rows) == len(pd.read_csv(ROOT / "data" / "plants.csv"))
-    assert set(results["growing-season-filter.options"]) == {row["Season"] for row in rows}
-    assert set(results["harvest-type-filter.options"]) == {row["Type"] for row in rows}
+    assert set(find(page, "growing-season-filter")["options"]) == {row["Season"] for row in rows}
+    assert set(find(page, "harvest-type-filter")["options"]) == {row["Type"] for row in rows}
     model = filter_plant_grid("Cool", "Herb", "bees")
     assert {column: rule["filter"] for column, rule in model.items()} == {
         "Season": "Cool", "Type": "Herb", "Pollinators": "bees"}
@@ -316,7 +461,7 @@ def test_filters_match_the_grid(client):
 
 def test_select_all_vegetables(client):
     from dashboard.callbacks.plants import with_vegetables
-    rows = run_callbacks(client, "Portland", [], only="plant-grid.rowData")["plant-grid.rowData"]
+    rows = find(tab(client), "plant-grid")["rowData"]
     basil = [row for row in rows if row["Plant"] == "Basil"]
     plants = pd.read_csv(ROOT / "data" / "plants.csv")
     edible = set(plants[plants["harvest_type"] == "Vegetable/Fruit"]["common_name"])
@@ -365,6 +510,17 @@ def test_weather_has_numbers(client):
     assert "Rain, last" in text_of(results["rain.children"])
 
 
+def test_only_freezing_lows_are_blue(client):
+    seen = set()
+    for city in CITIES:
+        days = run_callbacks(client, city, [], only="ten-days.children")["ten-days.children"][2]["props"]["children"]
+        for column in days:
+            low = column["props"]["children"][3]["props"]
+            assert (low["className"] == "low frost") == (int(low["children"].rstrip("°")) <= 32)
+            seen.add(low["className"])
+    assert "low" in seen
+
+
 def test_old_forecast_never_poses_as_current(client, monkeypatch):
     """If the weather API is down after a deploy, the app only has the old
     forecast from Git. The page must say so, not show old weeks as new."""
@@ -399,7 +555,7 @@ def test_charts_label_their_lines(client):
 # ── Footer ────────────────────────────────────────────────────────────────────
 def test_credits(client):
     """Both data providers require a credit with a link."""
-    layout = str(client.get("/_dash-layout").get_json())
+    layout = str(tab(client))
     for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
                  "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
         assert link in layout
@@ -410,4 +566,4 @@ def test_about_page(client):
     page = client.get("/about").get_data(as_text=True)
     for part in ["Known limits", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
         assert part in page
-    assert "/about" in str(client.get("/_dash-layout").get_json())
+    assert "/about" in str(tab(client))

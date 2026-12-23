@@ -1,0 +1,80 @@
+# saved_plan.py
+# What someone comes back to: their city, picked plants and bed. It's saved in the
+# browser and carried in a shared link. Both can hold anything (an old version, a
+# typo, a plant since removed), so everything is checked here. No Dash code.
+
+from urllib.parse import parse_qs
+
+from dashboard.almanac import plants_shown
+
+DEFAULT_CITY = "Portland"
+MAX_WIDTH, MAX_LENGTH = 20, 40  # feet
+MAX_COUNT = 99
+
+
+def whole(value, low, high):
+    """value as a whole number from low to high, or None."""
+    try:
+        number = int(str(value))
+    except ValueError:
+        return None
+    return number if low <= number <= high else None
+
+
+def clean(saved, cities, plant_ids):
+    """A complete plan from whatever was saved. Anything unusable falls back to its default.
+    plant_ids is {name: plant_id} for every plant there is."""
+    saved = saved if isinstance(saved, dict) else {}
+    plants = saved.get("plants") if isinstance(saved.get("plants"), list) else []
+    bed = saved.get("bed") if isinstance(saved.get("bed"), dict) else {}
+    counts = bed.get("counts") if isinstance(bed.get("counts"), dict) else {}
+    counts = {name: whole(n, 0, MAX_COUNT) for name, n in counts.items() if name in plant_ids}
+    return {
+        "city": saved.get("city") if saved.get("city") in list(cities) else DEFAULT_CITY,
+        "plants": sorted({p for p in plants if isinstance(p, str) and p in plant_ids}),
+        "bed": {
+            "width": whole(bed.get("width"), 1, MAX_WIDTH) or 4,
+            "length": whole(bed.get("length"), 1, MAX_LENGTH) or 8,
+            # One is the default, so it isn't kept
+            "counts": {name: n for name, n in counts.items() if n not in (None, 1)},
+        },
+    }
+
+
+# ── Shared links ──────────────────────────────────────────────────────────────
+# ?city=bend&plants=1,2,14&bed=4x8&n=1:2,2:2
+# Plants are plant_ids from plants.csv. n is how many of each; one is left out.
+def slug(city):
+    return city.lower().replace(" ", "-")
+
+
+def to_link(plan, plant_ids):
+    """The query for a link that holds the whole plan."""
+    parts = [f"city={slug(plan['city'])}"]
+    if plan["plants"]:
+        parts.append(f"plants={','.join(str(i) for i in sorted(plant_ids[p] for p in plan['plants']))}")
+    bed = plan["bed"]
+    parts.append(f"bed={bed['width']}x{bed['length']}")
+    shown = plants_shown(plan["plants"])
+    counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
+    if counts:
+        parts.append(f"n={','.join(f'{i}:{n}' for i, n in counts)}")
+    return "?" + "&".join(parts)
+
+
+def from_link(query, cities, plant_ids):
+    """The plan in a link, or None if the address doesn't hold one. Unknown ids are dropped."""
+    given = {key: values[0] for key, values in parse_qs((query or "").lstrip("?")).items()}
+    names = {str(i): name for name, i in plant_ids.items()}
+    width, _, length = given.get("bed", "").partition("x")
+    counts = dict(pair.split(":", 1) for pair in given.get("n", "").split(",") if ":" in pair)
+    plan = {
+        "city": {slug(c): c for c in cities}.get(given.get("city", "").lower()),
+        "plants": [names[i] for i in given.get("plants", "").split(",") if i in names],
+        "bed": {"width": width, "length": length,
+                "counts": {names[i]: n for i, n in counts.items() if i in names}},
+    }
+    # ?utm_source=... or a mangled link shouldn't wipe what's saved
+    is_plan = plan["city"] or plan["plants"] or plan["bed"]["counts"] or (
+        whole(width, 1, MAX_WIDTH) and whole(length, 1, MAX_LENGTH))
+    return clean(plan, cities, plant_ids) if is_plan else None
