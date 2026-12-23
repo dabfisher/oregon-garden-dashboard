@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The year band from the page: frost at both ends, soil warming, a planting window -->
+  <rect width="512" height="512" fill="#FBFAF7"/>
+  <rect x="96" y="150" width="78" height="150" fill="#2F5D8A" fill-opacity="0.2"/>
+  <rect x="366" y="150" width="50" height="150" fill="#2F5D8A" fill-opacity="0.2"/>
+  <path d="M96 284 C190 278 214 172 268 172 S352 268 416 280" fill="none" stroke="#A86B1E" stroke-width="13"/>
+  <path d="M90 300 H422" stroke="#1B1D1A" stroke-width="11"/>
+  <rect x="190" y="334" width="160" height="36" fill="#3F6B3A"/>
+</svg>

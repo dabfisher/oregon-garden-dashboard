@@ -182,6 +182,20 @@ def test_design_rules():
     assert sizes and min(sizes) >= 12
 
 
+def test_can_be_added_to_a_home_screen(client):
+    from dashboard.theme import COLORS
+    for path in ["/", "/planner", "/about"]:
+        assert 'rel="manifest" href="/assets/manifest.json"' in client.get(path).get_data(as_text=True)
+    manifest = client.get("/assets/manifest.json").get_json()
+    assert manifest["start_url"] == "/" and manifest["theme_color"] == COLORS["ground"]
+    for icon in manifest["icons"]:
+        png = client.get(icon["src"]).data
+        size = int.from_bytes(png[16:20], "big")  # a PNG keeps its width here
+        assert png.startswith(b"\x89PNG") and icon["sizes"] == f"{size}x{size}"
+    svg = client.get("/assets/icon.svg").get_data(as_text=True)
+    assert set(re.findall(r"#[0-9A-F]{6}", svg)) <= set(COLORS.values())
+
+
 # ── Saving ────────────────────────────────────────────────────────────────────
 def test_saved_plan_comes_back(client):
     saved = {"city": "Bend", "plants": ["Garlic", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Tomato": 2}}}
