@@ -9,7 +9,7 @@
 - [ ] Split `dashboard/app.py` into smaller files
 - [ ] Reliable ingest: the historical and sun scripts should reject partial pulls, as the forecast script does
 - [x] One city list: `data/cities.csv`, read by all three ingest scripts
-- [ ] Scheduled model rebuild, so a new year needs no manual step
+- [x] Scheduled model rebuild, so a new year needs no manual step
 - [ ] Python and dependency upgrades
 
 ## Phase 3: BigQuery + dbt (PLAN ONLY, about March 2027)

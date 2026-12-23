@@ -2,6 +2,8 @@
 # Oregon Garden Intelligence Dashboard
 import sys
 import os
+import logging
+import subprocess
 # Add project root to path so 'scripts' is importable when running from any subdirectory
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -1465,16 +1467,36 @@ def refresh_forecast():
     run_forecast_ingest()
 
 
+# Rebuilds every table, so planting dates move to the new year on their own.
+# model.py runs as a separate process because it builds as soon as it's imported.
+# check=True raises an error if the build fails.
+def rebuild_model():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    subprocess.run([sys.executable, os.path.join(root, "scripts", "model.py")], check=True)
+
+
 # Debug mode runs this file twice (a file watcher plus the real app). Skip the
 # watcher so only one process writes to the database.
 is_debug_watcher = __name__ == "__main__" and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
 
 if os.environ.get("WEB_CONCURRENCY", "1") == "1" and not is_debug_watcher:
+    # Also at startup: a laptop is often off at the scheduled time.
+    rebuild_model()
+    # A web host restarts with the old forecast CSV from Git, so fetch a new one.
+    # If the weather API is down, log it and start anyway: planting data still works.
+    # Skipped for `python dashboard/app.py`, which restarts on every code save.
+    if __name__ != "__main__":
+        try:
+            refresh_forecast()
+        except Exception:
+            logging.exception("Forecast refresh at startup failed; using the saved forecast")
     try:
         scheduler = BackgroundScheduler(
             daemon=True,
             timezone=pytz.timezone("America/Los_Angeles"),
         )
+        # Separate jobs, so a weather API outage can't block the rebuild.
+        scheduler.add_job(rebuild_model, "cron", hour=5, minute=55)
         scheduler.add_job(refresh_forecast, "cron", hour=6, minute=0)
         scheduler.start()
         print("Scheduler started — daily at 6am Pacific")

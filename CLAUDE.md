@@ -9,7 +9,7 @@ At the start of a session, read `docs/STATUS.md` (where things stand) and `docs/
 - Ask before any push, merge, delete or history change.
 - Show Danny any code change before making it.
 - No features unless Danny asks. New ideas go to the Parking lot in `docs/ROADMAP.md`.
-- Don't touch Render.
+- Render: the live service is oregon-garden-dashboard (Starter plan, auto-deploys from main). You may make changes that don't raise the bill: deploys, settings, env vars, build and start commands. Ask Danny first before creating any service, database, disk or cron job, changing a plan or instance count, resuming a suspended service, or deleting anything.
 - If something fails twice, stop and write it up.
 
 ## Run (PowerShell, from the repo folder)
@@ -33,7 +33,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/ingest_historical.py`: Open-Meteo archive since 1940. Slow; rarely needed.
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
-- `dashboard/app.py`: Dash layout, callbacks and the 6am Pacific forecast refresh.
+- `dashboard/app.py`: Dash layout, callbacks, a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
@@ -50,5 +50,6 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - End each session by updating `docs/STATUS.md` (under 25 lines): date, branch + last commit, done, tested, decision needed with options and a pick, risks, next 20-minute task.
 
 ## Tooling
-- Windows, Python 3.15 in `.venv`. Versions are pinned in `requirements.txt`.
+- Live site: https://oregon-garden-dashboard.onrender.com
+- Windows, Python 3.15 in `.venv`; `.python-version` tells Render to use 3.15 too. Versions are pinned in `requirements.txt`.
 - GitHub CLI (`gh`) is logged in as `dabfisher` and handles Git sign-in. If `gh` isn't found, open a new terminal or use `C:\Program Files\GitHub CLI\gh.exe`.

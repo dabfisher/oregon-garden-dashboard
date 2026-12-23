@@ -54,7 +54,7 @@ You need [Git](https://git-scm.com/download/win) and [Python 3.15](https://www.p
    ```powershell
    python dashboard/app.py
    ```
-   Press Ctrl+C to stop it.
+   Press Ctrl+C to stop it. The app also rebuilds the database each time it starts and once a day, so planting dates move to the new year on their own.
 
 Run every command from the repo folder. The historical, sun and plant data are already included, so you don't need to run the other ingest scripts.
 
