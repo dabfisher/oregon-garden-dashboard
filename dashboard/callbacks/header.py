@@ -1,17 +1,15 @@
 # header.py
 # City list, date and today's stats bar
 
-from datetime import datetime
+from dash import callback, clientside_callback, html, Input, Output
 
-from dash import callback, html, Input, Output
-
+from dashboard import helpers
 from dashboard.helpers import fmt_time, get_con
 from dashboard.theme import COLORS
 
 
 @callback(
     Output("city-dropdown", "options"),
-    Output("city-dropdown", "value"),
     Input("city-dropdown", "id")
 )
 def populate_city_dropdown(_):
@@ -20,7 +18,17 @@ def populate_city_dropdown(_):
         "SELECT DISTINCT city FROM planting_windows ORDER BY city"
     ).fetchall()
     con.close()
-    return [{"label": r[0], "value": r[0]} for r in cities], "Portland"
+    return [{"label": r[0], "value": r[0]} for r in cities]
+
+
+# ── Phone or not ──────────────────────────────────────────────────────────────
+# Charts are drawn on the server, which can't see the screen. The browser reports
+# its width once when the page loads. 768 matches the CSS in page.py.
+clientside_callback(
+    "function(_) { return window.innerWidth < 768; }",
+    Output("is-phone", "data"),
+    Input("city-dropdown", "id"),
+)
 
 
 # ── Header date ──────────────────────────────────────────────────────────────
@@ -30,7 +38,7 @@ def populate_city_dropdown(_):
     Input("city-dropdown", "id"),
 )
 def update_header_date(_):
-    now = datetime.now()
+    now = helpers.today()
     return [
         html.Div(now.strftime("%A"), className="mag-date-dow"),
         html.Div(now.strftime("%B %d, %Y"), className="mag-date-full"),
@@ -49,15 +57,15 @@ def update_today_bar(selected_city):
     con = get_con()
     today_row = con.execute("""
         SELECT temp_max, temp_min FROM six_weeks_weather
-        WHERE city = ? AND date = CAST(CURRENT_DATE AS DATE)
+        WHERE city = ? AND date = ? AND temp_max IS NOT NULL AND temp_min IS NOT NULL
         LIMIT 1
-    """, [selected_city]).fetchone()
+    """, [selected_city, helpers.today()]).fetchone()
 
     sun_row = con.execute("""
         SELECT sunrise, sunset FROM daily_data
-        WHERE city = ? AND date = CAST(CURRENT_DATE AS DATE)
+        WHERE city = ? AND date = ?
         LIMIT 1
-    """, [selected_city]).fetchone()
+    """, [selected_city, helpers.today()]).fetchone()
     con.close()
 
     high_str = f"{int(today_row[0])}°F" if today_row else "—"
@@ -74,6 +82,6 @@ def update_today_bar(selected_city):
     return [
         stat("Today's High", high_str, COLORS["terracotta"]),
         stat("Today's Low",  low_str,  COLORS["slate"]),
-        stat("Sunrise",      rise_str, "#e07b39"),
-        stat("Sunset",       set_str,  "#e07b39"),
+        stat("Sunrise",      rise_str, COLORS["terracotta"]),
+        stat("Sunset",       set_str,  COLORS["terracotta"]),
     ]

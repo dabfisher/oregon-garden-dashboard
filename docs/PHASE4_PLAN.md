@@ -14,10 +14,10 @@ The ingest scripts load raw tables in BigQuery instead of writing CSVs in the re
 | Layer | What it holds | Tables today that map to it |
 |---|---|---|
 | Staging | Cleaned raw data: names, types, one row per city and date | `raw_weather`, `temp_soil_historical`, `sun_times`, `plants` |
-| Intermediate | Daily averages and freeze dates | `avg_temp_daily`, `avg_freeze_dates` |
-| Marts | What the app reads | `six_weeks_weather`, `irrigation_tracker`, `daily_data`, `planting_windows` |
+| Intermediate | Daily averages | `avg_temp_daily` |
+| Marts | What the app reads | `six_weeks_weather`, `irrigation_tracker`, `daily_data`, `frost_dates`, `planting_windows` |
 
-The app reads only the marts. Today it also reads `plants` and `avg_freeze_dates` directly, so the marts need to cover those.
+The app reads only the marts. Today it also reads `plants` directly, so the marts need to cover it.
 
 ## Engines
 - **Production:** BigQuery, on the free sandbox or free tier.

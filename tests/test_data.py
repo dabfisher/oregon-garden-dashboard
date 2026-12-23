@@ -1,14 +1,15 @@
 """Data checks on the DuckDB tables that scripts/model.py builds.
 
-Every check runs twice: on data/weather.db as built today, and on a throwaway
-copy built for 2027, so a new year can't break the models unnoticed.
+Every check runs three times: on data/weather.db as built today, and on throwaway
+copies built for 2027 and 2028 (a leap year), so a new year can't break the
+models unnoticed.
 Run `python scripts/model.py` first.
 """
 
 import shutil
 import subprocess
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
@@ -16,6 +17,8 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from dashboard.planting_status import ACTIVE, OUTSIDE, SOW_AGAIN, TOO_LATE, load_plants, plant_actions  # noqa: E402
 CITIES = len(pd.read_csv(ROOT / "data" / "cities.csv"))
 
 # The columns each table is joined, filtered or plotted on.
@@ -26,12 +29,12 @@ KEY_COLUMNS = {
     "plants": ["plant_id", "growing_season", "harvest_type", "planting_pattern"],
     "six_weeks_weather": ["city", "date"],
     "irrigation_tracker": ["city", "week_start"],
-    "avg_freeze_dates": ["city", "avg_last_freeze_all_time"],
     "avg_temp_daily": ["city", "date"],
     "daily_data": ["city", "date"],
-    "frost_dates": ["city", "late_spring_frost", "early_fall_frost", "avg_first_freeze"],
+    "frost_dates": ["city", "late_spring_frost", "early_fall_frost", "avg_first_freeze",
+                    "avg_last_freeze_10yr", "avg_first_freeze_10yr"],
     # Dates are checked separately: a plant with no window has empty ones.
-    "planting_windows": ["city", "plant_id", "window_name", "status"],
+    "planting_windows": ["city", "plant_id", "window_type", "status"],
 }
 CITY_TABLES = [t for t, columns in KEY_COLUMNS.items() if "city" in columns]
 
@@ -50,7 +53,7 @@ def build_for(build_date, folder):
     return folder / "data" / "weather.db"
 
 
-@pytest.fixture(scope="module", params=["today", "2027-01-15"])
+@pytest.fixture(scope="module", params=["today", "2027-01-15", "2028-01-15"])
 def built(request, tmp_path_factory):
     """(connection, expected year); expected year is None for today's build."""
     if request.param == "today":
@@ -113,7 +116,7 @@ def test_one_row_per_city_and_date(built, table):
 
 
 PATTERNS = {"one_window", "repeat_sowing", "spring_and_fall", "fall_planted",
-            "perennial", "ornamental_bulb"}
+            "perennial", "bulb"}
 
 
 def test_every_plant_has_a_known_pattern(built):
@@ -141,10 +144,10 @@ def test_windows_run_forwards(built):
     a bar in the wrong place."""
     con, _ = built
     bad = con.execute("""
-        SELECT city, plant_id, window_name FROM planting_windows
+        SELECT city, plant_id, window_type FROM planting_windows
         WHERE status = 'ok'
-          AND (outdoor_start IS NULL OR last_planting IS NULL
-               OR outdoor_start >= last_planting OR indoor_start >= outdoor_start)
+          AND (outdoor_start IS NULL OR last_planting_date IS NULL
+               OR outdoor_start >= last_planting_date OR indoor_start >= outdoor_start)
     """).fetchall()
     assert bad == []
 
@@ -155,7 +158,7 @@ def test_plants_without_a_window_have_no_dates(built):
     con, _ = built
     assert scalar(con, """
         SELECT COUNT(*) FROM planting_windows
-        WHERE status <> 'ok' AND (outdoor_start IS NOT NULL OR last_planting IS NOT NULL)
+        WHERE status <> 'ok' AND (outdoor_start IS NOT NULL OR last_planting_date IS NOT NULL)
     """) == 0
     # Astoria's cool summers rule out about 1 in 8 plants; other cities far fewer.
     share = scalar(con, """
@@ -176,9 +179,29 @@ def test_fall_window_exists(built, pattern):
         WHERE p.planting_pattern = ?
           AND NOT EXISTS (
               SELECT 1 FROM planting_windows w
-              WHERE w.city = c.city AND w.plant_id = p.plant_id AND w.window_name = 'Fall')
+              WHERE w.city = c.city AND w.plant_id = p.plant_id AND w.window_type = 'Fall')
     """, [pattern]).fetchall()
     assert missing == []
+
+
+def test_one_window_plants_have_exactly_one_row(built):
+    """Tomatoes and other slow crops get one planting, never a fall one."""
+    con, _ = built
+    assert con.execute("""
+        SELECT w.city, p.common_name
+        FROM planting_windows w JOIN plants p USING (plant_id)
+        WHERE p.planting_pattern = 'one_window'
+        GROUP BY ALL HAVING COUNT(*) <> 1 OR BOOL_OR(w.window_type NOT IN ('Main', 'None'))
+    """).fetchall() == []
+
+
+def test_only_repeat_sown_plants_have_an_interval(built):
+    """'Sow again' with no interval, or on a tomato, would be wrong advice."""
+    con, _ = built
+    assert con.execute("""
+        SELECT common_name FROM plants
+        WHERE (planting_pattern = 'repeat_sowing') <> (COALESCE(repeat_every_weeks, 0) > 0)
+    """).fetchall() == []
 
 
 def test_marginal_only_on_the_coast(built):
@@ -196,35 +219,110 @@ def test_two_windows_never_overlap(built):
         SELECT s.city, s.plant_id
         FROM planting_windows s
         JOIN planting_windows f USING (city, plant_id)
-        WHERE s.window_name = 'Spring' AND f.window_name = 'Fall'
-          AND s.last_planting >= f.outdoor_start
+        WHERE s.window_type = 'Spring' AND f.window_type = 'Fall'
+          AND s.last_planting_date >= f.outdoor_start
     """).fetchall() == []
 
 
-def test_tender_transplants_wait_for_the_frost_date(built):
-    """plants.csv lists melons as going out a week before the last frost,
-    which would kill them. The model must override that."""
+def test_tender_plants_wait_for_the_frost_date(built):
+    """plants.csv lists melons and squash as going out a week before the last
+    frost, which could kill them. The model must override that."""
     con, _ = built
     assert con.execute("""
         SELECT w.city, p.common_name
         FROM planting_windows w
         JOIN plants p USING (plant_id)
         JOIN frost_dates f USING (city)
-        WHERE p.min_viable_temp_f >= 45 AND NOT p.direct_sow
+        WHERE (p.min_viable_temp_f >= 45 OR p.growing_season = 'Warm Season')
           AND w.outdoor_start < f.late_spring_frost
     """).fetchall() == []
 
 
+def test_every_plant_has_a_status_all_year(built):
+    """The page only ever shows today, so a crash in May would stay hidden in
+    December. That happened: 'no repeat interval' was read as NaN."""
+    con, _ = built
+    names = [r[0] for r in con.execute("SELECT common_name FROM plants").fetchall()]
+    for city, frost in con.execute("SELECT city, late_spring_frost FROM frost_dates").fetchall():
+        plants = load_plants(con, city, names)
+        assert len(plants) == len(names)
+        for n in range(0, 365, 3):
+            for plant, windows in plants:
+                for status, _ in plant_actions(plant, windows, date(frost.year, 1, 1) + timedelta(days=n)):
+                    assert status in {*ACTIVE, TOO_LATE, "Marginal", "Season too short or cool"} \
+                        or status.startswith("Not yet: starts ")
+
+
+def test_safer_date_is_after_the_average(built):
+    """The card offers a 'safer' date, so it must be later than the average."""
+    con, _ = built
+    assert con.execute("""
+        SELECT city FROM frost_dates
+        WHERE late_spring_frost <= avg_last_freeze_10yr
+           OR avg_first_freeze_10yr <= late_spring_frost
+    """).fetchall() == []
+
+
+def test_never_plant_warm_crops_outside_before_the_last_frost(built):
+    """The most costly wrong advice: one frost kills the plants. Checks every
+    warm-season plant, in every city, on every day up to the frost date."""
+    con, _ = built
+    warm = [r[0] for r in con.execute(
+        "SELECT common_name FROM plants WHERE growing_season = 'Warm Season'").fetchall()]
+    for city, frost in con.execute("SELECT city, late_spring_frost FROM frost_dates").fetchall():
+        plants = load_plants(con, city, warm)
+        assert len(plants) == len(warm)
+        for n in range((frost - date(frost.year, 1, 1)).days):
+            day = date(frost.year, 1, 1) + timedelta(days=n)
+            for plant, windows in plants:
+                told = {status for status, _ in plant_actions(plant, windows, day)}
+                assert not told & {*OUTSIDE, SOW_AGAIN}, f"{plant['common_name']} in {city} on {day}"
+
+
 def test_dates_land_in_the_build_year(built):
-    """Proves the 2027 build really is 2027, and that each city has all 365
-    days. Without it, a build that ignored the date would still pass."""
+    """Proves the 2027 build really is 2027, and that each city has every day,
+    including February 29, 2028. Without it, a build that ignored the date
+    would still pass."""
     con, year = built
     if year is None:
         pytest.skip("today's database may have been built last year")
     assert con.execute(
         "SELECT DISTINCT YEAR(date) FROM daily_data"
     ).fetchall() == [(year,)]
-    assert scalar(con, "SELECT COUNT(*) FROM daily_data") == CITIES * 365
+    assert scalar(con, "SELECT COUNT(*) FROM daily_data") == CITIES * (366 if year % 4 == 0 else 365)
     assert con.execute(
         "SELECT DISTINCT YEAR(outdoor_start) FROM planting_windows WHERE status = 'ok'"
     ).fetchall() == [(year,)]
+
+
+# The Sundays the clocks change
+CLOCK_CHANGES = {2027: ("03-14", "11-07"), 2028: ("03-12", "11-05")}
+
+
+def test_sun_times_follow_the_years_own_clock_changes(built):
+    """Sun times are stored for 2026, when the clocks changed on March 8 and
+    November 1. Reusing them as they are put other years an hour off for days."""
+    con, year = built
+    if year is None:
+        pytest.skip("the dates below are for 2027 and 2028")
+    spring, fall = (date.fromisoformat(f"{year}-{d}") for d in CLOCK_CHANGES[year])
+
+    def hour_shift(change):
+        """Minutes sunrise and sunset move, from the day before to the day after."""
+        return con.execute("""
+            SELECT DATE_DIFF('minute', b.sunrise, a.sunrise), DATE_DIFF('minute', b.sunset, a.sunset)
+            FROM daily_data b JOIN daily_data a USING (city)
+            WHERE b.date = ? AND a.date = ?
+        """, [change - timedelta(days=1), change + timedelta(days=1)]).fetchall()
+
+    for sunrise, sunset in hour_shift(spring):
+        assert 50 <= sunrise <= 65 and 55 <= sunset <= 70
+    for sunrise, sunset in hour_shift(fall):
+        assert -65 <= sunrise <= -50 and -70 <= sunset <= -55
+    # No other day jumps
+    jumps = con.execute("""
+        SELECT DISTINCT date FROM (
+            SELECT date, ABS(DATE_DIFF('minute', LAG(sunrise) OVER (PARTITION BY city ORDER BY date), sunrise)) AS moved
+            FROM daily_data) WHERE moved > 10 ORDER BY date
+    """).fetchall()
+    assert jumps == [(spring,), (fall,)]

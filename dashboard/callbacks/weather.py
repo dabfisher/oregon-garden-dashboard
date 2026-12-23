@@ -1,45 +1,77 @@
 # weather.py
 # Temperature, rain and irrigation chart, and the 10-day forecast
 
+from datetime import timedelta
+
 from dash import callback, Input, Output
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import pandas as pd
 
-from dashboard.helpers import get_con
+from dashboard import helpers
 from dashboard.theme import CHART_LAYOUT, COLORS
+
+
+# ── Watering labels ───────────────────────────────────────────────────────────
+# Oregon's rainy season: beds don't need watering, however dry one week is.
+WINTER_MONTHS = (11, 12, 1, 2)
+
+WATERING_COLORS = {
+    "OK ✓":   COLORS["moss"],
+    "Light":  COLORS["gold"],
+    "Needed": COLORS["terracotta"],
+    "Not needed<br>in winter": COLORS["slate"],
+}
+WATERING_LEGEND = {
+    "OK ✓":   "no watering needed",
+    "Light":  "light watering needed",
+    "Needed": "watering needed",
+    "Not needed<br>in winter": "not needed in winter",
+}
+
+
+def watering_label(irrigation_status, month):
+    """Short label for a week. model.py sets the status from inches of rain."""
+    if month in WINTER_MONTHS:
+        return "Not needed<br>in winter"
+    return {
+        "No irrigation needed": "OK ✓",
+        "Light irrigation needed": "Light",
+        "Irrigation needed": "Needed",
+    }[irrigation_status]
 
 
 # ── Temp + Precip + Irrigation ────────────────────────────────────────────────
 @callback(
     Output("temp-precip-chart", "figure"),
-    Input("city-dropdown", "value")
+    Input("city-dropdown", "value"),
+    Input("is-phone", "data"),
 )
-def update_temp_precip(selected_city):
+def update_temp_precip(selected_city, is_phone):
     if not selected_city:
         return {}
 
-    con = get_con()
-    # Try irrigation_tracker first for clean weekly data
-    irr = con.execute("""
-        SELECT week_start, total_rainfall, irrigation_status
-        FROM irrigation_tracker
-        WHERE city = ?
-        ORDER BY week_start
-    """, [selected_city]).df()
-
-    # Weekly avg temps from six_weeks_weather (last 30 days)
+    today = helpers.today()
+    monday = today - timedelta(days=today.weekday())
+    con = helpers.get_con()
+    # Only full weeks: a part week always looks dry, so it would say "Needed"
+    # whatever the weather. This week counts, because the forecast completes it.
+    # The start date keeps an old saved forecast from posing as the last 30 days.
     temps = con.execute("""
         SELECT
-            DATE_TRUNC('week', date) AS week_start,
-            AVG(temp_max) AS avg_high,
-            AVG(temp_min) AS avg_low,
-            SUM(precipitation) AS total_precip
-        FROM six_weeks_weather
-        WHERE city = ? AND date >= CURRENT_DATE - 30 AND date < CURRENT_DATE
-        GROUP BY week_start
-        ORDER BY week_start
-    """, [selected_city]).df()
+            DATE_TRUNC('week', w.date)::DATE AS week_start,
+            AVG(w.temp_max) AS avg_high,
+            AVG(w.temp_min) AS avg_low,
+            ANY_VALUE(i.total_rainfall) AS total_precip,
+            ANY_VALUE(i.irrigation_status) AS irrigation_status
+        FROM six_weeks_weather w
+        JOIN irrigation_tracker i
+          ON i.city = w.city AND i.week_start = DATE_TRUNC('week', w.date)
+        WHERE w.city = ? AND w.date >= ?
+        GROUP BY DATE_TRUNC('week', w.date)
+        HAVING COUNT(w.precipitation) = 7 AND MIN(w.date) <= ?
+        ORDER BY 1
+    """, [selected_city, monday - timedelta(weeks=4), today]).df()
     con.close()
 
     if temps.empty:
@@ -49,18 +81,6 @@ def update_temp_precip(selected_city):
     temps["avg_high"]   = temps["avg_high"].round(1)
     temps["avg_low"]    = temps["avg_low"].round(1)
     temps["total_precip"] = temps["total_precip"].round(2)
-
-    # Merge irrigation status
-    if not irr.empty:
-        irr["week_start"] = pd.to_datetime(irr["week_start"])
-        temps = temps.merge(irr[["week_start", "total_rainfall", "irrigation_status"]],
-                            on="week_start", how="left")
-        temps["total_precip"] = temps["total_rainfall"].combine_first(temps["total_precip"])
-        temps["irrigation_status"] = temps["irrigation_status"].fillna("Unknown")
-    else:
-        temps["irrigation_status"] = temps["total_precip"].apply(
-            lambda x: "No irrigation needed" if x >= 0.5 else "Irrigation needed"
-        )
 
     week_labels = temps["week_start"].dt.strftime("%b %d")
 
@@ -82,7 +102,7 @@ def update_temp_precip(selected_city):
         marker=dict(color=COLORS["terracotta"], size=9),
         text=[f"{v:.0f}°" for v in temps["avg_high"]],
         textposition="top center",
-        textfont=dict(color=COLORS["terracotta"], size=11, family="DM Mono"),
+        textfont=dict(color=COLORS["terracotta_text"], size=11, family="DM Mono"),
     ), row=1, col=1)
 
     # Avg low
@@ -94,63 +114,54 @@ def update_temp_precip(selected_city):
         marker=dict(color=COLORS["slate"], size=9),
         text=[f"{v:.0f}°" for v in temps["avg_low"]],
         textposition="bottom center",
-        textfont=dict(color=COLORS["slate"], size=11, family="DM Mono"),
+        textfont=dict(color=COLORS["slate_text"], size=11, family="DM Mono"),
     ), row=1, col=1)
 
-    # Precip bars — color by irrigation status
-    bar_colors = []
-    for _, row in temps.iterrows():
-        s = str(row["irrigation_status"]).lower()
-        is_needed = "needed" in s and "no" not in s
-        bar_colors.append(COLORS["terracotta"] if is_needed else COLORS["moss"])
-
-    fig.add_trace(go.Bar(
-        x=week_labels,
-        y=temps["total_precip"],
-        name="Weekly Precip (in)",
-        marker_color=COLORS["slate"],
-        marker_opacity=0.8,
-        # Label inside bar if tall enough, handled via texttemplate
-        texttemplate="%{y:.1f}\"",
-        textposition="inside",
-        insidetextanchor="middle",
-        textfont=dict(size=10, family="DM Mono", color="white"),
-        constraintext="none",
-    ), row=2, col=1)
-
-    # Irrigation status as colored annotations under each precip bar
-    for i, (_, row) in enumerate(temps.iterrows()):
-        s = str(row["irrigation_status"]).lower()
-        is_needed = "needed" in s and "no" not in s
-        fig.add_annotation(
-            x=week_labels.iloc[i],
-            y=-0.25,
-            yref="y2",
-            text="Needed" if is_needed else "OK ✓",
-            showarrow=False,
-            font=dict(
-                size=9, family="Lato",
-                color=COLORS["terracotta"] if is_needed else COLORS["forest"],
-            ),
-            bgcolor="#fff3ee" if is_needed else "#eef6ee",
-            borderpad=2,
-        )
+    # Rain bars: one trace per watering status, so the legend explains the colors
+    temps["watering"] = [
+        watering_label(status, week.month)
+        for status, week in zip(temps["irrigation_status"], temps["week_start"])
+    ]
+    for label, color in WATERING_COLORS.items():
+        weeks = temps[temps["watering"] == label]
+        if weeks.empty:
+            continue
+        # Phone bars are about 45px apart, so "Not needed" would touch its neighbor
+        shown = label.replace("Not needed", "Not<br>needed") if is_phone else label
+        fig.add_trace(go.Bar(
+            x=weeks["week_start"].dt.strftime("%b %d"),
+            y=weeks["total_precip"],
+            name=f"Rain: {WATERING_LEGEND[label]}",
+            marker_color=color,
+            # Above the bar, so a dry week's label still has room
+            text=[f'{v:.1f}"<br>{shown}' for v in weeks["total_precip"]],
+            textposition="outside",
+            textfont=dict(size=11, color=COLORS["text"]),
+            cliponaxis=False,
+            constraintext="none",  # or Plotly shrinks the text to fit narrow bars
+            hovertemplate="%{x}: %{y:.2f} in<extra></extra>",
+        ), row=2, col=1)
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=300,
+        height=440 if is_phone else 380,
         showlegend=True,
-        legend=dict(orientation="h", y=1.05, x=0, font=dict(size=10)),
-        margin=dict(l=10, r=10, t=20, b=50),
+        margin=dict(l=10, r=10, t=20, b=30),
         bargap=0.3,
     )
-    fig.update_yaxes(title_text="°F", row=1, col=1, gridcolor="#f0e8d8", zeroline=False)
+    # Extra room above and below, so the number on the end point isn't cut off
+    low, high = temps["avg_low"].min(), temps["avg_high"].max()
+    room = max(5, (high - low) * 0.25)
+    fig.update_yaxes(title_text="°F", row=1, col=1, gridcolor="#f0e8d8", zeroline=False,
+                     range=[low - room, high + room])
     fig.update_yaxes(
         title_text="in", row=2, col=1,
         gridcolor="#f0e8d8", zeroline=False, rangemode="tozero",
-        range=[0, temps["total_precip"].max() * 1.5] if temps["total_precip"].max() > 0 else [0, 1],
+        range=[0, max(1, temps["total_precip"].max()) * (2 if is_phone else 1.7)],
     )
-    fig.update_xaxes(showgrid=False)
+    fig.update_xaxes(
+        showgrid=False, categoryorder="array", categoryarray=list(week_labels),
+    )
 
     return fig
 
@@ -158,20 +169,21 @@ def update_temp_precip(selected_city):
 # ── 10-day forecast ───────────────────────────────────────────────────────────
 @callback(
     Output("forecast-chart", "figure"),
-    Input("city-dropdown", "value")
+    Input("city-dropdown", "value"),
+    Input("is-phone", "data"),
 )
-def update_forecast_chart(selected_city):
+def update_forecast_chart(selected_city, is_phone):
     if not selected_city:
         return {}
 
-    con = get_con()
+    con = helpers.get_con()
     df = con.execute("""
         SELECT date, temp_max, temp_min, precipitation
         FROM six_weeks_weather
-        WHERE city = ? AND date >= CURRENT_DATE
+        WHERE city = ? AND date >= ? AND temp_max IS NOT NULL AND temp_min IS NOT NULL
         ORDER BY date
         LIMIT 10
-    """, [selected_city]).df()
+    """, [selected_city, helpers.today()]).df()
     con.close()
 
     if df.empty:
@@ -184,6 +196,8 @@ def update_forecast_chart(selected_city):
 
     y_min = df["temp_min"].min()
     y_max = df["temp_max"].max()
+
+    gap = (y_max - y_min + 20) * 0.02  # lifts the numbers off their line
 
     fig = go.Figure()
 
@@ -199,58 +213,60 @@ def update_forecast_chart(selected_city):
     # Dashed connecting lines (behind text)
     fig.add_trace(go.Scatter(
         x=df["date_str"], y=df["temp_max"],
-        mode="lines", showlegend=False,
-        line=dict(color=COLORS["terracotta"], width=1, dash="dot"),
-        opacity=0.35,
+        mode="lines", name="High",
+        line=dict(color=COLORS["terracotta"], width=1.5, dash="dot"),
     ))
     fig.add_trace(go.Scatter(
         x=df["date_str"], y=df["temp_min"],
-        mode="lines", showlegend=False,
-        line=dict(color=COLORS["slate"], width=1, dash="dot"),
-        opacity=0.35,
+        mode="lines", name="Low",
+        line=dict(color=COLORS["slate"], width=1.5, dash="dot"),
     ))
 
     # High temps
     fig.add_trace(go.Scatter(
-        x=df["date_str"], y=df["temp_max"],
-        mode="text", name="High",
+        x=df["date_str"], y=df["temp_max"] + gap,
+        mode="text", name="High", showlegend=False, hoverinfo="skip",
         text=[f"{int(v)}°" for v in df["temp_max"]],
         textposition="top center",
-        textfont=dict(color=COLORS["terracotta"], size=14, family="DM Mono"),
+        textfont=dict(color=COLORS["terracotta_text"], size=11 if is_phone else 14, family="DM Mono"),
     ))
 
     # Low temps
     fig.add_trace(go.Scatter(
-        x=df["date_str"], y=df["temp_min"],
-        mode="text", name="Low",
+        x=df["date_str"], y=df["temp_min"] - gap,
+        mode="text", name="Low", showlegend=False, hoverinfo="skip",
         text=[f"{int(v)}°" for v in df["temp_min"]],
         textposition="bottom center",
-        textfont=dict(color=COLORS["slate"], size=14, family="DM Mono"),
+        textfont=dict(color=COLORS["slate_text"], size=11 if is_phone else 14, family="DM Mono"),
     ))
 
     # Precip annotations below x-axis
     for _, row in df.iterrows():
         p = row["precipitation"]
-        label = f"🌧 {p:.2f}\"" if p > 0.01 else "☁ —"
-        color = COLORS["slate"] if p > 0.01 else COLORS["muted"]
+        if is_phone:  # ten columns, about 30px each
+            label = f'{p:.1f}"' if p > 0.01 else "—"
+        else:
+            label = f'🌧 {p:.2f}"' if p > 0.01 else "☁ —"
+        color = COLORS["slate_text"] if p > 0.01 else COLORS["muted"]
         fig.add_annotation(
             x=row["date_str"],
-            y=y_min - 5,
+            y=y_min - 8,
             text=label, showarrow=False,
-            font=dict(size=9, color=color, family="Lato"),
+            font=dict(size=11, color=color, family="Lato"),
         )
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=190,
+        height=230,
         showlegend=True,
-        legend=dict(orientation="h", y=1.1, x=0, font=dict(size=10)),
-        margin=dict(l=10, r=10, t=20, b=40),
-        xaxis=dict(showgrid=False, zeroline=False),
+        margin=dict(l=10, r=10, t=20, b=30),
+        # Every third day on a phone, so the labels stay level and readable
+        xaxis=dict(showgrid=False, zeroline=False, tickangle=0,
+                   tickvals=list(df["date_str"][::3 if is_phone else 1])),
         yaxis=dict(
             showgrid=True, gridcolor="#f0e8d8", zeroline=False,
-            range=[y_min - 10, y_max + 10],
-            tickfont=dict(size=9),
+            range=[y_min - 11, y_max + 9],
+            tickfont=dict(size=11),
         ),
     )
 

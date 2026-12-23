@@ -1,9 +1,17 @@
 # layout.py
 # What is on the page and where; the callbacks fill it in
 
-from dash import dash_table, dcc, html
+import dash_ag_grid as dag
+from dash import dcc, html
 
 from dashboard.theme import COLORS
+
+GRID_THEME = f"""themeQuartz.withParams({{
+    fontFamily: 'Lato, sans-serif', fontSize: 12, spacing: 5, cellHorizontalPadding: 4,
+    accentColor: '{COLORS["forest"]}', borderColor: '{COLORS["border"]}',
+    headerBackgroundColor: '{COLORS["panel"]}', headerTextColor: '{COLORS["text"]}',
+    foregroundColor: '{COLORS["text"]}'
+}})"""
 
 # ── Layout ───────────────────────────────────────────────────────────────────
 layout = html.Div([
@@ -22,7 +30,8 @@ layout = html.Div([
             html.Div("Viewing", className="mag-city-label"),
             dcc.Dropdown(
                 id="city-dropdown",
-                options=[],
+                # Not empty: a value missing from the list sometimes left the box blank
+                options=[{"label": "Portland", "value": "Portland"}],
                 value="Portland",
                 clearable=False,
                 style={
@@ -36,12 +45,16 @@ layout = html.Div([
 
     # ── Hidden stores ──
     dcc.Store(id="selected-plants-store", data=[]),
+    dcc.Store(id="is-phone"),
 
     # ── Body ──
     html.Div([
 
         # ── Main column ──
         html.Div([
+
+            # The answer first: what to do this week
+            html.Div(id="this-week", className="week-panel"),
 
             # Today's stats bar
             html.Div(id="today-stats-bar", className="today-bar"),
@@ -53,6 +66,11 @@ layout = html.Div([
                     html.Span("Last 30 Days · Weekly Averages"),
                 ], className="sec-hed"),
                 dcc.Graph(id="temp-precip-chart", config={"displayModeBar": False}),
+                html.P(
+                    "Gardens need about 1 inch of rain a week. Half an inch or more needs "
+                    "light watering. From November to February, watering isn't needed.",
+                    className="chart-note",
+                ),
             ], className="chart-panel"),
 
             # 10-day forecast
@@ -78,10 +96,17 @@ layout = html.Div([
             # Seasonal conditions
             html.Div([
                 html.Div([
-                    html.Span("Seasonal Conditions"),
-                    html.Span("Sunrise · Sunset · Twilight · Shallow Soil Temp"),
+                    html.Span("Daylight"),
+                    html.Span("Sunrise · Sunset · Twilight"),
                 ], className="sec-hed"),
-                dcc.Graph(id="seasonal-chart", config={"displayModeBar": False}),
+                dcc.Graph(id="daylight-chart", config={"displayModeBar": False}),
+            ], className="chart-panel"),
+            html.Div([
+                html.Div([
+                    html.Span("Temperature Through the Year"),
+                    html.Span("Averages since 1940"),
+                ], className="sec-hed"),
+                dcc.Graph(id="temperature-chart", config={"displayModeBar": False}),
             ], className="chart-panel"),
 
         ], className="mag-main"),
@@ -89,12 +114,9 @@ layout = html.Div([
         # ── Sidebar ──
         html.Div([
 
-            # Freeze date callout
-            html.Div([
-                html.Div("❄ Average Last Freeze", className="sb-freeze-label"),
-                html.Div(id="freeze-date-display", className="sb-freeze-date"),
-                html.Div(id="freeze-date-sub", className="sb-freeze-sub"),
-            ], className="sb-freeze"),
+            # Freeze dates
+            html.Div("❄ Freeze Dates", className="sb-sec-hed"),
+            html.Div(id="freeze-card", className="freeze-card"),
 
             # What to plant this week
             html.Div("What to Plant This Week", className="sb-sec-hed"),
@@ -113,6 +135,10 @@ layout = html.Div([
 
             # Plant selection
             html.Div("Plant Selection", className="sb-sec-hed"),
+            dcc.Input(
+                id="plant-search", type="search", placeholder="Search plants",
+                debounce=False, className="plant-search",
+            ),
             dcc.Dropdown(
                 id="growing-season-filter",
                 placeholder="Filter by Season",
@@ -129,54 +155,44 @@ layout = html.Div([
                 id="pollinator-filter",
                 placeholder="Filter by Pollinator",
                 options=[
-                    {"label": "🐝 Attracts Bees",         "value": "bees"},
-                    {"label": "🦋 Attracts Butterflies",   "value": "butterflies"},
-                    {"label": "🌺 Attracts Hummingbirds",  "value": "hummingbirds"},
+                    {"label": "🐝 Attracts Bees",         "value": "🐝"},
+                    {"label": "🦋 Attracts Butterflies",   "value": "🦋"},
+                    {"label": "🌺 Attracts Hummingbirds",  "value": "🌺"},
                 ],
                 clearable=True,
                 style={"marginBottom": "10px", "fontSize": "0.78rem"},
             ),
-            dash_table.DataTable(
-                id="plant-table",
-                row_selectable="multi",
-                selected_rows=[],
-                style_table={
-                    "overflowX": "auto",
-                    "overflowY": "auto",
-                    "maxHeight": "320px",
-                    "border": f"1px solid {COLORS['border']}",
-                    "borderRadius": "2px",
-                    "marginBottom": "12px",
+            dag.AgGrid(
+                id="plant-grid",
+                # Rows are tracked by name, so a selection survives sorting and filtering
+                getRowId="params.data.Plant",
+                columnDefs=[
+                    # flex fills the space left over. On a slow load the grid can skip that
+                    # step, so width is a fallback that still fits a phone (default: 200px).
+                    {"field": "Plant", "flex": 1, "width": 72, "minWidth": 66, "wrapText": True, "autoHeight": True,
+                     "cellStyle": {"lineHeight": "1.25", "paddingTop": "6px", "paddingBottom": "6px"}},
+                    {"field": "Season", "width": 58},
+                    {"field": "Type", "width": 76},
+                    {"field": "Sow", "width": 44, "headerTooltip": "Sow direct, or weeks to start indoors"},
+                    {"field": "Pollinators", "width": 68},
+                ],
+                defaultColDef={
+                    "filter": "agTextColumnFilter",
+                    "suppressHeaderFilterButton": True,
+                    "suppressHeaderMenuButton": True,
+                    "resizable": False,
+                    "suppressMovable": True,
                 },
-                style_cell={
-                    "fontFamily": "Lato, sans-serif",
-                    "fontSize": "11px",
-                    "padding": "6px 8px",
-                    "color": COLORS["text"],
-                    "backgroundColor": "white",
-                    "border": f"1px solid {COLORS['border']}",
-                    "maxWidth": "110px",
-                    "whiteSpace": "normal",
-                    "textAlign": "left",
+                dashGridOptions={
+                    "rowSelection": {
+                        "mode": "multiRow", "enableClickSelection": True,
+                        "enableSelectionWithoutKeys": True, "headerCheckbox": False,
+                    },
+                    "selectionColumnDef": {"width": 30},
+                    "theme": {"function": GRID_THEME},
+                    "suppressCellFocus": True,
                 },
-                style_header={
-                    "fontFamily": "Lato, sans-serif",
-                    "fontWeight": "700",
-                    "backgroundColor": COLORS["panel"],
-                    "color": COLORS["muted"],
-                    "fontSize": "9px",
-                    "letterSpacing": "0.08em",
-                    "textTransform": "uppercase",
-                    "border": f"1px solid {COLORS['border']}",
-                    "textAlign": "left",
-                },
-                style_data_conditional=[{
-                    "if": {"state": "selected"},
-                    "backgroundColor": "#e8f4e8",
-                    "border": f"1px solid {COLORS['moss']}",
-                }],
-                fixed_rows={"headers": True},
-                page_size=500,
+                style={"height": "380px", "marginBottom": "12px"},
             ),
 
             html.Div([

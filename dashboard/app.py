@@ -10,13 +10,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import dash
 from apscheduler.schedulers.background import BackgroundScheduler
 # Importing these registers their callbacks with Dash
-from dashboard.callbacks import header, weather, seasonal, plants
+from dashboard.callbacks import header, this_week, weather, seasonal, plants
 from dashboard.layout import layout
 from dashboard.page import INDEX_STRING
 from scripts.ingest_forecast import run_forecast_ingest
 
 # Initialize the app
-app = dash.Dash(__name__)
+# Without the viewport tag, phones pretend to be wide and shrink the whole page
+app = dash.Dash(
+    __name__,
+    meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"}],
+)
 server = app.server
 app.index_string = INDEX_STRING
 app.layout = layout

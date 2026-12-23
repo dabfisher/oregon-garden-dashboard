@@ -35,11 +35,14 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
 - `dashboard/theme.py`: colors and shared chart style. `page.py`: HTML page and CSS. `layout.py`: what's on the page. `helpers.py`: database connection and time formatting.
-- `dashboard/callbacks/`: one file per part of the page: `header.py`, `weather.py`, `seasonal.py`, `plants.py`. `app.py` must import each one, or its callbacks don't run.
+- `dashboard/planting_status.py`: works out each plant's status for a given day. No Dash code.
+- `dashboard/callbacks/`: one file per part of the page: `header.py`, `this_week.py`, `weather.py`, `seasonal.py`, `plants.py`. `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
-- `tests/test_data.py`: checks on the built `weather.db`, repeated on a 2027 build.
+- `tests/test_data.py`: checks on the built `weather.db`, repeated on 2027 and 2028 (leap year) builds.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
-- `tests/test_app.py`: the page loads and all 13 callbacks work for every city. No network.
+- `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone. No network.
+- `tests/test_phone.py`: opens the page 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 11px.
+- `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.

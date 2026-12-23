@@ -1,82 +1,96 @@
 # plants.py
 # Plant table, selection, cards, planting windows chart and CSV export
 
-from datetime import datetime
-
-from dash import callback, dcc, html, Input, Output, State
+from dash import callback, dcc, html, Input, Output, Patch, State
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 
-from dashboard.helpers import get_con
-from dashboard.theme import CHART_LAYOUT, COLORS, GANTT_COLORS
+from dashboard import helpers
+from dashboard.planting_status import ACTIVE, week_plan
+from dashboard.theme import CHART_LAYOUT, COLORS, GANTT_COLORS, mark_date
 
 
-# ── Plant table ───────────────────────────────────────────────────────────────
+def pollinator_icons(plant):
+    return "".join(filter(None, [
+        "🐝" if plant["attracts_bees"] else "",
+        "🦋" if plant["attracts_butterflies"] else "",
+        "🌺" if plant["attracts_hummingbirds"] else "",
+    ]))
+
+
+# ── Plant picker ──────────────────────────────────────────────────────────────
 @callback(
-    Output("plant-table", "data"),
-    Output("plant-table", "columns"),
+    Output("plant-grid", "rowData"),
     Output("growing-season-filter", "options"),
     Output("harvest-type-filter", "options"),
-    Input("city-dropdown", "value"),
-    Input("growing-season-filter", "value"),
-    Input("harvest-type-filter", "value"),
-    Input("pollinator-filter", "value"),
+    Input("plant-grid", "id"),
 )
-def update_plant_table(selected_city, growing_season, harvest_type, pollinator):
-    if not selected_city:
-        return [], [], [], []
-    con = get_con()
-    season_opts = [{"label": r[0], "value": r[0]} for r in
-        con.execute("SELECT DISTINCT growing_season FROM plants ORDER BY growing_season").fetchall()]
-    type_opts = [{"label": r[0], "value": r[0]} for r in
-        con.execute("SELECT DISTINCT harvest_type FROM plants ORDER BY harvest_type").fetchall()]
-    query = """
+def load_plant_grid(_):
+    con = helpers.get_con()
+    # Short words, so all five columns fit without sideways scrolling
+    df = con.execute("""
         SELECT
             common_name AS "Plant",
-            plant_family AS "Family",
-            growing_season AS "Season",
-            harvest_type AS "Type",
+            REPLACE(growing_season, ' Season', '') AS "Season",
+            REPLACE(harvest_type, 'Vegetable', 'Veg') AS "Type",
             CASE WHEN direct_sow THEN 'Direct'
-                 ELSE CAST(weeks_indoor_before_transplant AS VARCHAR) || 'wk'
+                 ELSE CAST(CAST(weeks_indoor_before_transplant AS INTEGER) AS VARCHAR) || ' wk'
             END AS "Sow",
             CASE WHEN attracts_bees        THEN '🐝' ELSE '' END ||
             CASE WHEN attracts_butterflies THEN '🦋' ELSE '' END ||
             CASE WHEN attracts_hummingbirds THEN '🌺' ELSE '' END AS "Pollinators"
-        FROM plants WHERE 1=1
-    """
-    params = []
-    if growing_season:
-        query += " AND growing_season = ?"; params.append(growing_season)
-    if harvest_type:
-        query += " AND harvest_type = ?"; params.append(harvest_type)
-    if pollinator == "bees":
-        query += " AND attracts_bees = true"
-    elif pollinator == "butterflies":
-        query += " AND attracts_butterflies = true"
-    elif pollinator == "hummingbirds":
-        query += " AND attracts_hummingbirds = true"
-    query += " ORDER BY common_name"
-    df = con.execute(query, params).df()
+        FROM plants
+        ORDER BY common_name
+    """).df()
     con.close()
-    return df.to_dict("records"), [{"name": c, "id": c} for c in df.columns], season_opts, type_opts
+    return df.to_dict("records"), sorted(df["Season"].unique()), sorted(df["Type"].unique())
+
+
+# The grid always holds every plant and hides the ones that don't match. That
+# keeps picked plants picked while you filter for the next one.
+@callback(
+    Output("plant-grid", "filterModel"),
+    Input("growing-season-filter", "value"),
+    Input("harvest-type-filter", "value"),
+    Input("pollinator-filter", "value"),
+)
+def filter_plant_grid(season, harvest_type, pollinator):
+    def rule(kind, value):
+        return {"filterType": "text", "type": kind, "filter": value}
+
+    model = {}
+    if season:
+        model["Season"] = rule("equals", season)
+    if harvest_type:
+        model["Type"] = rule("equals", harvest_type)
+    if pollinator:
+        model["Pollinators"] = rule("contains", pollinator)
+    return model
+
+
+@callback(
+    Output("plant-grid", "dashGridOptions"),
+    Input("plant-search", "value"),
+)
+def search_plant_grid(text):
+    options = Patch()
+    options["quickFilterText"] = text or ""
+    return options
 
 
 # ── Store selected plants ─────────────────────────────────────────────────────
 @callback(
     Output("selected-plants-store", "data"),
-    Input("plant-table", "selected_rows"),
-    State("plant-table", "data"),
+    Input("plant-grid", "selectedRows"),
 )
-def store_selected_plants(selected_rows, table_data):
-    if not selected_rows or not table_data:
-        return []
-    return [table_data[i]["Plant"] for i in selected_rows]
+def store_selected_plants(selected_rows):
+    return [row["Plant"] for row in selected_rows or []]
 
 
 # ── Clear selection ───────────────────────────────────────────────────────────
 @callback(
-    Output("plant-table", "selected_rows"),
+    Output("plant-grid", "selectedRows"),
     Input("clear-button", "n_clicks"),
     prevent_initial_call=True,
 )
@@ -95,56 +109,30 @@ def update_plant_cards(selected_city, selected_plants):
         return []
     if not selected_plants:
         return [html.P(
-            "Select plants below to check this week's viability.",
+            "Select plants below to see what to do with them this week.",
             style={
                 "color": COLORS["muted"], "fontStyle": "italic",
                 "fontSize": "0.72rem", "gridColumn": "1/-1",
             },
         )]
 
-    con = get_con()
-    forecast = con.execute("""
-        SELECT date, temp_max, temp_min FROM six_weeks_weather
-        WHERE city = ? AND date >= CURRENT_DATE AND date < CURRENT_DATE + 7
-        ORDER BY date
-    """, [selected_city]).df()
-    ph = ",".join(["?"] * len(selected_plants))
-    plants = con.execute(f"""
-        SELECT common_name, plant_family, min_viable_temp_f, max_viable_temp_f,
-               attracts_bees, attracts_butterflies, attracts_hummingbirds,
-               CASE WHEN direct_sow THEN 'Direct Sow'
-                    ELSE CAST(weeks_indoor_before_transplant AS VARCHAR) || ' wks indoor'
-               END AS sow_method
-        FROM plants WHERE common_name IN ({ph})
-    """, selected_plants).df()
+    con = helpers.get_con()
+    plan = week_plan(con, selected_city, selected_plants, helpers.today())
     con.close()
 
-    if forecast.empty:
-        return [html.P("No forecast data.", style={"color": COLORS["muted"]})]
-
     cards = []
-    for _, plant in plants.sort_values("common_name").iterrows():
-        viable_days = forecast[
-            (forecast["temp_max"] >= plant["min_viable_temp_f"]) &
-            (forecast["temp_max"] <= plant["max_viable_temp_f"])
-        ].shape[0]
-        good = viable_days >= 4
+    for entry in plan:
+        plant = entry["plant"]
+        (status, reason), *others = entry["actions"]
+        sow = "Direct Sow" if plant["direct_sow"] else f"{plant['weeks_indoor_before_transplant']:g} wks indoor"
         cards.append(html.Div([
             html.Span(plant["common_name"], className="plant-card-name"),
-            html.Span(plant["plant_family"], className="plant-card-family"),
-            html.Span(plant["sow_method"], className="plant-card-sow"),
-            html.Span(
-                f"{viable_days}/7 ✓" if good else f"{viable_days}/7 ✗",
-                className="plant-card-viable-good" if good else "plant-card-viable-bad",
-            ),
-            html.Span(
-                " ".join(filter(None, [
-                    "🐝" if plant.get("attracts_bees") else "",
-                    "🦋" if plant.get("attracts_butterflies") else "",
-                    "🌺" if plant.get("attracts_hummingbirds") else "",
-                ])),
-                style={"fontSize": "0.7rem", "display": "block", "marginTop": "2px"},
-            ),
+            html.Span(f"{plant['plant_family']} · {sow}", className="plant-card-family"),
+            html.Span(status, className="plant-card-status " + ("go" if status in ACTIVE else "wait")),
+            html.Span(reason, className="plant-card-reason"),
+            *[html.Span(f"Also: {s[0].lower()}{s[1:]}. {r}", className="plant-card-reason") for s, r in others],
+            html.Span(f"❄ {entry['warning']}", className="plant-card-warning") if entry["warning"] else None,
+            html.Span(pollinator_icons(plant), className="plant-card-icons"),
         ], className="plant-card"))
 
     return cards
@@ -155,13 +143,13 @@ def update_plant_cards(selected_city, selected_plants):
     Output("gantt-chart", "figure"),
     Input("city-dropdown", "value"),
     Input("selected-plants-store", "data"),
+    Input("is-phone", "data"),
 )
-def update_gantt(selected_city, selected_plants):
+def update_gantt(selected_city, selected_plants, is_phone):
     if not selected_city:
         return {}
     if not selected_plants:
-        year = datetime.now().year
-        today_str = datetime.now().strftime("%Y-%m-%d")
+        year = helpers.today().year
         # Dummy invisible scatter to force datetime x-axis type
         fig = go.Figure(go.Scatter(
             x=[f"{year}-01-01", f"{year}-12-31"],
@@ -177,7 +165,7 @@ def update_gantt(selected_city, selected_plants):
             xaxis=dict(
                 range=[f"{year}-01-01", f"{year}-12-31"],
                 tickformat="%b",
-                dtick="M1",
+                dtick="M2" if is_phone else "M1",
                 ticklabelmode="period",
                 showgrid=True,
                 gridcolor="#f0e8d8",
@@ -185,32 +173,21 @@ def update_gantt(selected_city, selected_plants):
             ),
             yaxis=dict(visible=False, range=[-1, 1]),
             annotations=[dict(
-                text="Select plants from the sidebar to see planting windows",
-                xref="paper", yref="paper", x=0.5, y=0.5,
+                text="Pick plants to see their planting windows",
+                xref="paper", yref="paper", x=0.5, y=0.35,
                 showarrow=False,
                 font=dict(size=12, color=COLORS["muted"], family="Lato"),
             )],
         )
-        fig.add_shape(
-            type="line", xref="x", yref="paper",
-            x0=today_str, x1=today_str, y0=0, y1=1,
-            line=dict(color=COLORS["terracotta"], width=1.5, dash="dash"),
-            opacity=0.8,
-        )
-        fig.add_annotation(
-            x=today_str, xref="x", yref="paper", y=1.02,
-            text="Today", showarrow=False,
-            font=dict(size=9, color=COLORS["terracotta"]),
-            xanchor="center",
-        )
+        mark_date(fig, helpers.today(), "Today", COLORS["terracotta_text"], 1, "top")
         return fig
 
-    con = get_con()
+    con = helpers.get_con()
     ph = ",".join(["?"] * len(selected_plants))
     df = con.execute(f"""
         SELECT p.common_name, p.growing_season,
-               pw.window_name, pw.indoor_start, pw.outdoor_start, pw.last_planting,
-               pw.repeat_weeks, pw.status,
+               pw.window_type, pw.indoor_start, pw.outdoor_start, pw.last_planting_date,
+               pw.repeat_every_weeks, pw.status,
                p.attracts_bees, p.attracts_butterflies, p.attracts_hummingbirds
         FROM plants p
         JOIN planting_windows pw USING (plant_id)
@@ -222,7 +199,7 @@ def update_gantt(selected_city, selected_plants):
     if df.empty:
         return {}
 
-    for col in ["indoor_start", "outdoor_start", "last_planting"]:
+    for col in ["indoor_start", "outdoor_start", "last_planting_date"]:
         df[col] = pd.to_datetime(df[col])
 
     rows = []
@@ -231,21 +208,17 @@ def update_gantt(selected_city, selected_plants):
     previous_end = {}       # common_name -> end of its earlier window
     for _, row in df.iterrows():
         name = row["common_name"]
-        icons = "".join(filter(None, [
-            "🐝" if row.get("attracts_bees") else "",
-            "🦋" if row.get("attracts_butterflies") else "",
-            "🌺" if row.get("attracts_hummingbirds") else "",
-        ]))
+        icons = pollinator_icons(row)
         if icons:
-            pollinator_labels[name] = {"icons": icons}
+            pollinator_labels[name] = icons
 
         if row["status"] != "ok":
             no_window[name] = row["status"].capitalize()
             continue
 
-        when = f"{row['outdoor_start']:%b} {row['outdoor_start'].day} to {row['last_planting']:%b} {row['last_planting'].day}"
-        if pd.notna(row["repeat_weeks"]):
-            when += f", sow again every {int(row['repeat_weeks'])} weeks"
+        when = f"{row['outdoor_start']:%b} {row['outdoor_start'].day} to {row['last_planting_date']:%b} {row['last_planting_date'].day}"
+        if pd.notna(row["repeat_every_weeks"]):
+            when += f", sow again every {int(row['repeat_every_weeks'])} weeks"
         if pd.notna(row["indoor_start"]):
             when += f" (start indoors {row['indoor_start']:%b} {row['indoor_start'].day})"
             # Fall seedlings start while the spring bar is still running, so
@@ -255,14 +228,14 @@ def update_gantt(selected_city, selected_plants):
                 rows.append({
                     "Task": name, "Season": row["growing_season"],
                     "Start": indoor_from, "Finish": row["outdoor_start"],
-                    "Segment": "Indoor start", "Window": row["window_name"], "Plant outside": when,
+                    "Segment": "start indoors", "Window": row["window_type"], "Plant outside": when,
                 })
         rows.append({
             "Task": name, "Season": row["growing_season"],
-            "Start": row["outdoor_start"], "Finish": row["last_planting"],
-            "Segment": "Outdoor", "Window": row["window_name"], "Plant outside": when,
+            "Start": row["outdoor_start"], "Finish": row["last_planting_date"],
+            "Segment": "plant outside", "Window": row["window_type"], "Plant outside": when,
         })
-        previous_end[name] = row["last_planting"]
+        previous_end[name] = row["last_planting_date"]
 
     names = list(dict.fromkeys(df["common_name"]))
     tdf = pd.DataFrame(rows, columns=["Task", "Season", "Start", "Finish", "Segment",
@@ -271,14 +244,19 @@ def update_gantt(selected_city, selected_plants):
         tdf, x_start="Start", x_end="Finish", y="Task",
         color="Season", color_discrete_map=GANTT_COLORS,
         pattern_shape="Segment",
-        pattern_shape_map={"Indoor start": "/", "Outdoor": ""},
+        pattern_shape_map={"start indoors": "/", "plant outside": ""},
         hover_data={"Start": False, "Finish": False, "Window": True, "Plant outside": True},
         labels={"Task": ""},
     )
+    # Plotly names these "Cool Season, start indoors", under the title "Season, Segment"
+    fig.for_each_trace(lambda t: t.update(name=t.name.replace(",", ":")))
     # List every selected plant, including any with no bar to draw
     fig.update_yaxes(
         type="category", categoryorder="array", categoryarray=names,
-        range=[len(names) - 0.5, -0.5],
+        tickvals=names,
+        ticktext=[name if is_phone else f"{pollinator_labels.get(name, '')} {name}" for name in names],
+        # The extra strip at the top holds the "Today" label
+        range=[len(names) - 0.5, -1],
     )
     for name, reason in no_window.items():
         fig.add_annotation(
@@ -288,49 +266,24 @@ def update_gantt(selected_city, selected_plants):
         )
 
     # Static full-year x-axis — always Jan 1 to Dec 31 of current year
-    year = datetime.now().year
+    year = helpers.today().year
     fig.update_xaxes(
         range=[f"{year}-01-01", f"{year}-12-31"],
         tickformat="%b",
-        dtick="M1",
+        dtick="M2" if is_phone else "M1",
         ticklabelmode="period",
         showgrid=True,
         gridcolor="#f0e8d8",
         zeroline=False,
     )
 
-    # Pollinator icons — fixed just right of y-axis labels, one per plant row
-    for plant_name, info in pollinator_labels.items():
-        fig.add_annotation(
-            x=0, xref="paper",
-            y=plant_name, yref="y",
-            text=info["icons"],
-            showarrow=False,
-            font=dict(size=11),
-            xanchor="right",
-            yanchor="middle",
-            xshift=-90,
-        )
-
-    # Today marker
-    today_str = datetime.now().strftime("%Y-%m-%d")
-    fig.add_shape(
-        type="line", xref="x", yref="paper",
-        x0=today_str, x1=today_str, y0=0, y1=1,
-        line=dict(color=COLORS["terracotta"], width=1.5, dash="dash"),
-        opacity=0.8,
-    )
-    fig.add_annotation(
-        x=today_str, xref="x", yref="paper", y=1.02,
-        text="Today", showarrow=False,
-        font=dict(size=9, color=COLORS["terracotta"]),
-        xanchor="center",
-    )
+    mark_date(fig, helpers.today(), "Today", COLORS["terracotta_text"], 1, "top")
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(
-        height=max(160, len(selected_plants) * 46),
-        margin=dict(l=120, r=10, t=30, b=20),
+        height=110 + len(names) * (34 if is_phone else 40) + (60 if is_phone else 0),
+        margin=dict(l=10, r=10, t=20, b=20),
+        legend_title_text="",
     )
     return fig
 
@@ -346,7 +299,7 @@ def update_gantt(selected_city, selected_plants):
 def export_selected_plants(_, selected_plants, selected_city):
     if not selected_plants:
         return None
-    con = get_con()
+    con = helpers.get_con()
     ph = ",".join(["?"] * len(selected_plants))
     df = con.execute(f"""
         SELECT p.common_name AS "Plant", p.plant_family AS "Family",
@@ -358,11 +311,11 @@ def export_selected_plants(_, selected_plants, selected_city):
                     ELSE CAST(p.weeks_indoor_before_transplant AS VARCHAR) || ' weeks indoor'
                END AS "Sow Method",
                p.square_feet_needed AS "Sq Ft",
-               CASE WHEN pw.status = 'ok' THEN pw.window_name ELSE pw.status END AS "Window",
+               CASE WHEN pw.status = 'ok' THEN pw.window_type ELSE pw.status END AS "Window",
                pw.indoor_start AS "Start Indoors",
                pw.outdoor_start AS "Plant Outside From",
-               pw.last_planting AS "Last Planting",
-               pw.repeat_weeks AS "Repeat Every (Weeks)"
+               pw.last_planting_date AS "Last Planting",
+               pw.repeat_every_weeks AS "Repeat Every (Weeks)"
         FROM plants p
         JOIN planting_windows pw USING (plant_id)
         WHERE pw.city = ? AND p.common_name IN ({ph})
