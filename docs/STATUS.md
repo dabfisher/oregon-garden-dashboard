@@ -1,22 +1,21 @@
 # Status
 
-**Date:** 2026-12-23 (sessions 1 and 2)
-**Branch + last commit:** `main`, merged from `docs/session-1-audit` @ `19afbf6` (plus the commit updating this file).
-**Done:** Python 3.15 / DuckDB 2.0.1 / pandas 3.1.2; audit; 2027 rollover fix; 6am refresh repaired; README works from a fresh clone; UTF-8 `requirements.txt`; 10-day forecast.
+**Date:** 2026-12-23 (session 2, continued)
+**Branch + last commit:** `docs/attribution-and-rules` @ `1acdb1a` (plus the commit updating this file). Not pushed. Earlier work is merged to `main`.
+**Done:** data credits in the dashboard footer and README; `CLAUDE.md`; `docs/ROADMAP.md`.
 
 **Tested**
-- Every README command from a fresh clone, under Windows' default script policy: app loads, today's high/low show numbers.
-- 10-day forecast: all 6 cities return 10 days, Dec 23 to Jan 1. All 13 callbacks return 200. Checked in a browser for Portland.
+- App loads in a browser with the footer at the bottom of the page. All 13 callbacks return 200.
+- Both footer links are in the rendered page and open the right sites (HTTP 200).
 
-**Decision needed: what to do next**
-- A. Data tests and CI. Strong hiring signal; protects the fixes above. **My pick.**
-- B. Rebuild the models on a schedule, so the new year needs no manual step.
-- C. Bring the Render site back.
+**Decision needed: how to publish this branch**
+- A. Push it, open a pull request with `gh`, then merge. **My pick:** leaves a reviewable record.
+- B. Merge locally and push, as last time.
+- C. Keep it local for now.
 
 **Risks**
-- Render is suspended. Before resuming, check that its Python version supports the new pins.
+- Open-Meteo's free API is for non-commercial use. Monetizing needs a paid plan.
 - `model.py` must be rerun by hand after Jan 1.
-- Sun times are an hour off for 12 days in 2027 (Mar 8-13, Nov 1-6): daylight saving dates move each year.
-- Today's high/low can read 1 degree below the forecast chart: one drops decimals, the other rounds.
+- Render is suspended. Before resuming, check that its Python version supports the pins.
 
 **Next 20-minute task:** pytest checks and CI: row counts, six cities, nulls, unique city + date, and a 2027 date.
