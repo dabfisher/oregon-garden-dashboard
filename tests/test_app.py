@@ -137,7 +137,8 @@ def test_callback_ids_exist(client):
     """Dash can't check these at startup, because each tab is built when it's opened."""
     page = str(client.get("/_dash-layout").get_json()) + str(tab(client)) + str(tab(client, "/planner"))
     for callback in client.get("/_dash-dependencies").get_json():
-        outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...")]
+        # Saving the plan has no output, and Dash makes up a name for it
+        outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...") if "." in o]
         for item in outputs + callback["inputs"] + callback["state"]:
             if item["id"].startswith("{"):
                 continue  # one per plant in the bed, made by another callback

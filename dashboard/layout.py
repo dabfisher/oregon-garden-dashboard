@@ -287,10 +287,9 @@ def layout():
         dcc.Store(id="opened"),
         dcc.Store(id="is-phone"),
         dcc.Store(id="theme"),  # light or dark, set when it changes: see callbacks/theme.py
-        # The open page's plan. open_page.py fills these, then saves every change to garden-plan.
+        # The open page's plan. open_page.py fills these, then saves every change in the browser, under garden-plan.
         dcc.Store(id="city-store"),
         dcc.Store(id="selected-plants-store"),
         dcc.Store(id="bed-store"),
-        dcc.Store(id="garden-plan", storage_type="local"),
         html.Div(opening_page(), id="page", className="page"),
     ])

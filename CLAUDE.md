@@ -35,11 +35,11 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
 - `scripts/check_spacing.py`: checks `data/plant_spacing.csv` and prints a summary.
-- `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
+- `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell, and the script that sets light or dark before anything is drawn. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
 - `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`. No Dash code.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
-- `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`. `app.py` must import each one, or its callbacks don't run.
+- `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
 - `tests/test_data.py`: checks on the built `weather.db`, repeated on 2027 and 2028 (leap year) builds.
 - `tests/test_spacing.py`: checks on `data/plant_spacing.csv`, and that bad rows are caught.
@@ -56,7 +56,8 @@ python dashboard/app.py             # http://127.0.0.1:8050
 
 ## Design: the almanac
 The page should read like a good garden almanac: calm, exact, and the answer first. Keep this look.
-- **Colors** (set only in `theme.py`): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A` (blocks in the planner use a light tint of it).
+- **Colors** are written only in `theme.py`, as a light and a dark set. They become CSS variables: use `var(--ink)` in CSS and `COLORS["ink"]` in Python, never a hex code. A new color needs a value in both sets and a contrast check in `tests/test_app.py`. Plotly can't read variables, so `callbacks/theme.py` fills them in; a new chart must go through it.
+- **Light set** (dark is beside it): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A` (blocks in the planner use a light tint of it).
 - **Type:** Newsreader for headings, body and big numbers; Instrument Sans for labels, captions and the masthead. No other fonts. 12px minimum, contrast at least 4.5 to 1.
 - **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.

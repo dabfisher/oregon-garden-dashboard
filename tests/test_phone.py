@@ -67,6 +67,8 @@ def frame():
                 const page = inside(id), all = [...page.querySelectorAll("body *")];
                 measured[id] = {
                     width: page.documentElement.scrollWidth,
+                    oneLine: Math.abs(page.querySelector(".theme-control").getBoundingClientRect().bottom
+                        - page.querySelector(".masthead nav").getBoundingClientRect().bottom) < 6,
                     wide: all.filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
                         .map(e => e.id || e.className).slice(0, 5),
                     small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
@@ -98,10 +100,11 @@ def frame():
                 };
                 type("Basil", "9");
                 [...other.querySelectorAll("#spacing input")][1].click();
+                other.querySelector("[data-pick-theme=dark]").click();
                 setTimeout(() => type("Garlic", "1500"), 700);  // too many, so it stays 9
                 setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
-                    reloaded: reloaded, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
+                    reloaded: reloaded, theme: [saved().theme, other.documentElement.dataset.theme, inside("about").documentElement.dataset.theme], bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
             }, 200);
         }, 200);
     }, 200);</script>"""
@@ -163,6 +166,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         for name, found in page["pages"].items():
             assert found["width"] <= 375, f"{name} is too wide: {found}"
             assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
+            assert found["oneLine"], f"{name}: the theme isn't on the same line as the tabs"
             assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
         # Chrome on Linux rounds the column widths up by 1px
         assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
@@ -176,6 +180,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
         assert page["help"].endswith("Garlic is still 9.")
         assert page["squares"] == "48 squares"
+        assert page["theme"] == ["dark"] * 3, "the theme wasn't saved, shown, or passed on to another open tab"
     finally:
         for process in (window, server):
             if process:

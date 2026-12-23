@@ -102,18 +102,19 @@ def open_page(opened, is_phone):
 # is built, and an empty plan is never saved.
 # Opening a page isn't a change, so it saves nothing unless a link brought the plan.
 # Otherwise a tab that was still opening could save the copy it had read over a newer one.
+# This writes storage itself because Dash's local Store did exactly that: it keeps its own
+# copy, and puts it back when the page redraws.
 clientside_callback(
     """function(city, plants, bed, opened) {
-        const same = window.dash_clientside.no_update;
-        if (!(city && plants && bed)) return same;
+        if (!(city && plants && bed)) return;
         const plan = {city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
         if (window.gardenPlan === undefined && !opened.query) window.gardenPlan = text;
-        if (window.gardenPlan === text) return same;
+        if (window.gardenPlan === text) return;
         window.gardenPlan = text;
         const theme = window.gardenTheme.choice;
-        return theme === "auto" ? plan : {...plan, theme: theme};
+        const kept = JSON.stringify(theme === "auto" ? plan : {...plan, theme: theme});
+        try { localStorage.setItem("garden-plan", kept); } catch (e) {}  // blocked: the page says so
     }""",
-    Output("garden-plan", "data"),
     Input("city-store", "data"),
     Input("selected-plants-store", "data"),
     Input("bed-store", "data"),
