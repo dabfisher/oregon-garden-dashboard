@@ -1,7 +1,7 @@
 # plants.py
 # The plant picker, the list of picks and the CSV export
 
-from dash import callback, ctx, dcc, Input, Output, Patch, State
+from dash import callback, clientside_callback, ctx, dcc, Input, Output, Patch, State
 
 from dashboard import helpers
 from dashboard.almanac import MOST_NAMES, name_list, plants_shown
@@ -41,12 +41,17 @@ def search_plant_grid(text):
 
 
 # ── Store selected plants ─────────────────────────────────────────────────────
-@callback(
-    Output("selected-plants-store", "data"),
+# Skips a list that hasn't changed: the grid also reports the picks it opened with
+clientside_callback(
+    """function(rows, old) {
+        const picks = (rows || []).map(row => row.Plant).sort();
+        return JSON.stringify(picks) === JSON.stringify(old) ? window.dash_clientside.no_update : picks;
+    }""",
+    Output("selected-plants-store", "data", allow_duplicate=True),
     Input("plant-grid", "selectedRows"),
+    State("selected-plants-store", "data"),
+    prevent_initial_call=True,
 )
-def store_selected_plants(selected_rows):
-    return [row["Plant"] for row in selected_rows or []]
 
 
 # ── Select all vegetables, and clear ──────────────────────────────────────────

@@ -53,7 +53,7 @@ def masthead(current):
     ], className="masthead")
 
 
-def lead(cities):
+def lead(cities, city):
     return html.Section([
         html.Div([
             html.H1([
@@ -61,7 +61,7 @@ def lead(cities):
                 html.Span([
                     dcc.Dropdown(
                         id="city-dropdown",
-                        options=cities, value="Portland", clearable=False, searchable=False,
+                        options=cities, value=city, clearable=False, searchable=False,
                     ), ",",
                 ], className="city"),
                 " ", html.Span("this week", className="this-week"),
@@ -72,7 +72,7 @@ def lead(cities):
     ], className="lead with-note")
 
 
-def picker(plants, is_phone):
+def picker(plants, picked, is_phone):
     return html.Section([
         html.Div([
             html.H2("Your plants"),
@@ -91,6 +91,7 @@ def picker(plants, is_phone):
                 # Rows are tracked by name, so a selection survives sorting and filtering
                 getRowId="params.data.Plant",
                 rowData=plants,
+                selectedRows=[p for p in plants if p["Plant"] in picked],
                 columnDefs=grid_columns(is_phone),
                 defaultColDef={
                     "filter": "agTextColumnFilter",
@@ -121,7 +122,7 @@ def picker(plants, is_phone):
         html.Aside([
             html.Strong("What picking does"),
             html.P("The briefing, the six weeks and the year above follow the plants you pick here."),
-            html.P("Picks last until you close or reload the page."),
+            html.P("Your city and plants are saved in this browser, so they'll be here next time."),
         ], className="note"),
     ], className="section with-note")
 
@@ -152,14 +153,24 @@ footer = html.Footer([
 ], className="footer")
 
 
-def week_page(cities, plants, is_phone):
+def save_section():
+    return html.Section([
+        html.P("Saved in this browser: your city, plants and bed."),
+        html.Div([
+            html.Button("Start over", id="start-over", className="text-link quiet"),
+        ], className="save-links"),
+    ], className="section save")
+
+
+def week_page(cities, plants, plan, is_phone):
     return [
         masthead("This week"),
         html.Main([
-            lead(cities),
+            lead(cities, plan["city"]),
             html.Section(id="six-weeks", className="section"),
             html.Section(id="year", className="section"),
-            picker(plants, is_phone),
+            picker(plants, plan["plants"], is_phone),
+            save_section(),
             weather,
             sun_and_soil,
         ]),
@@ -170,10 +181,10 @@ def week_page(cities, plants, is_phone):
 def planner_page():
     return [
         masthead("Planner"),
-        html.Main(html.Section([
+        html.Main([html.Section([
             html.H1("Plan a bed"),
             html.P("The bed planner is being built. It isn't ready yet.", className="intro"),
-        ], className="lead")),
+        ], className="lead"), save_section()]),
         footer,
     ]
 
@@ -181,6 +192,10 @@ def planner_page():
 layout = html.Div([
     dcc.Store(id="opened"),
     dcc.Store(id="is-phone"),
-    dcc.Store(id="selected-plants-store", data=[]),
+    # The open page's plan. open_page.py fills these, then saves every change to garden-plan.
+    dcc.Store(id="city-store"),
+    dcc.Store(id="selected-plants-store"),
+    dcc.Store(id="bed-store"),
+    dcc.Store(id="garden-plan", storage_type="local"),
     html.Div(id="page", className="page"),
 ])

@@ -65,16 +65,24 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     return results
 
 
-def tab(client, path="/"):
-    """What the server builds for an address, as one string."""
+def open_tab(client, path="/", **opened):
+    """The page and the plan the server builds for an address."""
+    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data")]
     reply = client.post("/_dash-update-component", json={
-        "output": "page.children", "outputs": {"id": "page", "property": "children"},
-        "inputs": [{"id": "opened", "property": "data", "value": {"path": path}}],
+        "output": f"..{'...'.join('.'.join(o) for o in outputs)}..",
+        "outputs": [{"id": id, "property": prop} for id, prop in outputs],
+        "inputs": [{"id": "opened", "property": "data", "value": {"path": path, **opened}}],
         "state": [{"id": "is-phone", "property": "data", "value": False}],
         "changedPropIds": ["opened.data"],
     })
     assert reply.status_code == 200
-    return reply.get_json()["response"]["page"]["children"]
+    made = reply.get_json()["response"]
+    return made["page"]["children"], {
+        "city": made["city-store"]["data"], "plants": made["selected-plants-store"]["data"], "bed": made["bed-store"]["data"]}
+
+
+def tab(client, path="/"):
+    return open_tab(client, path)[0]
 
 
 def find(node, id):
@@ -138,7 +146,8 @@ def test_every_callback_works(client, city, is_phone):
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
     assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
-             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel")]
+             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel",
+                                                             "selected-plants-store.data")]
     assert empty == []
 
 
@@ -169,6 +178,26 @@ def test_design_rules():
     assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
     assert sizes and min(sizes) >= 12
+
+
+# ── Saving ────────────────────────────────────────────────────────────────────
+def test_saved_plan_comes_back(client):
+    saved = {"city": "Bend", "plants": ["Garlic", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Tomato": 2}}}
+    page, plan = open_tab(client, saved=saved)
+    assert plan == saved
+    assert find(page, "city-dropdown")["value"] == "Bend"
+    assert [row["Plant"] for row in find(page, "plant-grid")["selectedRows"]] == ["Garlic", "Tomato"]
+
+
+@pytest.mark.parametrize("saved", [
+    None, [], "text", 7, {}, {"city": ["Bend"], "plants": "Tomato", "bed": []},
+    {"city": "Atlantis", "plants": [None, 3, {"a": 1}, "Triffid"], "bed": {"width": "wide", "length": -1, "counts": [1]}},
+    {"plants": None, "bed": {"width": 9e99, "length": None, "counts": {"Triffid": 2, "Tomato": "many", "Pepper": 1000}}},
+])
+def test_unusable_saved_plan_falls_back(client, saved):
+    """Storage can hold anything: an older version's format, or a plant since removed."""
+    fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "counts": {}}}
+    assert open_tab(client, saved=saved)[1] == fresh
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────

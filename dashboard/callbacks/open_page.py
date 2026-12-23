@@ -1,16 +1,23 @@
 # open_page.py
-# Builds the tab for the address that was opened
+# Builds the tab for the address that was opened, with the saved plan filled in,
+# and saves the plan again whenever it changes
 
 from dash import callback, clientside_callback, Input, Output, State
 
 from dashboard import helpers
 from dashboard.layout import planner_page, week_page
+from dashboard.saved_plan import clean
 
-# The server can't see the address or the screen, so the browser reports both once,
-# when the page opens. 768 matches the CSS in assets/almanac.css.
+# The server can't see the address, the screen or what's saved, so the browser reports
+# them once, when the page opens. The saved plan is read here, before any default is
+# on the page, so a default can never be saved over it. 768 matches assets/almanac.css.
+# A page brought back by the Back button is stale, so it reloads.
 clientside_callback(
     """function(_) {
-        return [{path: location.pathname}, window.innerWidth < 768];
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem("garden-plan")); } catch (e) {}
+        window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+        return [{path: location.pathname, saved: saved}, window.innerWidth < 768];
     }""",
     Output("opened", "data"),
     Output("is-phone", "data"),
@@ -20,13 +27,14 @@ clientside_callback(
 
 @callback(
     Output("page", "children"),
+    Output("city-store", "data"),
+    Output("selected-plants-store", "data"),
+    Output("bed-store", "data"),
     Input("opened", "data"),
     State("is-phone", "data"),
     prevent_initial_call=True,
 )
 def open_page(opened, is_phone):
-    if opened["path"].rstrip("/") == "/planner":
-        return planner_page()
     con = helpers.get_con()
     cities = [r[0] for r in con.execute("SELECT DISTINCT city FROM planting_windows ORDER BY city").fetchall()]
     plants = con.execute("""
@@ -45,5 +53,48 @@ def open_page(opened, is_phone):
         FROM plants
         ORDER BY common_name
     """).df().to_dict("records")
+    plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
     con.close()
-    return week_page(cities, plants, is_phone)
+
+    plan = clean(opened.get("saved"), cities, plant_ids)
+    if opened["path"].rstrip("/") == "/planner":
+        page = planner_page()
+    else:
+        page = week_page(cities, plants, plan, is_phone)
+    return page, plan["city"], plan["plants"], plan["bed"]
+
+
+# ── Save ──────────────────────────────────────────────────────────────────────
+# In the browser, so a change is saved at once. The stores are empty until the page
+# is built, and an empty plan is never saved.
+clientside_callback(
+    """function(city, plants, bed) {
+        return city && plants && bed ? {city: city, plants: plants, bed: bed} : window.dash_clientside.no_update;
+    }""",
+    Output("garden-plan", "data"),
+    Input("city-store", "data"),
+    Input("selected-plants-store", "data"),
+    Input("bed-store", "data"),
+)
+
+clientside_callback(
+    "function(city, old) { return city && city !== old ? city : window.dash_clientside.no_update; }",
+    Output("city-store", "data", allow_duplicate=True),
+    Input("city-dropdown", "value"),
+    State("city-store", "data"),
+    prevent_initial_call=True,
+)
+
+# Reloading with nothing saved is the surest way back to a fresh page
+clientside_callback(
+    """function(clicks) {
+        if (clicks && confirm("Clear your city, plants and bed from this browser?")) {
+            localStorage.removeItem("garden-plan");
+            location.reload();
+        }
+        return window.dash_clientside.no_update;
+    }""",
+    Output("start-over", "title"),
+    Input("start-over", "n_clicks"),
+    prevent_initial_call=True,
+)
