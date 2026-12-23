@@ -179,7 +179,7 @@ def update_gantt(selected_city, selected_plants, is_phone):
                 font=dict(size=12, color=COLORS["muted"], family="Lato"),
             )],
         )
-        mark_date(fig, helpers.today(), "Today", COLORS["terracotta"], 1, "top")
+        mark_date(fig, helpers.today(), "Today", COLORS["terracotta_text"], 1, "top")
         return fig
 
     con = helpers.get_con()
@@ -277,7 +277,7 @@ def update_gantt(selected_city, selected_plants, is_phone):
         zeroline=False,
     )
 
-    mark_date(fig, helpers.today(), "Today", COLORS["terracotta"], 1, "top")
+    mark_date(fig, helpers.today(), "Today", COLORS["terracotta_text"], 1, "top")
 
     fig.update_layout(**CHART_LAYOUT)
     fig.update_layout(

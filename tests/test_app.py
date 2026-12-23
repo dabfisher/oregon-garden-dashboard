@@ -161,6 +161,21 @@ def test_watering_line():
     assert "no rain data" in watering_line((None, 0), date(2026, 7, 15))
 
 
+def test_small_text_is_readable():
+    """4.5 to 1 is the accessibility standard (WCAG AA) for small text."""
+    from dashboard.theme import COLORS
+
+    def luminance(color):
+        parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    for text in ["muted", "text", "forest", "terracotta_text", "slate_text"]:
+        for background in ["#ffffff", COLORS["bg"], COLORS["panel"]]:
+            light, dark = sorted([luminance(COLORS[text]), luminance(background)], reverse=True)
+            assert (light + 0.05) / (dark + 0.05) >= 4.5, f"{text} on {background}"
+
+
 def test_header_year_is_current(client):
     """The year was once typed in by hand and would have gone stale."""
     results = run_callbacks(client, CITIES[0], [])

@@ -98,7 +98,7 @@ def update_temp_precip(selected_city, is_phone):
         marker=dict(color=COLORS["terracotta"], size=9),
         text=[f"{v:.0f}°" for v in temps["avg_high"]],
         textposition="top center",
-        textfont=dict(color=COLORS["terracotta"], size=11, family="DM Mono"),
+        textfont=dict(color=COLORS["terracotta_text"], size=11, family="DM Mono"),
     ), row=1, col=1)
 
     # Avg low
@@ -110,7 +110,7 @@ def update_temp_precip(selected_city, is_phone):
         marker=dict(color=COLORS["slate"], size=9),
         text=[f"{v:.0f}°" for v in temps["avg_low"]],
         textposition="bottom center",
-        textfont=dict(color=COLORS["slate"], size=11, family="DM Mono"),
+        textfont=dict(color=COLORS["slate_text"], size=11, family="DM Mono"),
     ), row=1, col=1)
 
     # Rain bars: one trace per watering status, so the legend explains the colors
@@ -132,6 +132,7 @@ def update_temp_precip(selected_city, is_phone):
             textposition="outside",
             textfont=dict(size=11, color=COLORS["text"]),
             cliponaxis=False,
+            constraintext="none",  # or Plotly shrinks the text to fit narrow bars
             hovertemplate="%{x}: %{y:.2f} in<extra></extra>",
         ), row=2, col=1)
 
@@ -221,7 +222,7 @@ def update_forecast_chart(selected_city, is_phone):
         mode="text", name="High", showlegend=False, hoverinfo="skip",
         text=[f"{int(v)}°" for v in df["temp_max"]],
         textposition="top center",
-        textfont=dict(color=COLORS["terracotta"], size=11 if is_phone else 14, family="DM Mono"),
+        textfont=dict(color=COLORS["terracotta_text"], size=11 if is_phone else 14, family="DM Mono"),
     ))
 
     # Low temps
@@ -230,7 +231,7 @@ def update_forecast_chart(selected_city, is_phone):
         mode="text", name="Low", showlegend=False, hoverinfo="skip",
         text=[f"{int(v)}°" for v in df["temp_min"]],
         textposition="bottom center",
-        textfont=dict(color=COLORS["slate"], size=11 if is_phone else 14, family="DM Mono"),
+        textfont=dict(color=COLORS["slate_text"], size=11 if is_phone else 14, family="DM Mono"),
     ))
 
     # Precip annotations below x-axis
@@ -240,12 +241,12 @@ def update_forecast_chart(selected_city, is_phone):
             label = f'{p:.1f}"' if p > 0.01 else "—"
         else:
             label = f'🌧 {p:.2f}"' if p > 0.01 else "☁ —"
-        color = COLORS["slate"] if p > 0.01 else COLORS["muted"]
+        color = COLORS["slate_text"] if p > 0.01 else COLORS["muted"]
         fig.add_annotation(
             x=row["date_str"],
             y=y_min - 8,
             text=label, showarrow=False,
-            font=dict(size=9, color=color, family="Lato"),
+            font=dict(size=11, color=color, family="Lato"),
         )
 
     fig.update_layout(**CHART_LAYOUT)
@@ -259,7 +260,7 @@ def update_forecast_chart(selected_city, is_phone):
         yaxis=dict(
             showgrid=True, gridcolor="#f0e8d8", zeroline=False,
             range=[y_min - 11, y_max + 9],
-            tickfont=dict(size=9),
+            tickfont=dict(size=11),
         ),
     )
 

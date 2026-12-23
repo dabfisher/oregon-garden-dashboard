@@ -30,7 +30,8 @@ layout = html.Div([
             html.Div("Viewing", className="mag-city-label"),
             dcc.Dropdown(
                 id="city-dropdown",
-                options=[],
+                # Not empty: a value missing from the list sometimes left the box blank
+                options=[{"label": "Portland", "value": "Portland"}],
                 value="Portland",
                 clearable=False,
                 style={
@@ -166,7 +167,9 @@ layout = html.Div([
                 # Rows are tracked by name, so a selection survives sorting and filtering
                 getRowId="params.data.Plant",
                 columnDefs=[
-                    {"field": "Plant", "flex": 1, "minWidth": 66, "wrapText": True, "autoHeight": True,
+                    # flex fills the space left over. On a slow load the grid can skip that
+                    # step, so width is a fallback that still fits a phone (default: 200px).
+                    {"field": "Plant", "flex": 1, "width": 72, "minWidth": 66, "wrapText": True, "autoHeight": True,
                      "cellStyle": {"lineHeight": "1.25", "paddingTop": "6px", "paddingBottom": "6px"}},
                     {"field": "Season", "width": 58},
                     {"field": "Type", "width": 76},

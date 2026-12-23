@@ -14,7 +14,10 @@ COLORS = {
     "sage":         "#8aab7a",
     "gold":         "#c9a84c",
     "text":         "#2c2416",
-    "muted":        "#7a6a54",
+    "muted":        "#6b5c48",
+    # Darker versions for small text, which needs a contrast of 4.5 to 1
+    "terracotta_text": "#a84e22",
+    "slate_text":      "#3b6684",
 }
 
 GANTT_COLORS = {

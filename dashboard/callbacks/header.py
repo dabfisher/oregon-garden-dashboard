@@ -10,7 +10,6 @@ from dashboard.theme import COLORS
 
 @callback(
     Output("city-dropdown", "options"),
-    Output("city-dropdown", "value"),
     Input("city-dropdown", "id")
 )
 def populate_city_dropdown(_):
@@ -19,7 +18,7 @@ def populate_city_dropdown(_):
         "SELECT DISTINCT city FROM planting_windows ORDER BY city"
     ).fetchall()
     con.close()
-    return [{"label": r[0], "value": r[0]} for r in cities], "Portland"
+    return [{"label": r[0], "value": r[0]} for r in cities]
 
 
 # ── Phone or not ──────────────────────────────────────────────────────────────
@@ -83,6 +82,6 @@ def update_today_bar(selected_city):
     return [
         stat("Today's High", high_str, COLORS["terracotta"]),
         stat("Today's Low",  low_str,  COLORS["slate"]),
-        stat("Sunrise",      rise_str, "#e07b39"),
-        stat("Sunset",       set_str,  "#e07b39"),
+        stat("Sunrise",      rise_str, COLORS["terracotta"]),
+        stat("Sunset",       set_str,  COLORS["terracotta"]),
     ]

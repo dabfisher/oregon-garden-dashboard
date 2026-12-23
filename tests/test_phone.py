@@ -1,4 +1,5 @@
-"""Opens the page 375px wide in a real browser: nothing may scroll sideways.
+"""Opens the page 375px wide in a real browser: nothing may scroll sideways,
+and no text may be smaller than 11px.
 
 Uses the Edge or Chrome already on the computer, so it needs no extra package.
 The page loads in a 375px frame, because browsers won't make a window that
@@ -53,8 +54,12 @@ def frame():
             const wide = [...doc.querySelectorAll("body *")]
                 .filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
                 .map(e => e.id || e.className).slice(0, 5);
+            const small = [...doc.querySelectorAll("body *")]
+                .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
+                    && e.getClientRects().length && parseFloat(doc.defaultView.getComputedStyle(e).fontSize) < 11)
+                .map(e => e.textContent.slice(0, 30)).slice(0, 5);
             fetch("/phone-result", {method: "POST", body: JSON.stringify({
-                ready: Boolean(ready), width: doc.documentElement.scrollWidth, wide: wide,
+                ready: Boolean(ready), width: doc.documentElement.scrollWidth, wide: wide, small: small,
                 gridHidden: gridHidden})});
         }, 200);
     }, 200);</script>"""
@@ -82,7 +87,7 @@ def answers(port):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def test_no_sideways_scroll_on_a_phone(tmp_path):
+def test_page_fits_and_reads_on_a_phone(tmp_path):
     browser = next((path for name in BROWSERS if (path := shutil.which(name))), None)
     if not browser:
         # GitHub's machines have Chrome, so a skip there would hide a lost check
@@ -114,6 +119,7 @@ def test_no_sideways_scroll_on_a_phone(tmp_path):
         assert page["ready"], "the page didn't finish loading"
         assert page["width"] <= 375, f"too wide: {page}"
         assert page["wide"] == [], f"cut off on the right: {page['wide']}"
+        assert page["small"] == [], f"smaller than 11px: {page['small']}"
         assert page["gridHidden"] == 0, f"{page['gridHidden']}px of the plant picker is cut off"
     finally:
         for process in (window, server):

@@ -29,7 +29,7 @@ INDEX_STRING = f"""
             background: {COLORS["forest"]};
         }}
         .mag-flag {{
-            background: {COLORS["terracotta"]};
+            background: {COLORS["terracotta_text"]};
             padding: 18px 28px;
             flex-shrink: 0;
         }}
@@ -40,10 +40,10 @@ INDEX_STRING = f"""
             line-height: 1.1;
         }}
         .mag-flag-sub {{
-            font-size: 0.6rem;
+            font-size: 0.7rem;
             letter-spacing: 0.16em;
             text-transform: uppercase;
-            color: rgba(245,240,232,0.55);
+            color: {COLORS["bg"]};
             margin-top: 4px;
         }}
         .mag-city-block {{
@@ -55,10 +55,10 @@ INDEX_STRING = f"""
             margin-left: auto;
         }}
         .mag-city-label {{
-            font-size: 0.62rem;
+            font-size: 0.7rem;
             letter-spacing: 0.12em;
             text-transform: uppercase;
-            color: rgba(245,240,232,0.5);
+            color: rgba(245,240,232,0.85);
         }}
         .mag-date-block {{
             display: flex;
@@ -68,10 +68,10 @@ INDEX_STRING = f"""
             border-left: 1px solid rgba(255,255,255,0.1);
         }}
         .mag-date-dow {{
-            font-size: 0.6rem;
+            font-size: 0.7rem;
             letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: rgba(245,240,232,0.5);
+            color: rgba(245,240,232,0.85);
         }}
         .mag-date-full {{
             font-family: 'Playfair Display', serif;
@@ -114,7 +114,7 @@ INDEX_STRING = f"""
         }}
         .sec-hed span {{
             font-family: 'Lato', sans-serif;
-            font-size: 0.62rem;
+            font-size: 0.7rem;
             letter-spacing: 0.12em;
             text-transform: uppercase;
             color: {COLORS["muted"]};
@@ -163,7 +163,7 @@ INDEX_STRING = f"""
         .week-list ul {{ list-style: none; }}
         .week-list li {{ font-size: 0.8rem; line-height: 1.35; margin-bottom: 5px; }}
         .week-none {{ font-size: 0.8rem; color: {COLORS["muted"]}; }}
-        .week-warning {{ color: {COLORS["terracotta"]}; font-weight: 700; }}
+        .week-warning {{ color: {COLORS["terracotta_text"]}; font-weight: 700; }}
         .week-next {{ font-size: 0.9rem; margin-top: 12px; }}
         .week-water {{
             font-size: 0.9rem;
@@ -189,7 +189,7 @@ INDEX_STRING = f"""
         }}
         .today-stat:last-child {{ border-right: none; }}
         .today-stat-label {{
-            font-size: 0.58rem;
+            font-size: 0.7rem;
             letter-spacing: 0.14em;
             text-transform: uppercase;
             color: {COLORS["muted"]};
@@ -267,7 +267,7 @@ INDEX_STRING = f"""
             display: block;
         }}
         .plant-card-family {{
-            font-size: 0.6rem;
+            font-size: 0.7rem;
             color: {COLORS["muted"]};
             font-style: italic;
             display: block;
@@ -290,7 +290,7 @@ INDEX_STRING = f"""
         .plant-card-warning {{
             font-size: 0.7rem;
             font-weight: 700;
-            color: {COLORS["terracotta"]};
+            color: {COLORS["terracotta_text"]};
             display: block;
             margin-top: 3px;
         }}
@@ -307,7 +307,7 @@ INDEX_STRING = f"""
             border: none;
             padding: 8px 14px;
             font-family: 'Lato', sans-serif;
-            font-size: 0.68rem;
+            font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.1em;
             text-transform: uppercase;
@@ -321,7 +321,7 @@ INDEX_STRING = f"""
             border: 1px solid {COLORS["border"]};
             padding: 8px 12px;
             font-family: 'Lato', sans-serif;
-            font-size: 0.68rem;
+            font-size: 0.7rem;
             letter-spacing: 0.1em;
             text-transform: uppercase;
             border-radius: 2px;
