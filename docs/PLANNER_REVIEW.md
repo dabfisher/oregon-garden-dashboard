@@ -83,12 +83,12 @@ On https://oregon-garden-dashboard.onrender.com:
 
 Pull request 1 of 3, 2026-12-23. The page doesn't change yet; the planner starts using these numbers in the next one.
 
-`data/plant_spacing.csv` gives every plant a count per square foot, with its source. 93 come straight from a chart, 110 are worked out from published inches, and 81 are estimates. [SPACING.md](SPACING.md) explains the rules and weak spots.
+`data/plant_spacing.csv` gives every plant a count per square foot, with its source. 93 come straight from a chart, 115 are worked out from published inches, and 76 are estimates. [SPACING.md](SPACING.md) explains the rules and weak spots.
 
 ## Check it in 5 minutes
 1. Run `python scripts/check_spacing.py`. It should say "no problems" and list the 20 biggest changes.
 2. Open [data/plant_spacing.csv](../data/plant_spacing.csv) and pick three plants you know. Click each `source_url` and find the number.
-3. Filter `confidence` to "estimated" and skim the notes. Those 81 are the ones to doubt.
+3. Filter `confidence` to "estimated" and skim the notes. Those 76 are the ones to doubt.
 
 ## Biggest changes
 | Plants | Before | Now |
@@ -101,5 +101,15 @@ Pull request 1 of 3, 2026-12-23. The page doesn't change yet; the planner starts
 
 ## Not sure about
 - **Potatoes** are 1 to a square, but UC's chart says 4.
-- **Phipps Conservatory** isn't a university Extension. It's the only chart I could open that gives trellis counts for beans, squash and melons.
+- **Squash and melons on a trellis** use the charts' 1 per 2 squares, but no chart says it means a trellis. That's our reading.
 - **A vine's space comes from farm-style rows,** as you asked, so it may look too big in a bed.
+
+## What the reviewer found
+It compared every row with its source. No numbers or links were invented. Fixed:
+- Plain peas used a count that Kentucky gives only with a trellis. They now cite Wisconsin, and pole beans cite Washington State.
+- Five "estimates" were listed in sources I already had, such as canna (3 feet, not 18 inches) and celeriac.
+- Iceberg lettuce had leaf lettuce's inches, and daffodils skipped the source used for other bulbs.
+- The checks missed made-up errors, such as lavender at 4 to a square. They now recompute every derived count from its inches and allow each source only one address.
+- `SPACING.md` now lists every place where I didn't follow the source order.
+
+A wrong count copied from a chart can still slip through unless it's one of the 14 plants the tests check by name.
