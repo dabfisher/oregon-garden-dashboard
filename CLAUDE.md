@@ -1,0 +1,50 @@
+# Oregon Gardening Dashboard
+
+Weather and planting dashboard for 6 Oregon cities. Danny's main portfolio project for analytics engineering roles, so every decision must be explainable in an interview.
+
+At the start of a session, read `docs/STATUS.md` (where things stand) and `docs/ROADMAP.md` (what comes next).
+
+## Rules
+- Work on a branch, never on `main`.
+- Ask before any push, merge, delete or history change.
+- Show Danny any code change before making it.
+- No features unless Danny asks. New ideas go to the Parking lot in `docs/ROADMAP.md`.
+- Don't touch Render.
+
+## Run (PowerShell, from the repo folder)
+First time only:
+```powershell
+py -3.15 -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+With the venv active:
+```powershell
+python scripts/ingest_forecast.py   # live forecast; overwrites tracked data/weather_raw.csv
+python scripts/model.py             # builds data/weather.db from the CSVs
+python dashboard/app.py             # http://127.0.0.1:8050
+```
+There are no automated tests yet.
+
+## Folder map
+- `scripts/ingest_forecast.py`: Open-Meteo, 30 past days + 10 forecast days. Also rebuilds the weather and irrigation tables.
+- `scripts/ingest_historical.py`: Open-Meteo archive since 1940. Slow; rarely needed.
+- `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
+- `scripts/model.py`: all DuckDB models.
+- `dashboard/app.py`: Dash layout, callbacks and the 6am Pacific forecast refresh.
+- `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
+- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`.
+
+## Conventions
+- Small commits with `feat:`, `fix:`, `docs:` or `chore:` prefixes.
+- Try risky runs in a scratch copy outside the repo, so tracked data isn't overwritten.
+- Failures must be visible: raise errors, don't swallow them.
+- The irrigation SQL exists in both `model.py` and `ingest_forecast.py`; change both together.
+- Keep the data credits in the page footer and README. Both providers require them.
+- Explain non-obvious choices in 1-2 sentences.
+- End each session by updating `docs/STATUS.md` (under 25 lines): date, branch + last commit, done, tested, decision needed with options and a pick, risks, next 20-minute task.
+
+## Tooling
+- Windows, Python 3.15 in `.venv`. Versions are pinned in `requirements.txt`.
+- GitHub CLI (`gh`) is logged in as `dabfisher` and handles Git sign-in. If `gh` isn't found, open a new terminal or use `C:\Program Files\GitHub CLI\gh.exe`.
