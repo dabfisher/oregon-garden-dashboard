@@ -6,7 +6,7 @@ import math
 from dash import ALL, callback, clientside_callback, html, Input, Output, State
 
 from dashboard import helpers
-from dashboard.almanac import COMMON_PLANTS, NOT_IN_FIRST_BED, amount, bed_plants, name_list
+from dashboard.almanac import COMMON_PLANTS, NOT_IN_FIRST_BED, amount, bed_plants, capitalize, name_list
 from dashboard.planner import plan_bed
 
 
@@ -47,6 +47,7 @@ clientside_callback(
     """function(width, length, mode, counts, ids, old, spaces) {
         const whole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
         const bed = {
+            ...old,  // what it's arranged by, and where moved blocks go
             width: whole(width, 1, 20) ? width : old.width,
             length: whole(length, 1, 40) ? length : old.length,
             mode: mode,
@@ -89,6 +90,36 @@ clientside_callback(
 )
 
 
+# ── Arranging and moving ──────────────────────────────────────────────────────
+# assets/move.js says which block went where: {plant, keep, to}. keep is where that
+# plant's other moved blocks are, without any that no longer fit.
+clientside_callback(
+    """function(moved, by, clicks, old) {
+        const same = window.dash_clientside.no_update;
+        if (!old) return same;
+        const {arrange: _, at: __, ...bed} = old, asked = dash_clientside.callback_context.triggered_id;
+        const at = asked === "auto-arrange" ? {} : {...old.at};
+        if (asked === "bed-moved" && moved) at[moved.plant] = [...moved.keep, moved.to];
+        if (by !== "height") bed.arrange = by;
+        if (Object.keys(at).length) bed.at = at;
+        return JSON.stringify(bed) === JSON.stringify(old) ? same : bed;
+    }""",
+    Output("bed-store", "data", allow_duplicate=True),
+    Input("bed-moved", "data"),
+    Input("arrange", "value"),
+    Input("auto-arrange", "n_clicks"),
+    State("bed-store", "data"),
+    prevent_initial_call=True,
+)
+
+# A new drawing ends any move that was under way, and gives the keyboard its place back
+clientside_callback(
+    "function() { window.bedMove?.drawn(); return window.dash_clientside.no_update; }",
+    Output("bed", "title"),
+    Input("bed", "children"),
+)
+
+
 # ── The bed ───────────────────────────────────────────────────────────────────
 # Keep ALL out of this callback. With it, a late reply for "1" could land after the
 # one for "12", and the bed showed the wrong count until the next change.
@@ -103,19 +134,28 @@ clientside_callback(
     Output("bed-trellis", "children"),
     Output("starter-note", "children"),
     Output("bed-side", "style"),
+    Output("bed-loose", "children"),
+    Output("auto-arrange", "style"),
     Input("bed-store", "data"),
     Input("selected-plants-store", "data"),
     State("is-phone", "data"),
+    State("city-store", "data"),
 )
-def draw_bed(bed, picked, is_phone):
+def draw_bed(bed, picked, is_phone, city):
     names = bed_plants(picked)  # the list's order, for the numbers
     con = helpers.get_con()
     spaces = helpers.plant_spaces(con)
     needs_support = dict(con.execute("SELECT common_name, needs_support FROM plants").fetchall())
+    # When each plant first goes outside here, for arranging by planting time
+    first_out = dict(con.execute("""
+        SELECT common_name, DAYOFYEAR(MIN(outdoor_start)) FROM planting_windows JOIN plants USING (plant_id)
+        WHERE city = ? GROUP BY common_name
+    """, [city]).fetchall())
     con.close()
     counts = {name: bed["counts"].get(name, spaces[name]["start"]) for name in names}
     width, length = bed["width"], bed["length"]
-    plan = plan_bed(width, length, [(name, spaces[name][bed["mode"]], needs_support[name], counts[name]) for name in names])
+    plan = plan_bed(width, length, [(name, spaces[name][bed["mode"]], needs_support[name], counts[name], first_out.get(name)) for name in names],
+                    bed.get("at"), bed.get("arrange", "height"))
     squares = width * length
 
     fit, fits = fit_sentence(plan, "Your picks" if picked else f"The {len(names)} starter plants")
@@ -131,7 +171,17 @@ def draw_bed(bed, picked, is_phone):
         "" if picked else STARTER_NOTE,
         # About how tall the drawing is with its captions, so a deep bed can stay in view: see .bed-side
         {"--tall": f"{math.ceil(width * square_size(width, length)) + 130}px"},
+        loose_sentence(plan["loose"]),
+        {"display": "none"} if not bed.get("at") else {},
     )
+
+
+def loose_sentence(loose):
+    if not loose:
+        return ""
+    one = len(loose) == 1
+    return (f"{capitalize(name_list(loose, 3))} no longer fit{'s' if one else ''} where you put {'it' if one else 'them'}, "
+            f"so {'it was' if one else 'they were'} placed for you.")
 
 
 def support_sentence(plan, spaces, mode):
@@ -142,7 +192,7 @@ def support_sentence(plan, spaces, mode):
     if mode == "up":
         return (f"The heavy line along the north edge is a trellis. On it: {name_list(held)}." if held
                 else "Nothing in this bed is on a trellis.")
-    return (f"On their own stakes, cages or poles: {name_list(held)}. They can stand anywhere, but go north when they fit." if held
+    return (f"On their own stakes, cages or poles: {name_list(held)}. They can stand anywhere." if held
             else "Nothing in this bed needs a stake or cage.")
 
 
@@ -245,14 +295,36 @@ def draw(plan, width, length, names, is_phone):
 
     taken = {(r, c) for b in plan["blocks"] for r in range(b["row"], b["row"] + b["deep"])
              for c in range(b["col"], b["col"] + b["across"])}
-    free = [html.Div(className="square", style={"gridArea": f"{r + 1} / {c + 1}"})
+    free = [html.Div(className="square", style={"gridArea": f"{r + 1} / {c + 1}"}, **{"data-row": r, "data-col": c})
             for r in range(width) for c in range(length) if (r, c) not in taken]
-    blocks = [html.Div(label(b), className="block", title=f"{b['name']}, {b['plants']}" if b["plants"] > 1 else b["name"], style={
-        "gridArea": f"{b['row'] + 1} / {b['col'] + 1} / span {b['deep']} / span {b['across']}"}) for b in plan["blocks"]]
+    # Corn is several blocks that move as one, so only the first is a stop for the Tab key
+    groups = {}
+    for b in plan["blocks"]:
+        groups.setdefault(b["group"], []).append(b)
 
-    trellis = sum(b["across"] for b in plan["blocks"] if b["trellis"])
+    def button(b):
+        group = groups[b["group"]]
+        first, plants = group[0], sum(g["plants"] for g in group)
+        name = f"{b['name']}, {b['plants']}" if b["plants"] > 1 else b["name"]
+        across = max(g["col"] + g["across"] for g in group) - first["col"]
+        cells = sum(g["across"] * g["deep"] for g in group)
+        said = (f"{amount(plants, b['name'])}, row {first['row'] + 1} from the north, column {first['col'] + 1}"
+                f"{', placed by you' if b['fixed'] else ''}. Press Enter to move.")
+        # assets/move.js reads the data to work out where this can go
+        return html.Button(label(b), type="button", className="block placed" if b["fixed"] else "block",
+                           title=f"{name}, placed by you" if b["fixed"] else name, tabIndex=0 if b is first else -1,
+                           style={"gridArea": f"{b['row'] + 1} / {b['col'] + 1} / span {b['deep']} / span {b['across']}"},
+                           **{"aria-label": said, "data-plant": b["name"], "data-group": b["group"], "data-row": first["row"], "data-col": first["col"],
+                              "data-across": across, "data-cells": cells, "data-trellis": int(b["trellis"]), "data-fixed": int(b["fixed"]),
+                              **({} if b is first else {"aria-hidden": "true"})})
+
+    blocks = [button(b) for b in plan["blocks"]]
+
+    on_trellis = [b for b in plan["blocks"] if b["trellis"]]
+    trellis = bool(on_trellis)
     if trellis:
-        blocks.append(html.Div(className="trellis", style={"gridArea": f"1 / 1 / span 1 / span {trellis}"}))
+        west, east = min(b["col"] for b in on_trellis), max(b["col"] + b["across"] for b in on_trellis)
+        blocks.append(html.Div(className="trellis", style={"gridArea": f"1 / {west + 1} / span 1 / span {east - west}"}))
 
     in_bed = {}
     for b in plan["blocks"]:
@@ -261,12 +333,14 @@ def draw(plan, width, length, names, is_phone):
     size = {"maxWidth": f"{math.floor(length * square_size(width, length))}px"}
     drawing = [
         html.Div([html.Span("North, with a trellis" if trellis else "North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
-        html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="img",
+        html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="group", **{"data-rows": width, "data-cols": length},
                  **{"aria-label": f"Bed plan, {width} by {length} feet, from the north edge: {summary}.{' A trellis runs along the north edge.' if trellis else ''} {plan['free']} square{'' if plan['free'] == 1 else 's'} free."},
                  style={**size, "aspectRatio": f"{length} / {width}", "gridTemplateColumns": f"repeat({length}, minmax(0, 1fr))",
                         "gridTemplateRows": f"repeat({width}, minmax(0, 1fr))"}),
         html.Div([html.Span("South"), html.Span(f"{width} ft deep")], className="bed-edge", style=size),
     ]
+    if any(b["fixed"] for b in plan["blocks"]):
+        drawing.append(html.P([html.I(className="mark"), "Placed by you"], className="caption"))
     if numbered:
         drawing.append(html.P("Numbers match the list.", className="caption"))
     if blank:

@@ -14,7 +14,11 @@ MAX_COUNT = 999
 # Saved with every plan and link. Raise it when old plans need changing to make sense.
 # 1 (never written down): a count was how many squares. 2: a count is how many plants.
 # 3: added the unit. Older plans have none, so they open in °F.
-VERSION = 3
+# 4: added where moved blocks go, and what the bed is arranged by. Older plans have neither.
+VERSION = 4
+
+ARRANGE = ["height", "size", "time"]  # the first is the default
+MOST_PLACES = 100  # moved blocks to a plant: more than anyone would place by hand, and few enough for a link
 
 
 def counts_are_squares(saved, plant_ids):
@@ -33,6 +37,19 @@ def whole(value, low, high):
     except ValueError:
         return None
     return number if low <= number <= high else None
+
+
+def places(at, plant_ids):
+    """{name: [[row, col, feet along the bed], ...]} for the blocks someone moved. planner.py
+    checks whether each still fits."""
+    kept = {}
+    for name, spots in (at.items() if isinstance(at, dict) else ()):
+        if name in plant_ids and isinstance(spots, list):
+            spots = [[whole(spot[0], 0, MAX_WIDTH - 1), whole(spot[1], 0, MAX_LENGTH - 1), whole(spot[2], 1, MAX_LENGTH)]
+                     for spot in spots[:MOST_PLACES] if isinstance(spot, list) and len(spot) == 3]
+            if spots := [spot for spot in spots if None not in spot]:
+                kept[name] = spots
+    return kept
 
 
 def clean(saved, cities, plant_ids):
@@ -54,13 +71,17 @@ def clean(saved, cities, plant_ids):
             "mode": bed["mode"] if bed.get("mode") in ("up", "free") else "out",
             # The browser leaves out a count that is still the plant's starting one
             "counts": {name: n for name, n in counts.items() if n is not None},
+            # Only there when they're used, so a plain plan and its link stay short
+            **({"arrange": bed["arrange"]} if bed.get("arrange") in ARRANGE[1:] else {}),
+            **({"at": at} if (at := places(bed.get("at"), plant_ids)) else {}),
         },
     }
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
-# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2&t=c&v=3
+# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2&by=size&at=1:0.4.2,2:3.0.1&t=c&v=4
 # Plants are plant_ids from plants.csv. n is how many of each, unless it's the plant's starting count.
+# at is where moved blocks go: the row and column of the north-west corner, and how far it reaches along the bed.
 def slug(city):
     return city.lower().replace(" ", "-")
 
@@ -78,6 +99,11 @@ def to_link(plan, plant_ids):
     counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
     if counts:
         parts.append(f"n={','.join(f'{i}:{n}' for i, n in counts)}")
+    if "arrange" in bed:
+        parts.append(f"by={bed['arrange']}")
+    spots = [f"{plant_ids[p]}:{'.'.join(map(str, spot))}" for p in shown for spot in bed.get("at", {}).get(p, [])]
+    if spots:
+        parts.append(f"at={','.join(spots)}")
     if plan["unit"] == "C":
         parts.append("t=c")
     parts.append(f"v={VERSION}")
@@ -98,6 +124,12 @@ def from_link(query, cities, plant_ids):
         "version": given.get("v"),
         "unit": given.get("t", "").upper(),
     }
+    plan["bed"]["arrange"] = given.get("by", "").lower()
+    plan["bed"]["at"] = {}
+    for part in given.get("at", "").split(","):
+        i, _, spot = part.partition(":")
+        if i in names:
+            plan["bed"]["at"].setdefault(names[i], []).append(spot.split("."))
     if "grow" in given:
         plan["bed"]["mode"] = given["grow"].lower()
     # ?utm_source=... or a mangled link shouldn't wipe what's saved

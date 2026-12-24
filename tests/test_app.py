@@ -158,7 +158,7 @@ def test_every_callback_works(client, city, is_phone):
     assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
              if value in (None, [], {}, "") and name not in ("starter-note.children", "plant-grid.selectedRows", "plant-grid.filterModel",
-                                                             "selected-plants-store.data", "bed-left-out.children", "bed-trellis.children")]
+                                                             "selected-plants-store.data", "bed-left-out.children", "bed-loose.children", "bed-trellis.children")]
     assert empty == []
 
 
@@ -335,7 +335,7 @@ def test_link_is_short_and_readable():
     plan = {"unit": "F", "city": "Hood River", "plants": ["Garlic", "Tomato"],
             "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2, "Basil": 5}}}
     tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
-    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=3"
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=4"
     plan["bed"]["mode"] = "up"
     assert "&bed=4x8&grow=up&n=" in to_link(plan, PLANT_IDS)
 
@@ -382,16 +382,16 @@ def test_blocked_storage_is_admitted(client):
 
 
 # ── Planner ───────────────────────────────────────────────────────────────────
-def draw(picked=(), width=4, length=8, counts=None, is_phone=False, mode="out"):
+def draw(picked=(), width=4, length=8, counts=None, is_phone=False, mode="out", **bed):
     from dashboard.callbacks.planner import draw_bed
-    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters", "style"]
-    result = dict(zip(keys, draw_bed({"width": width, "length": length, "mode": mode, "counts": counts or {}},
-                                     list(picked), is_phone)))
+    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters", "style", "loose", "auto_style"]
+    result = dict(zip(keys, draw_bed({"width": width, "length": length, "mode": mode, "counts": counts or {}, **bed},
+                                     list(picked), is_phone, "Portland")))
     return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
 
 
 def labels(drawn):
-    return [square.children for square in drawn["bed"][1]["props"]["children"] if square.className == "block"]
+    return [square.children for square in drawn["bed"][1]["props"]["children"] if square.className in ("block", "block placed")]
 
 
 def test_planner_draws_the_design(client):
@@ -432,7 +432,7 @@ def test_grow_up_puts_climbers_on_a_trellis(client):
     assert (out["free"], up["free"]) == ("23", "29")
     assert "On it: cucumber and tomato." in up["trellis"] and out["trellis"] == ""
     assert "A trellis runs along the north edge" in up["bed"][1]["props"]["aria-label"]
-    assert "trellis" not in str(out["bed"]) and "className='trellis'" in str(up["bed"])
+    assert "className='trellis'" not in str(out["bed"]) and "className='trellis'" in str(up["bed"])
     assert draw(["Lettuce"], mode="up")["trellis"] == "Nothing in this bed is on a trellis."
     full = draw(["Tomato"], 4, 4, {"Tomato": 6}, mode="up")
     assert full["fit"] == "4 of 6 tomatoes fit on the trellis; 2 don't. 12 squares are free in the rest of the bed."
@@ -444,7 +444,7 @@ def test_free_standing_lifts_the_trellis_limit(client):
     assert up["fit"].startswith("8 of 10 tomatoes fit on the trellis; 2 don't.")
     assert up["left_out"] == "Didn't fit (no room left on the trellis): 2 tomatoes."
     assert free["fit"] == "Your picks fit, with 22 squares free."
-    assert "stakes, cages or poles: tomato." in free["trellis"] and "trellis" not in str(free["bed"])
+    assert "stakes, cages or poles: tomato." in free["trellis"] and "className='trellis'" not in str(free["bed"])
     assert "needs a stake" in draw(["Lettuce"], mode="free")["trellis"]
 
 
@@ -473,6 +473,44 @@ def test_corn_starts_as_a_block(client):
     narrow = draw(["Sweet Corn"], 1, 8)
     assert narrow["fit"] == "This bed is too small for sweet corn."
     assert "to pollinate, and the bed is 1 by 8): 16 sweet corn." in narrow["left_out"]
+
+
+def test_moved_blocks(client):
+    """A moved block keeps its place and its mark, and one that no longer fits says so."""
+    drawn = draw(["Broccoli", "Tomato"], at={"Tomato": [[2, 5, 2]]})
+    block, = [b for b in drawn["bed"][1]["props"]["children"] if b.className == "block placed"]
+    assert block.style["gridArea"].startswith("3 / 6 /") and block.title.endswith("placed by you")
+    assert "Placed by you" in str(drawn["bed"]) and drawn["loose"] == "" and drawn["auto_style"] == {}
+    smaller = draw(["Broccoli", "Tomato"], 4, 5, at={"Tomato": [[2, 5, 2]]})
+    assert smaller["loose"] == "Tomato no longer fits where you put it, so it was placed for you."
+    assert "Placed by you" not in str(smaller["bed"])
+    assert "Placed by you" not in str(draw(["Tomato"])["bed"]) and draw(["Tomato"])["auto_style"] == {"display": "none"}
+
+
+def test_arranging_by_planting_time(client):
+    """Lettuce goes out in March here and tomatoes in May."""
+    def order(by):
+        return list(dict.fromkeys(label.rstrip(" 0123456789") for label in labels(draw(["Lettuce", "Tomato"], arrange=by))))
+    assert order("height") == ["Tomato", "Lettuce"] and order("time") == ["Lettuce", "Tomato"]
+
+
+def test_places_are_saved_and_shared():
+    from dashboard.saved_plan import clean, from_link, to_link
+    ids, cities = {"Tomato": 1, "Basil": 2}, ["Bend", "Portland"]
+    moved = {"width": 4, "length": 8, "mode": "out", "counts": {}, "arrange": "size", "at": {"Tomato": [[0, 4, 2], [2, 0, 2]]}}
+    plan = clean({"version": 4, "city": "Bend", "plants": ["Tomato", "Basil"], "bed": moved}, cities, ids)
+    assert plan["bed"]["at"] == moved["at"] and plan["bed"]["arrange"] == "size"
+    link = to_link(plan, ids)
+    assert "by=size" in link and "at=1:0.4.2,1:2.0.2" in link
+    opened = clean(from_link(link, cities, ids), cities, ids)
+    assert opened["bed"] == plan["bed"]
+    # Older links and plans have no places, and a damaged one is dropped
+    old = clean(from_link("?city=bend&plants=1&bed=4x8&v=3", cities, ids), cities, ids)["bed"]
+    assert "at" not in old and "arrange" not in old
+    for bad in ["at=1:a.b.c", "at=1:0.4", "at=9:0.0.1", "at=1:-1.0.1", "at=1:99.0.1", "at=:::", "by=nonsense"]:
+        assert not {"at", "arrange"} & set(clean(from_link(f"?plants=1&v=4&{bad}", cities, ids), cities, ids)["bed"]), bad
+    for bad in ["x", [1], {"Tomato": 3}, {"Tomato": [[1, 2]]}, {"Tomato": [[None, 1, 1]]}, {"Nope": [[0, 0, 1]]}]:
+        assert "at" not in clean({"version": 4, "bed": {**moved, "at": bad}}, cities, ids)["bed"], bad
 
 
 def test_no_room_is_never_said_of_a_plant_in_the_bed(client):
@@ -947,7 +985,7 @@ def test_unit_is_saved_and_shared(client):
         assert open_tab(client, saved=old)[1]["unit"] == "F"
     plan = clean({"city": "Bend", "unit": "C"}, CITIES, PLANT_IDS)
     link = to_link(plan, PLANT_IDS)
-    assert "&t=c&v=3" in link and clean(from_link(link, CITIES, PLANT_IDS), CITIES, PLANT_IDS) == plan
+    assert "&t=c&v=4" in link and clean(from_link(link, CITIES, PLANT_IDS), CITIES, PLANT_IDS) == plan
     # A link decides for itself, and an old one is in °F
     assert open_tab(client, saved={"unit": "F"}, query=link)[1]["unit"] == "C"
     page, opened = open_tab(client, saved={"unit": "C"}, query="?city=bend&bed=4x8&v=2")

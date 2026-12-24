@@ -18,6 +18,7 @@ from dashboard.units import fill
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
 TABS = [("This week", "/"), ("Planner", "/planner"), ("Guides", "/guides"), ("How this works", "/about")]  # about.py uses these too
 THEMES = ["Auto", "Light", "Dark"]
+ARRANGE_BY = {"height": "Height: tall to the north", "size": "Size: biggest first", "time": "Planting time: together"}
 UNIT_NAMES = {"F": "Fahrenheit", "C": "Celsius"}
 
 GRID_THEME = f"""themeQuartz.withParams({{
@@ -260,19 +261,27 @@ def planner_page(plan, spaces, notice, can_save):
                                  {"label": "Grow up: on a trellis", "value": "up"},
                                  {"label": "Grow up: free-standing", "value": "free"}],
                     ),
+                    html.Div([
+                        html.Span("Arrange by", id="arrange-label"),
+                        dcc.RadioItems(id="arrange", value=bed.get("arrange", "height"), options=[
+                            {"label": label, "value": value} for value, label in ARRANGE_BY.items()]),
+                        html.Button("Auto arrange", id="auto-arrange", className="text-link", title="Puts back every block you moved"),
+                    ], className="spacing arrange", role="group", **{"aria-labelledby": "arrange-label"}),
                 ]),
                 html.Aside([
                     html.Strong("How the squares work"),
-                    html.P("Each square is one foot. It holds one or more small plants, such as 16 carrots or 4 lettuces. A big plant takes several squares. "
-                           "Tall plants go toward the north edge when they fit there, so they shade the rest less."),
+                    html.P("Each square is one foot. It holds one or more small plants, such as 16 carrots or 4 lettuces. A big plant takes several. "
+                           "Tall plants shade the rest least along the north edge."),
                     html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once. "
                            "Corn takes at least 4 squares in a block, so the wind can pollinate it."),
                     html.P(id="bed-trellis"),
+                    html.P("To move a plant, tap it, then tap an empty square. The rest fill in around it. Auto arrange undoes your moves."),
                     html.P(["New to this? ", html.A("Raised beds or in the ground?", href="/guides/raised-beds-vs-in-ground"), " covers which to build, and how wide and deep."]),
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([
-                html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")], id="bed-side", className="bed-side"),
+                html.Div([html.P(id="bed-status", className="bed-status", role="status"), html.Div(id="bed"), html.P(id="bed-loose", className="caption over"),
+                          html.P(id="bed-left-out", className="caption over")], id="bed-side", className="bed-side"),
                 html.Div([
                     html.H2("In this bed"),
                     html.Ol([bed_row(name, bed["counts"].get(name, spaces[name]["start"])) for name in shown], id="bed-rows", className="bed-rows"),
@@ -291,6 +300,7 @@ def planner_page(plan, spaces, notice, can_save):
         # For adding a row in the browser: see callbacks/planner.py
         dcc.Store(id="plant-spaces", data=spaces),
         dcc.Store(id="starter-plants", data=bed_plants([])),
+        dcc.Store(id="bed-moved"),  # the last move: see assets/move.js
         dcc.Store(id="empty-row", data=json.loads(to_json_plotly(bed_row("%PLANT%", "%COUNT%")))),
     ]
 

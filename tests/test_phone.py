@@ -10,6 +10,7 @@ Get the last two once with `python -m playwright install firefox webkit`, and ru
 `python scripts/model.py` first.
 """
 
+import csv
 import json
 import os
 import socket
@@ -33,7 +34,7 @@ from dashboard.app import app
 @app.server.route("/phone-frame")
 def frame():
     return """<script>
-    localStorage.setItem("garden-plan", JSON.stringify({version: 3, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
+    localStorage.setItem("garden-plan", JSON.stringify({version: 4, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
         bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 2}}}));
     const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
     const ACCENTS = """ + sys.argv[3] + """;
@@ -164,6 +165,12 @@ def wait_for(check, seconds):
     return False
 
 
+def plant_ids(*names):
+    with open(ROOT / "data" / "plants.csv", encoding="utf-8", newline="") as file:
+        ids = {row["common_name"]: row["plant_id"] for row in csv.DictReader(file)}
+    return [ids[name] for name in names]
+
+
 def answers(port):
     with socket.socket() as s:
         return s.connect_ex(("127.0.0.1", port)) == 0
@@ -231,7 +238,7 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
     # Chrome on Linux rounds the column widths up by 1px
     assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
 
-    plan = {"version": 3, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
+    plan = {"version": 4, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
     assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
     assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
     assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
@@ -263,7 +270,7 @@ def test_planner_on_a_desktop(address, browser):
     count = page.locator(".bed-rows li", has_text="Carrot").locator("input")
     assert count.input_value() == "16"
     assert page.locator(".link-notice").inner_text().endswith("each count was reset to fill its space once.")
-    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 3")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 4")
     page.reload()
     page.wait_for_selector(".block")
     assert page.locator(".link-notice").count() == 0, "the note about the counts is shown once"
@@ -353,6 +360,84 @@ def test_celsius(address, browser):
     page.wait_for_selector(".soil-peak")
     assert "°F" not in page.evaluate(words)
     assert page.evaluate("document.documentElement.dataset.unit") == "C"
+    context.close()
+    assert errors == []
+
+
+def test_moving_plants(address, browser):
+    """Tap to move, cancel, a square that can't take it, the keyboard, a reload, two tabs and a link."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_init_script("""if (!localStorage.getItem("garden-plan")) localStorage.setItem("garden-plan", JSON.stringify({version: 3,
+        city: "Portland", plants: ["Broccoli", "Tomato"], bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 1, Broccoli: 1}}}))""")
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    place = "JSON.parse(localStorage.getItem('garden-plan')).bed.at?.Tomato?.map(String).join(' ') ?? ''"
+    tomato, status = page.locator(".block[data-plant=Tomato]"), page.locator("#bed-status")
+
+    def square(row, col):
+        return page.locator(f".square[data-row='{row}'][data-col='{col}']")
+
+    page.goto(f"{address}/planner")  # an older plan, so nothing has been moved
+    tomato.wait_for()
+    assert page.locator(".block.placed").count() == 0 and not page.locator("#auto-arrange").is_visible()
+
+    # Tapping the block again, or Escape, leaves it where it was
+    for stop in (lambda: tomato.click(), lambda: page.keyboard.press("Escape")):
+        tomato.click()
+        assert "Moving tomato: tap a square" in status.inner_text()
+        assert page.locator(".block.moving").count() == 1
+        stop()
+        assert "stays where it was" in status.inner_text()
+        assert page.locator(".moving, .offer").count() == 0 and page.evaluate(place) == ""
+
+    # The broccoli is in the way, so it isn't offered and tapping it moves nothing
+    tomato.click()
+    assert page.locator(".block.offer").count() == 0
+    page.locator(".block[data-plant=Broccoli]").click()
+    assert "Moving broccoli" in status.inner_text() and page.evaluate(place) == ""
+    page.keyboard.press("Escape")
+
+    tomato.click()
+    square(2, 5).click()
+    page.wait_for_selector(".block.placed[data-plant=Tomato]")
+    page.wait_for_function(f"({place}) === '2,5,2'")
+    assert "Tomato moved to row 3 from the north, column 6" in status.inner_text()
+
+    # By keyboard: one square west, and the focus stays on the block
+    page.wait_for_function("document.activeElement.dataset.plant === 'Tomato'")
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowLeft")
+    assert page.locator(".ghost").count() == 1
+    page.keyboard.press("Enter")
+    page.wait_for_function(f"({place}) === '2,4,2'")
+    page.wait_for_function("document.activeElement.dataset.col === '4'")
+
+    page.reload()
+    page.wait_for_selector(".block.placed[data-row='2'][data-col='4']")
+
+    # A second tab picks the move up, and a move there comes back here
+    other = context.new_page()
+    other.goto(f"{address}/planner")
+    other.wait_for_selector(".block.placed[data-col='4']")
+    other.locator(".block[data-plant=Tomato]").click()
+    other.locator(".square[data-row='0'][data-col='6']").click()
+    page.wait_for_selector(".block.placed[data-row='0'][data-col='6']", timeout=20000)
+    assert page.evaluate(place) == "0,6,2"
+    other.close()
+
+    # The link carries it to someone with nothing saved
+    link = page.evaluate("new URLSearchParams({v: 4, city: 'portland', plants: '" + ",".join(
+        str(i) for i in plant_ids("Broccoli", "Tomato")) + f"', bed: '4x8', at: '{plant_ids('Tomato')[0]}:2.3.2'}}).toString()")
+    fresh = browser.new_context(viewport={"width": 375, "height": 812})
+    phone = fresh.new_page()
+    phone.goto(f"{address}/planner?{link}")
+    phone.wait_for_selector(".block.placed[data-row='2'][data-col='3']")
+    assert phone.evaluate("document.documentElement.scrollWidth") <= 375
+    fresh.close()
+
+    page.get_by_role("button", name="Auto arrange").click()
+    page.wait_for_function(f"({place}) === ''")
+    page.wait_for_function("!document.querySelector('.block.placed')")
     context.close()
     assert errors == []
 

@@ -1,0 +1,129 @@
+// move.js
+// Moving a block in the Planner's bed: tap it, then tap where it goes. Or from the
+// keyboard: Enter to pick it up, the arrows to move, Enter to drop, Escape to stop.
+// This only offers places. planner.py decides where everything ends up.
+window.bedMove = (() => {
+    let move = null;   // the block being moved, and everywhere it can go
+    let focus = null;  // where to put the keyboard back once the bed is redrawn
+
+    const grid = () => document.querySelector("#bed .bed-grid");
+    const size = () => ({rows: +grid().dataset.rows, cols: +grid().dataset.cols});
+    const say = text => dash_clientside.set_props("bed-status", {children: text});
+    const where = ([row, col]) => `row ${row + 1} from the north, column ${col + 1}`;
+    const words = name => name.toLowerCase();
+
+    // The squares a block covers, filled row by row as planner.py does
+    const cells = (row, col, across, count) =>
+        Array.from({length: count}, (_, i) => [row + Math.floor(i / across), col + i % across]);
+
+    function read(block) {
+        const d = block.dataset;
+        return {plant: d.plant, group: d.group, row: +d.row, col: +d.col, across: +d.across, count: +d.cells,
+                trellis: d.trellis === "1", fixed: d.fixed === "1"};
+    }
+
+    // One entry for each block, though corn is drawn as several
+    function blocks() {
+        const seen = new Map();
+        for (const b of grid().querySelectorAll(".block")) if (!seen.has(b.dataset.group)) seen.set(b.dataset.group, read(b));
+        return [...seen.values()];
+    }
+
+    function pick(button) {
+        stop();
+        const block = read(button), {rows, cols} = size(), taken = new Set();
+        for (const other of blocks()) if (other.group !== block.group)
+            for (const cell of cells(other.row, other.col, other.across, other.count)) taken.add(cell.join());
+        const spots = [];
+        for (let row = 0; row < (block.trellis ? 1 : rows); row++)
+            for (let col = 0; col + block.across <= cols; col++)
+                if (cells(row, col, block.across, block.count).every(([r, c]) => r < rows && !taken.has(`${r},${c}`))) spots.push([row, col]);
+        const first = grid().querySelector(`[data-group="${block.group}"]`);
+        move = {...block, spots: spots, at: [block.row, block.col], button: first};
+        first.focus();
+        for (const b of grid().querySelectorAll(`[data-group="${block.group}"]`)) b.classList.add("moving");
+        // Only squares it could cover are offered
+        const offered = new Set(spots.flatMap(([r, c]) => cells(r, c, block.across, block.count).map(String)));
+        for (const square of grid().querySelectorAll(".square")) square.classList.toggle("offer", offered.has(place(square).join()));
+        say(spots.length > 1 ? `Moving ${words(block.plant)}: tap a square${matchMedia("(hover: hover)").matches ? ", or use the arrow keys" : ""}.`
+            : `There's nowhere else for ${words(block.plant)} to go. Tap it again to stop.`);
+    }
+
+    const place = square => [+square.dataset.row, +square.dataset.col];
+
+    function stop() {
+        document.querySelectorAll("#bed .moving").forEach(b => b.classList.remove("moving"));
+        document.querySelectorAll("#bed .offer").forEach(s => s.classList.remove("offer"));
+        document.querySelectorAll("#bed .ghost").forEach(g => g.remove());
+        move = null;
+    }
+
+    function cancel() {
+        const name = move.plant;
+        stop();
+        say(`${name} stays where it was.`);
+    }
+
+    function drop([row, col]) {
+        const {plant, group, across} = move;
+        const keep = blocks().filter(b => b.plant === plant && b.fixed && b.group !== group).map(b => [b.row, b.col, b.across]);
+        focus = {plant: plant, row: row, col: col};
+        stop();
+        say(`${plant} moved to ${where([row, col])}.`);
+        dash_clientside.set_props("bed-moved", {data: {plant: plant, keep: keep, to: [row, col, across]}});
+    }
+
+    // The spot that covers the tapped square, with its corner on it if that fits
+    function covering([row, col]) {
+        const far = ([r, c]) => (row - r) + (col - c);
+        return move.spots.filter(([r, c]) => cells(r, c, move.across, move.count).some(cell => cell[0] === row && cell[1] === col))
+            .sort((a, b) => far(a) - far(b))[0];
+    }
+
+    // The arrows go to the nearest spot that way, over anything between
+    function step(down, right) {
+        const [row, col] = move.at;
+        const next = move.spots.map(([r, c]) => ({spot: [r, c], along: (r - row) * down + (c - col) * right, aside: Math.abs((r - row) * right) + Math.abs((c - col) * down)}))
+            .filter(s => s.along > 0).sort((a, b) => a.along + 3 * a.aside - b.along - 3 * b.aside)[0];
+        if (!next) return say("It can't go any further that way.");
+        move.at = next.spot;
+        document.querySelectorAll("#bed .ghost").forEach(g => g.remove());
+        const ghost = document.createElement("div"), deep = Math.ceil(move.count / move.across);
+        ghost.className = "ghost";
+        ghost.style.gridArea = `${move.at[0] + 1} / ${move.at[1] + 1} / span ${deep} / span ${move.across}`;
+        grid().append(ghost);
+        say(`${move.plant} to ${where(move.at)}. Press Enter to drop it.`);
+    }
+
+    document.addEventListener("click", e => {
+        const block = e.target.closest?.("#bed .block"), square = e.target.closest?.("#bed .square");
+        if (block) return move && block.dataset.group === move.group ? cancel() : pick(block);
+        if (move && square) {
+            const spot = covering(place(square));
+            if (spot) drop(spot);
+        }
+    });
+    document.addEventListener("keydown", e => {
+        if (!move) return;
+        const way = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]}[e.key];
+        const onBlock = document.activeElement === move.button;
+        if (e.key === "Escape") { e.preventDefault(); cancel(); }
+        else if (way && onBlock) { e.preventDefault(); step(...way); }
+        else if ((e.key === "Enter" || e.key === " ") && onBlock) {
+            e.preventDefault();  // or the button would also be clicked
+            const moved = move.at[0] !== move.row || move.at[1] !== move.col;
+            moved ? drop(move.at) : cancel();
+        }
+    });
+
+    return {
+        drawn() {
+            stop();
+            if (!focus) return;
+            const {plant, row, col} = focus;
+            focus = null;
+            requestAnimationFrame(() => document.querySelector(
+                `#bed .block[data-plant="${CSS.escape(plant)}"][data-row="${row}"][data-col="${col}"]`)?.focus({preventScroll: true}));
+        },
+    };
+})();
