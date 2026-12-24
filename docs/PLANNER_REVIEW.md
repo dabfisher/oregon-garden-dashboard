@@ -157,7 +157,7 @@ It laid out 6,000 random beds in both modes and found no overlaps, lost plants o
 
 # Dark mode: review
 
-Pull request 3 of 3, 2026-12-23. The light theme looks the same as before.
+Pull request 3 of 3, 2026-12-23. The light theme's colors are the same as before; phone tabs are 1px smaller, to fit the theme beside them.
 
 | | Desktop | Phone |
 |---|---|---|
@@ -172,9 +172,9 @@ Pull request 3 of 3, 2026-12-23. The light theme looks the same as before.
 5. Click "Auto", then switch your device between light and dark. The page follows.
 
 ## How it works
-- **Colors are written once,** in `theme.py`, as a light and a dark set of CSS variables. A test fails if a color appears anywhere else.
+- **Colors are written once,** in `theme.py`, as a light and a dark set of CSS variables. A test fails if the Python or CSS uses any other color. The home screen file and the icons have to hold their own copies, which are checked too.
 - **No flash:** a short script at the top of the page reads the saved choice before anything is drawn.
-- **Contrast:** every text color is tested on every background it's used on, in both themes. I also measured all the text on the open pages in Edge, and nothing was under 4.5 to 1.
+- **Contrast:** a test checks each text color on the backgrounds it's used on, in both themes. That list is kept by hand, so a new pairing has to be added to it. I also measured all the text on the open pages in Edge, and nothing was under 4.5 to 1.
 - **A shared link doesn't carry the theme.** It's saved with your plan, but the person opening a link keeps their own.
 
 ## A bug this turned up
@@ -182,4 +182,11 @@ The new browser test failed because a second open tab put an old plan back over 
 
 ## Limits
 - **The home screen icon stays light.** Phones copy it when the site is added, and a website can't change it later. The browser tab's icon does switch.
+- **On phones narrower than 360px** the theme moves to its own line.
 - **Printing in dark mode** would print a dark page, if the browser prints backgrounds.
+
+## What the reviewer found
+Dark mode worked in every part of the page it tried. Fixed:
+- If the saved plan was corrupted, an old tab could still win over a newer one.
+- On tablets, the theme dropped to a line of its own.
+- The tests missed several deliberate breaks, such as charts that didn't switch, a saved theme ignored on load, and named colors. They now check the colors actually drawn, and I repeated those three breaks to confirm they fail.

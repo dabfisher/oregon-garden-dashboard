@@ -10,10 +10,15 @@ from dashboard.theme import DARK, FONTS_URL, LIGHT, SANS, SERIF, css_variables
 THEME_SCRIPT = """
 window.gardenTheme = (() => {
     const device = matchMedia("(prefers-color-scheme: dark)"), root = document.documentElement;
-    const read = text => { try { return JSON.parse(text) || {}; } catch (e) { return {}; } };
+    // Storage can hold anything, so whatever isn't a plan counts as an empty one
+    const read = text => {
+        try { const plan = JSON.parse(text); return plan && typeof plan === "object" && !Array.isArray(plan) ? plan : {}; }
+        catch (e) { return {}; }
+    };
     const chosen = plan => ["light", "dark"].includes(plan.theme) ? plan.theme : "auto";
     const theme = {
         choice: "auto",
+        read: read,
         show(choice) {
             theme.choice = choice;
             const dark = choice === "dark" || (choice === "auto" && device.matches), before = root.dataset.theme;
@@ -43,7 +48,7 @@ window.gardenTheme = (() => {
     let saved = {};
     try { saved = read(localStorage.getItem("garden-plan")); } catch (e) {}
     theme.show(chosen(saved));
-    device.addEventListener("change", () => theme.show(theme.choice));
+    device.addEventListener?.("change", () => theme.show(theme.choice));
     document.addEventListener("DOMContentLoaded", theme.mark);
     document.addEventListener("click", e => {
         const button = e.target.closest("[data-pick-theme]");

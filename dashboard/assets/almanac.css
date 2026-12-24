@@ -228,6 +228,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 
 /* Tablets: ten days don't fit beside the rain bars */
 @media (max-width: 1040px) {
+    .masthead-date { width: 100%; } /* or the theme runs out of room beside the tabs */
     .bed-plan { grid-template-columns: minmax(0, 720px); }
     .weather { grid-template-columns: minmax(0, 1fr); }
     #rain { max-width: 480px; }
@@ -260,7 +261,10 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     .intro { font-size: 20px; }
     /* The tabs and the theme share one line, so both are a little tighter */
     .masthead { column-gap: 10px; }
-    .masthead-date { width: 100%; }
     .masthead nav { gap: 11px; margin: 6px 0 0; }
     .theme-control { margin-left: auto; }
+}
+@media (max-width: 374px) {
+    .masthead { column-gap: 8px; }
+    .masthead nav { gap: 8px; }
 }

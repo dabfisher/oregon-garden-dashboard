@@ -20,6 +20,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from dashboard.theme import DARK, LIGHT  # noqa: E402
 BROWSERS = [
     "google-chrome", "chromium", "chrome", "msedge",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -101,10 +103,37 @@ def frame():
                 type("Basil", "9");
                 [...other.querySelectorAll("#spacing input")][1].click();
                 other.querySelector("[data-pick-theme=dark]").click();
+                // The first tab reloads because the bed changed, so it shows the saved theme from the start
+                const drawn = () => {
+                    const page = inside("f"), look = e => e && page.defaultView.getComputedStyle(e);
+                    return [look(page.body)?.backgroundColor, look(page.querySelector("#temperature-chart .js-line"))?.stroke];
+                };
                 setTimeout(() => type("Garlic", "1500"), 700);  // too many, so it stays 9
-                setTimeout(() => fetch("/phone-result", {method: "POST", body: JSON.stringify({
+                const send = (dark, about, themes) => fetch("/phone-result", {method: "POST", body: JSON.stringify({
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
-                    reloaded: reloaded, theme: [saved().theme, other.documentElement.dataset.theme, inside("about").documentElement.dataset.theme], bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})}), 1500);
+                    reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})});
+                // Then back to light, which redraws the charts without a reload
+                setTimeout(() => {
+                    const from = Date.now(), wait = (done, next) => {
+                        const timer = setInterval(() => {
+                            if (!done() && Date.now() - from < 12000) return;
+                            clearInterval(timer);
+                            next();
+                        }, 100);
+                    };
+                    wait(() => drawn()[1], () => {
+                        const dark = drawn(), page = inside("about");
+                        const about = page.defaultView.getComputedStyle(page.body).backgroundColor;
+                        const themes = [saved().theme, other.documentElement.dataset.theme, page.documentElement.dataset.theme];
+                        // A page opened from scratch must start in the saved theme
+                        document.getElementById("about").onload = () => {
+                            themes.push(inside("about").documentElement.dataset.theme);
+                            inside("f").querySelector("[data-pick-theme=light]").click();
+                            wait(() => drawn()[1] !== dark[1], () => send(dark, about, themes));
+                        };
+                        page.location.reload();
+                    });
+                }, 1500);
             }, 200);
         }, 200);
     }, 200);</script>"""
@@ -180,7 +209,15 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
         assert page["help"].endswith("Garlic is still 9.")
         assert page["squares"] == "48 squares"
-        assert page["theme"] == ["dark"] * 3, "the theme wasn't saved, shown, or passed on to another open tab"
+        assert page["theme"] == ["dark"] * 4, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
+
+        def rgb(color):
+            return f"rgb({', '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})"
+
+        high = "ink"  # the temperature chart's first line
+        assert page["about"] == rgb(DARK["ground"]), "another open tab isn't drawn in the dark colors"
+        assert page["drawn"] == [rgb(DARK["ground"]), rgb(DARK[high])], "a reload lost the dark colors"
+        assert page["switched"] == [rgb(LIGHT["ground"]), rgb(LIGHT[high])], "the page or its charts didn't switch back"
     finally:
         for process in (window, server):
             if process:

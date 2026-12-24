@@ -26,7 +26,7 @@ clientside_callback(
         } catch (e) {}
         window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
         // Not when only the theme changed: page.py shows that without a reload
-        const plan = text => { const {city, plants, bed} = JSON.parse(text) || {}; return JSON.stringify([city, plants, bed]); };
+        const plan = text => { const {city, plants, bed} = window.gardenTheme.read(text); return JSON.stringify([city, plants, bed]); };
         window.addEventListener("storage", e => {
             if (e.key === "garden-plan" && plan(e.oldValue) !== plan(e.newValue)) location.reload();
         });

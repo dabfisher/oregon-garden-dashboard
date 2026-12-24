@@ -216,6 +216,9 @@ def test_design_rules():
         if path.parent.name != "dashboard" or name != "theme.py":
             colors = re.findall(r"#[0-9A-Fa-f]{3,8}\b(?![\w-])|rgba?\(", re.sub(r"#\d+\b", "", text))
             assert not colors, f"{colors} in {name} should come from theme.py"
+        # Named colors too. The soil curve's black is a mask, so it's never seen.
+        named = re.findall(r"""(?:color|background|border[a-z-]*|fill|stroke)["']?\s*[:=]\s*["']?[^;"'{}]*?\b(white|black|red|green|blue|gr[ae]y|hsla?|oklch)\b(?!-)""", text)
+        assert named == (["black"] if name == "year.py" else []), f"{named} in {name}"
     css = code[ROOT / "dashboard" / "assets" / "almanac.css"]
     assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
@@ -234,7 +237,7 @@ def test_can_be_added_to_a_home_screen(client):
         assert png.startswith(b"\x89PNG") and icon["sizes"] == f"{size}x{size}"
     for file, colors in [("icon.svg", LIGHT), ("icon-dark.svg", DARK)]:
         svg = client.get(f"/assets/{file}").get_data(as_text=True)
-        assert set(re.findall(r"#[0-9A-F]{6}", svg)) <= set(colors.values())
+        assert set(re.findall(r'(?:fill|stroke)="([^"]+)"', svg)) <= {*colors.values(), "none"}
 
 
 # ── Saving ────────────────────────────────────────────────────────────────────
