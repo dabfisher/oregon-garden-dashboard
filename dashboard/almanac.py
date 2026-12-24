@@ -191,11 +191,13 @@ def frost_sentence(frost, today):
     return f"Spring frost has usually passed, and the first fall freeze averages {long_day(fall)}.", True
 
 
-def watering(week, monday):
+def watering(week, monday, state="OR"):
     """(what to do, why) for this week. week is (inches of rain, days it covers).
+    Idaho's winters are dry, so there the reason isn't the rain.
     Winter goes by the week's Monday, as in the rain bars, so the two always agree."""
     if monday.month in WINTER_MONTHS:
-        return "No watering", "Winter rain covers it. Watering checks resume in March."
+        why = "Winter rain covers it." if state == "OR" else "Beds are dormant in winter."
+        return "No watering", f"{why} Watering checks resume in March."
     if week[1] < 7:
         return "Check the soil before watering", "There's no rain data for this week."
     rain = round(week[0], 1)  # as shown, so it can't say "add about 0.0"
@@ -205,17 +207,19 @@ def watering(week, monday):
             f"Rain covers {rain:.1f} of the 1 inch a garden needs this week, including the forecast.")
 
 
-def watering_sentence(week, monday, total, coming):
+def watering_sentence(week, monday, total, coming, state="OR"):
     """total is (inches, first Monday, how many weeks), the same weeks as the rain chart;
     coming is (inches, last date) after this week. Either is None when days are missing."""
-    what, why = watering(week, monday)
+    what, why = watering(week, monday, state)
     if monday.month not in WINTER_MONTHS:
         return f"{what}. {why}" if week[1] < 7 else f"{what}: {why[0].lower()}{why[1:]}"
     if total is None:
-        return "No watering: winter rain covers it."
+        return "No watering: winter rain covers it." if state == "OR" else "No watering: beds are dormant in winter."
     rain, start, weeks = total
     since = f"the {number_word(weeks).lower()} weeks since {long_day(start)}" if weeks > 1 else "the week"
     more = f". About {coming[0]:.1f} more should fall by {long_day(coming[1])}" if coming and round(coming[0], 1) > 0 else ""
+    if state != "OR":
+        return f"No watering: beds are dormant in winter. Rain: {rain:.1f} inches in {since}, counting this week's forecast{more}."
     return f"No watering: {rain:.1f} inches of rain in {since}, counting this week's forecast{more}."
 
 

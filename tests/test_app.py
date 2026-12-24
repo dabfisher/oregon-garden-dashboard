@@ -162,6 +162,14 @@ def test_every_callback_works(client, city, is_phone):
     assert empty == []
 
 
+def test_nothing_says_kuna_is_in_oregon(client):
+    """The site's name stays "Oregon", and so do the credits. Nothing else on Kuna's page may."""
+    results = run_callbacks(client, "Kuna", [])
+    for part, value in results.items():
+        if part != "page.children":
+            assert "Oregon" not in text_of(value) and "winter rain" not in text_of(value).lower(), part
+
+
 def test_city_menu_is_grouped_by_state(client):
     """Kuna must sit under Idaho, and a heading can't be picked."""
     from dashboard.layout import STATES, city_options
@@ -634,6 +642,11 @@ def test_watering_sentence():
     assert text == ("No watering: 13.3 inches of rain in the five weeks since December 15, "
                     "counting this week's forecast. About 2.7 more should fall by January 21.")
     assert watering_sentence((2.4, 7), winter, None, None) == "No watering: winter rain covers it."
+    # Kuna's winters are dry, so rain can't be the reason
+    assert watering_sentence((0.1, 7), winter, (1.3, date(2025, 12, 15), 5), None, "ID") == (
+        "No watering: beds are dormant in winter. Rain: 1.3 inches in the five weeks since December 15, "
+        "counting this week's forecast.")
+    assert watering((0.1, 7), winter, "ID")[1] == "Beds are dormant in winter. Watering checks resume in March."
 
 
 # ── The next six weeks ────────────────────────────────────────────────────────

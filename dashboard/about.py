@@ -15,7 +15,7 @@ BODY = f"""
 
 <section>
 <h2>What it does</h2>
-<p>Pick a city and the plants you grow. This week tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Hood River, Medford and Portland.</p>
+<p>Pick a city and the plants you grow. This week tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Helvetia, Hood River, Medford and Portland in Oregon, and Kuna in Idaho.</p>
 <p>The dates come from each city's own weather history, so Bend and Medford get different advice for the same tomato.</p>
 </section>
 
