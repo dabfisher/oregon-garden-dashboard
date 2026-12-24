@@ -10,6 +10,7 @@ Get the last two once with `python -m playwright install firefox webkit`, and ru
 `python scripts/model.py` first.
 """
 
+import json
 import os
 import socket
 import subprocess
@@ -35,6 +36,7 @@ def frame():
     localStorage.setItem("garden-plan", JSON.stringify({version: 2, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
         bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 2}}}));
     const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
+    const ACCENTS = """ + sys.argv[3] + """;
     </script>
     <iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
     <iframe id=planner src="/planner" style="width:375px;height:812px;border:0"></iframe>
@@ -69,6 +71,10 @@ def frame():
                     small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
                             && e.getClientRects().length && parseFloat(page.defaultView.getComputedStyle(e).fontSize) < 12)
                         .map(e => e.textContent.slice(0, 30)).slice(0, 5),
+                    colored: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).filter(e => {
+                        const look = page.defaultView.getComputedStyle(e);
+                        return ACCENTS.includes(e.closest("svg") ? look.fill : look.color);
+                    }).map(e => e.textContent.slice(0, 30)).slice(0, 5),
                 };
             }
             const back = {picked: doc.getElementById("picked-plants").textContent,
@@ -137,6 +143,13 @@ app.run(port=int(sys.argv[2]))
 '''
 
 
+def rgb(color):
+    return f"rgb({', '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})"
+
+
+ACCENTS = [rgb(colors[name]) for colors in (LIGHT, DARK) for name in ("frost", "soil", "outside")]
+
+
 def wait_for(check, seconds):
     end = time.time() + seconds
     while time.time() < end:
@@ -158,7 +171,7 @@ def address(app_folder):
         port = s.getsockname()[1]
     # WEB_CONCURRENCY=2 skips the startup rebuild, forecast refresh and scheduler
     server = subprocess.Popen(
-        [sys.executable, "-c", SERVER, str(ROOT), str(port)],
+        [sys.executable, "-c", SERVER, str(ROOT), str(port), json.dumps(ACCENTS)],
         cwd=app_folder, env={**os.environ, "WEB_CONCURRENCY": "2"},
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
@@ -208,6 +221,7 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
         assert found["width"] <= 375, f"{name} is too wide: {found}"
         assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
         assert found["oneLine"], f"{name}: the theme isn't on the same line as the tabs"
+        assert found["colored"] == [], f"{name} has words in an accent color: {found['colored']}"
         assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
     # Chrome on Linux rounds the column widths up by 1px
     assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
@@ -222,9 +236,6 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
     assert page["help"].endswith("Onion is still 9.")
     assert page["squares"] == "48 squares"
     assert page["theme"] == ["dark"] * 5, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
-
-    def rgb(color):
-        return f"rgb({', '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})"
 
     high = "ink"  # the temperature chart's first line
     assert page["about"] == rgb(DARK["ground"]), "another open tab isn't drawn in the dark colors"

@@ -1,7 +1,8 @@
 # theme.py
 # The almanac's colors and fonts, used by the CSS and by the Plotly charts
 
-# Color only where it means something. Everything else is ink on paper.
+# Color only where it means something, and never on words: colored text looks like a link.
+# Everything else is ink on paper.
 # These two sets are the only place colors are written. They become CSS variables.
 LIGHT = {
     "ground":     "#FBFAF7",
@@ -11,8 +12,7 @@ LIGHT = {
     "rule-light": "#E6E3DA",
     "frost":      "#2F5D8A",  # frost and freezing nights, and nothing else
     "frost-tint": "rgba(47,93,138,0.14)",
-    "soil":       "#A86B1E",  # soil, heat and dry weeks: lines and bars only
-    "soil-text":  "#955E19",  # the same, darker: small text needs 4.5 to 1
+    "soil":       "#A86B1E",  # soil, heat and dry weeks
     "outside":    "#3F6B3A",  # plant outside, and plants in the bed
     "outside-tint": "rgba(63,107,58,0.12)",
 }
@@ -25,7 +25,6 @@ DARK = {
     "frost":      "#86AEDB",
     "frost-tint": "rgba(134,174,219,0.16)",
     "soil":       "#D9A35A",
-    "soil-text":  "#D9A35A",
     "outside":    "#86B77A",
     "outside-tint": "rgba(134,183,122,0.14)",
 }

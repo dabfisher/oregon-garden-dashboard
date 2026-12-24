@@ -174,10 +174,10 @@ def test_small_text_is_readable():
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
     used_on = {
-        "ground": ["ink", "muted", "frost", "soil-text", "outside"],
+        "ground": ["ink", "muted"],
         "rule-light": ["ink", "muted"],  # picked rows, and a row or menu line under the pointer
         "outside-tint": ["ink", "muted"],  # the bed's blocks
-        "frost-tint": ["frost"],  # freeze dates inside the shading
+        "frost-tint": ["ink"],  # freeze dates inside the shading, and freezing nights
     }
     css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
     assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == set(used_on["ground"]), "a new text color needs a check here"
@@ -225,11 +225,17 @@ def test_design_rules():
     assert sizes and min(sizes) >= 12
 
 
+def test_accent_colors_are_never_on_words():
+    """Blue words in a sentence looked like links. test_phone.py checks the drawn page too."""
+    css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
+    assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == {"ink", "muted"}
+
+
 def test_blue_is_only_frost_and_green_is_only_plants():
     """Controls once borrowed both, so a selected option looked like a freeze warning."""
     css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    for color, meaning in [("frost", r"frost"), ("outside", r"outside|\.fits|\.block|\.tick")]:
+    for color, meaning in [("frost", r"frost|freezing"), ("outside", r"outside|\.block|\.tick")]:
         for rule in re.findall(r"([^{}]+)\{[^{}]*var\(--" + color + r"(?:-tint)?\)", css):
             assert re.search(meaning, rule), f"{rule.strip()} uses {color}"
     code = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "dashboard").rglob("*.py") if p.name != "theme.py")
@@ -763,13 +769,13 @@ def test_freeze_note_is_true(client, city):
     assert f"{fall:%b} {fall.day}" in text_of(results["year.children"])
 
 
-def test_only_freezing_lows_are_blue(client):
+def test_only_freezing_lows_are_shaded(client):
     seen = set()
     for city in CITIES:
         days = run_callbacks(client, city, [], only="ten-days.children")["ten-days.children"][2]["props"]["children"]
         for column in days:
             low = column["props"]["children"][3]["props"]
-            assert (low["className"] == "low frost") == (int(low["children"].rstrip("°")) <= 32)
+            assert (low["className"] == "low freezing") == (int(text_of(low["children"]).rstrip("°")) <= 32)
             seen.add(low["className"])
     assert "low" in seen
 

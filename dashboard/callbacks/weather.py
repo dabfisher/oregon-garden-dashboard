@@ -103,10 +103,10 @@ def update_ten_days(city):
 
     return [
         html.H3("Next ten days"),
-        html.P(["High and low in °F, rain in inches. ", freeze], className="caption"),
+        html.P(["High and low in °F, rain in inches. ", freeze, " Freezing lows are shaded." if freezing else ""], className="caption"),
         html.Div([html.Div([
             html.Div(f"{d:%a}"), html.Div(day(d)),
-            html.Div(f"{high:.0f}°", className="high"), html.Div(f"{low:.0f}°", className="low frost" if round(low) <= 32 else "low"),
+            html.Div(f"{high:.0f}°", className="high"), html.Div(html.Span(f"{low:.0f}°"), className="low freezing" if round(low) <= 32 else "low"),
             html.Div(rain_text(rain)),
         ]) for d, high, low, rain in days], className="days"),
     ]
