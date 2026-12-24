@@ -14,7 +14,7 @@ BAR_HEIGHT = 110  # pixels, for the wettest week
 
 def watering_label(irrigation_status, month, rain):
     """(label, bar style) for a week. model.py sets the status from inches of rain.
-    Blue means the rain was enough; ochre means the garden needed water."""
+    Ink means the rain was enough; ochre means the garden needed water."""
     if month in WINTER_MONTHS:
         return "not needed", "enough"
     if round(rain, 1) >= 1:  # as shown: 0.96 reads "1.0", here and in the briefing
@@ -63,8 +63,8 @@ def update_rain(city):
         caption += "From November to February it doesn't need watering, however dry a week is."
     else:
         winter = any(start.month in WINTER_MONTHS for start, _, _ in weeks)
-        caption += f"Blue weeks had enough rain{', or were in winter, when beds don\'t need watering' if winter else ''}. "
-        caption += "Ochre weeks needed water: solid under half an inch, outlined under 1 inch."
+        caption += "Ochre weeks needed water: solid under half an inch, outlined under 1 inch. "
+        caption += f"The others had enough rain{', or were in winter, when beds don\'t need watering' if winter else ''}."
     if weeks[-1][0] == monday:
         caption += " This week includes the forecast."
     scale = BAR_HEIGHT / max(1.5, *(rain for _, rain, _ in weeks))

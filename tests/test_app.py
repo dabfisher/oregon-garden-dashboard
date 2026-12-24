@@ -175,14 +175,14 @@ def test_small_text_is_readable():
 
     used_on = {
         "ground": ["ink", "muted", "frost", "soil-text", "outside"],
-        "rule-light": ["ink", "muted", "frost"],  # a row or menu line under the pointer
-        "outside-tint": ["ink", "muted"],  # the bed's blocks, and picked rows
+        "rule-light": ["ink", "muted"],  # picked rows, and a row or menu line under the pointer
+        "outside-tint": ["ink", "muted"],  # the bed's blocks
         "frost-tint": ["frost"],  # freeze dates inside the shading
     }
     css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
     assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == set(used_on["ground"]), "a new text color needs a check here"
     backgrounds = set(re.findall(r"background: var\(--([a-z-]+)\)", css))
-    assert backgrounds <= set(used_on) | {"soil", "frost", "outside"}, "bars and dots hold no text; anything new needs a check here"
+    assert backgrounds <= set(used_on) | {"soil", "ink", "outside"}, "bars and dots hold no text; anything new needs a check here"
     for name, colors in [("light", theme.LIGHT), ("dark", theme.DARK)]:
         for background, texts in used_on.items():
             behind = rgb(colors[background], rgb(colors["ground"]))
@@ -223,6 +223,17 @@ def test_design_rules():
     assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
     assert sizes and min(sizes) >= 12
+
+
+def test_blue_is_only_frost_and_green_is_only_plants():
+    """Controls once borrowed both, so a selected option looked like a freeze warning."""
+    css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for color, meaning in [("frost", r"frost"), ("outside", r"outside|\.fits|\.block|\.tick")]:
+        for rule in re.findall(r"([^{}]+)\{[^{}]*var\(--" + color + r"(?:-tint)?\)", css):
+            assert re.search(meaning, rule), f"{rule.strip()} uses {color}"
+    code = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "dashboard").rglob("*.py") if p.name != "theme.py")
+    assert not re.findall(r"""COLORS\["(?:frost|outside)""", code)
 
 
 def test_can_be_added_to_a_home_screen(client):

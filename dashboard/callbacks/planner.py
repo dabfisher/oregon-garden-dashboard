@@ -137,7 +137,7 @@ def support_sentence(plan, spaces, mode):
         return ""
     held = list(dict.fromkeys(b["name"] for b in plan["blocks"] if spaces[b["name"]][mode]["supported"]))
     if mode == "up":
-        return (f"The green line along the north edge is a trellis. On it: {name_list(held)}." if held
+        return (f"The heavy line along the north edge is a trellis. On it: {name_list(held)}." if held
                 else "Nothing in this bed is on a trellis.")
     return (f"On their own stakes, cages or poles: {name_list(held)}. They can stand anywhere, but go north when they fit." if held
             else "Nothing in this bed needs a stake or cage.")

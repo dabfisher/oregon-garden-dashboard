@@ -4,14 +4,14 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 /* Dash's own controls use its purple unless told otherwise */
-body { --Dash-Fill-Interactive-Strong: var(--frost); --Dash-Fill-Interactive-Weak: var(--frost-tint); --Dash-Fill-Inverse-Strong: var(--ground);
+body { --Dash-Fill-Interactive-Strong: var(--ink); --Dash-Fill-Interactive-Weak: var(--rule-light); --Dash-Fill-Inverse-Strong: var(--ground);
     --Dash-Fill-Primary-Hover: var(--rule-light); --Dash-Fill-Primary-Active: var(--rule-light); --Dash-Fill-Disabled: var(--rule-light);
     --Dash-Stroke-Strong: var(--rule); --Dash-Stroke-Weak: var(--rule-light);
     --Dash-Text-Primary: var(--ink); --Dash-Text-Strong: var(--ink); --Dash-Text-Weak: var(--muted); --Dash-Text-Disabled: var(--muted); }
 body { background: var(--ground); color: var(--ink); font-family: var(--serif); font-size: 20px; line-height: 1.45; }
 a, .text-link { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-a:hover, .text-link:hover { color: var(--frost); }
-:focus-visible { outline: 2px solid var(--frost); outline-offset: 3px; }
+a:hover, .text-link:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .page { max-width: 1120px; margin: 0 auto; padding: 40px 32px 64px; }
 .frost { color: var(--frost); }
 .hidden { position: absolute; left: -9999px; }
@@ -26,11 +26,11 @@ a:hover, .text-link:hover { color: var(--frost); }
     border-bottom: 1px solid var(--ink); padding-bottom: 12px; font-size: 13px; color: var(--muted); }
 .masthead nav { display: flex; gap: 22px; margin-left: auto; }
 .masthead nav a { padding: 4px 0; color: var(--muted); text-decoration: none; }
-.masthead nav a:hover { color: var(--frost); }
+.masthead nav a:hover { color: var(--ink); }
 .masthead nav a[aria-current] { font-weight: 600; color: var(--ink); text-decoration: underline; }
 .theme-control { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .theme-control button { padding: 4px 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
-.theme-control button:hover { color: var(--frost); }
+.theme-control button:hover { color: var(--ink); }
 [data-choice=auto] [data-pick-theme=auto], [data-choice=light] [data-pick-theme=light], [data-choice=dark] [data-pick-theme=dark] {
     font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .masthead-name { font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
@@ -53,7 +53,7 @@ h1 { font-size: 50px; line-height: 1.12; font-weight: 500; letter-spacing: -0.01
 .city .dash-dropdown-wrapper { display: inline-block; }
 #city-dropdown { display: inline-block; width: auto; font: inherit; letter-spacing: inherit; color: inherit; vertical-align: baseline;
     background: none; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; overflow: visible; }
-#city-dropdown:hover { color: var(--frost); border-color: var(--frost); }
+#city-dropdown:hover { border-bottom-width: 3px; margin-bottom: -1.5px; }
 #city-dropdown .dash-dropdown-trigger { display: block; min-height: 0; padding: 0; }
 #city-dropdown .dash-dropdown-value { overflow: visible; }
 #city-dropdown .dash-dropdown-trigger { display: inline-flex; align-items: center; gap: 0; }
@@ -62,7 +62,7 @@ h1 { font-size: 50px; line-height: 1.12; font-weight: 500; letter-spacing: -0.01
 /* Menus open at the end of the page body, so these can't be nested under a section */
 body .dash-dropdown-content { background: var(--ground); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; box-shadow: none; font-family: var(--serif); font-size: 18px; }
 body .dash-dropdown-option { box-shadow: none; padding: 6px 14px; }
-body .dash-dropdown-option:hover, body .dash-dropdown-option:focus-within { color: var(--frost); }
+body .dash-dropdown-option:hover, body .dash-dropdown-option:focus-within { background: var(--rule-light); }
 body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has(input:checked) { text-decoration: underline; text-underline-offset: 4px; }
 
 /* 3. Briefing */
@@ -85,7 +85,6 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .why { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .why .frost { font-weight: 600; }
 .agenda .outside .when { color: var(--outside); }
-.agenda .water .when { color: var(--frost); }
 .agenda .empty .when, .agenda .empty .what { color: var(--muted); }
 
 /* 5. The year. Every row shares --names, so all the dates line up. */
@@ -128,7 +127,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 
 /* 6. Your plants */
 .dash-input-container.plant-search { height: 40px; margin-top: 12px; background: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; }
-.dash-input-container.plant-search:focus-within { border-bottom-color: var(--frost); outline: 0; box-shadow: none; }
+.dash-input-container.plant-search:focus-within { border-bottom: 2px solid var(--ink); outline: 0; box-shadow: none; }
 .plant-search input.dash-input-element { padding: 0; font-family: var(--sans); font-size: 16px; }
 .plant-search input::placeholder { color: var(--muted); opacity: 1; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 12px 0; font-size: 13px; }
@@ -157,7 +156,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .rain-chart > div:not(.one-inch) { flex: 1; min-width: 0; text-align: center; }
 .rain-week { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
 .rain-week span { position: relative; z-index: 2; padding: 0 4px; margin-bottom: 2px; line-height: 1.3; background: var(--ground); }
-.rain-bar { width: 70%; background: var(--frost); }
+.rain-bar { width: 70%; background: var(--ink); }
 .rain-bar.dry { background: var(--soil); }
 .rain-bar.light { background: var(--ground); border: 1.5px solid var(--soil); border-bottom: 0; }
 .one-inch { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--soil); z-index: 1; }
@@ -174,7 +173,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 
 /* Planner. The drawing's own colors: plant green, with a light tint of it. */
 .intro .dash-input-container.feet { display: inline-flex; width: 2.6em; height: auto; vertical-align: baseline; background: none; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; }
-.dash-input-container.feet:focus-within, .dash-input-container.count:focus-within { border-bottom-color: var(--frost); outline: 2px solid var(--frost); outline-offset: 2px; box-shadow: none; }
+.dash-input-container.feet:focus-within, .dash-input-container.count:focus-within { border-bottom-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
 .feet input.dash-input-element, .count input.dash-input-element { padding: 0; font: inherit; color: inherit; text-align: center; font-variant-numeric: tabular-nums lining-nums; }
 .feet .dash-input-stepper { display: none; }
 .fits { color: var(--outside); }
@@ -183,6 +182,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .spacing { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 22px; font: 14px/1.4 var(--sans); }
 .spacing label { display: flex; align-items: center; gap: 8px; }
 .spacing input { accent-color: var(--ink); }
+.spacing .selected { font-weight: 600; color: var(--ink); }
 .bed-plan { display: grid; grid-template-columns: minmax(0, 720px) 280px; justify-content: space-between; gap: 48px; align-items: start; }
 .bed-edge { display: flex; justify-content: space-between; gap: 12px; min-width: 110px; margin-bottom: 8px; font: 12px/1.4 var(--sans); color: var(--muted); }
 .bed-grid + .bed-edge { margin: 8px 0 0; }
@@ -191,7 +191,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .square { border-right: 1px solid var(--rule-light); border-bottom: 1px solid var(--rule-light); }
 .block { display: flex; align-items: center; justify-content: center; margin: 1px; overflow: hidden; border: 1.5px solid var(--outside); background: var(--outside-tint);
     font: 13px/1.2 var(--sans); text-align: center; }
-.trellis { align-self: start; height: 4px; margin-top: -4px; background: var(--outside); pointer-events: none; }
+.trellis { align-self: start; height: 4px; margin-top: -4px; background: var(--ink); pointer-events: none; }
 .bed-grid.small .block { margin: 0; padding: 0; border-width: 1px; font-size: 12px; }
 .bed-plan .caption { margin-top: 12px; }
 .bed-plan .caption:empty { display: none; }

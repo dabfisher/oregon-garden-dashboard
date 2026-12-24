@@ -19,10 +19,10 @@ THEMES = ["Auto", "Light", "Dark"]
 
 GRID_THEME = f"""themeQuartz.withParams({{
     fontFamily: "'Instrument Sans', Arial, sans-serif", fontSize: 13, headerFontSize: 12, spacing: 5, cellHorizontalPadding: 5,
-    backgroundColor: '{COLORS["ground"]}', foregroundColor: '{COLORS["ink"]}', accentColor: '{COLORS["outside"]}',
+    backgroundColor: '{COLORS["ground"]}', foregroundColor: '{COLORS["ink"]}', accentColor: '{COLORS["ink"]}',
     headerBackgroundColor: '{COLORS["ground"]}', headerTextColor: '{COLORS["muted"]}', headerColumnResizeHandleDisplay: 'none',
     borderColor: '{COLORS["rule-light"]}', wrapperBorder: false, wrapperBorderRadius: 0, borderRadius: 0,
-    rowHoverColor: '{COLORS["rule-light"]}', selectedRowBackgroundColor: '{COLORS["outside-tint"]}', browserColorScheme: 'inherit'
+    rowHoverColor: '{COLORS["rule-light"]}', selectedRowBackgroundColor: '{COLORS["rule-light"]}', browserColorScheme: 'inherit'
 }})"""
 
 

@@ -9,11 +9,11 @@ LIGHT = {
     "muted":      "#5E625A",
     "rule":       "#D8D5CC",
     "rule-light": "#E6E3DA",
-    "frost":      "#2F5D8A",  # frost, cold and rain
+    "frost":      "#2F5D8A",  # frost and freezing nights, and nothing else
     "frost-tint": "rgba(47,93,138,0.14)",
     "soil":       "#A86B1E",  # soil, heat and dry weeks: lines and bars only
     "soil-text":  "#955E19",  # the same, darker: small text needs 4.5 to 1
-    "outside":    "#3F6B3A",  # plant outside
+    "outside":    "#3F6B3A",  # plant outside, and plants in the bed
     "outside-tint": "rgba(63,107,58,0.12)",
 }
 DARK = {

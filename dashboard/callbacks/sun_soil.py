@@ -89,7 +89,7 @@ def update_sun_and_soil(city, is_phone):
     for col, name, color, text_color, above in [
         ("avg_max_temp", "High", COLORS["ink"], COLORS["ink"], True),
         ("avg_shallow_soil_temp", "Soil", COLORS["soil"], COLORS["soil-text"], False),
-        ("avg_min_temp", "Low", COLORS["frost"], COLORS["frost"], False),
+        ("avg_min_temp", "Low", COLORS["muted"], COLORS["muted"], False),
     ]:
         # A week's average: the day-to-day wobble is noise, not information
         smooth = df[col].rolling(7, center=True, min_periods=1).mean()

@@ -57,7 +57,8 @@ python dashboard/app.py             # http://127.0.0.1:8050
 ## Design: the almanac
 The page should read like a good garden almanac: calm, exact, and the answer first. Keep this look.
 - **Colors** are written only in `theme.py`, as a light and a dark set. They become CSS variables: use `var(--ink)` in CSS and `COLORS["ink"]` in Python, never a hex code. A new color needs a value in both sets and a contrast check in `tests/test_app.py`. Plotly can't read variables, so `callbacks/theme.py` fills them in; a new chart must go through it.
-- **Light set** (dark is beside it): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A` (blocks in the planner use a light tint of it).
+- **Light set** (dark is beside it): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost and freezing nights `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A` (blocks in the planner use a light tint of it, and "your picks fit" is in it).
+- **Controls are ink:** links, focus rings, checkboxes and anything selected (bold, not colored). Never frost blue or plant green.
 - **Type:** Newsreader for headings, body and big numbers; Instrument Sans for labels, captions and the masthead. No other fonts. 12px minimum, contrast at least 4.5 to 1.
 - **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.
