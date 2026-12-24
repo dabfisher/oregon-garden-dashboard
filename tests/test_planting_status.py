@@ -5,7 +5,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from dashboard.planting_status import frost_warning, plant_actions  # noqa: E402
+from dashboard.planting_status import at_risk, deadline, frost_warning, plant_actions  # noqa: E402
 
 TOMATO = {"planting_pattern": "one_window", "direct_sow": False, "min_viable_temp_f": 50}
 BEAN = {"planting_pattern": "repeat_sowing", "direct_sow": True, "min_viable_temp_f": 50}
@@ -42,6 +42,17 @@ def test_seeds_started_too_late_are_not_suggested():
     assert statuses(TOMATO, windows, d(4, 18)) == ["Start indoors"]
     status, reason = plant_actions(TOMATO, windows, d(4, 19))[0]
     assert status == "Not yet: starts Jun 2" and "seedling" in reason
+
+
+def test_days_at_risk_of_heat_say_so():
+    lettuce = {"planting_pattern": "spring_and_fall", "direct_sow": True, "min_viable_temp_f": 28}
+    spring = {**window("Spring", d(4, 5), d(4, 29)), "risky_from": d(4, 12)}
+    assert plant_actions(lettuce, [spring], d(4, 11)) == [("Sow outside", "By Apr 11, or by Apr 29 at risk of heat")]
+    assert plant_actions(lettuce, [spring], d(4, 12)) == [("Sow outside", "By Apr 29, at risk of heat")]
+    assert [at_risk([spring], day) for day in (d(4, 11), d(4, 12), d(4, 29), d(4, 30))] == [False, True, True, False]
+    # A spring that's a gamble from the first day
+    gamble = {**spring, "risky_from": d(4, 5)}
+    assert deadline(gamble, d(3, 1)) == "Apr 29, at risk of heat"
 
 
 def test_repeat_sowing_is_due_after_one_interval():

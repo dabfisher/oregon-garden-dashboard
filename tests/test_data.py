@@ -251,6 +251,31 @@ def test_two_windows_never_overlap(built):
     """).fetchall() == []
 
 
+def test_days_at_risk_of_heat(built):
+    """Only the end of spring can be at risk. Planted on those days, the crop must
+    mature above its limit, but by no more than 5 degrees."""
+    con, _ = built
+    rows = con.execute("""
+        WITH climate AS (
+            SELECT city, date, AVG(avg_max_temp) OVER (
+                PARTITION BY city ORDER BY date ROWS BETWEEN 3 PRECEDING AND 3 FOLLOWING) AS high
+            FROM daily_data
+        )
+        SELECT w.city, p.common_name, w.window_type, w.outdoor_start <= w.risky_from,
+               w.risky_from <= w.last_planting_date, p.max_viable_temp_f,
+               (SELECT MAX(high) FROM climate c WHERE c.city = w.city
+                 AND c.date <= w.risky_from + CAST(p.days_to_maturity AS INTEGER)),
+               (SELECT MAX(high) FROM climate c WHERE c.city = w.city
+                 AND c.date < w.last_planting_date + CAST(p.days_to_maturity AS INTEGER))
+        FROM planting_windows w JOIN plants p USING (plant_id)
+        WHERE w.risky_from IS NOT NULL
+    """).fetchall()
+    assert len(rows) > 100
+    wrong = [r[:2] for r in rows if r[2] != "Spring" or not (r[3] and r[4] and r[6] > r[5] and r[7] <= r[5] + 5)]
+    assert wrong == []
+    assert ("Kuna", "Lettuce") in [r[:2] for r in rows]
+
+
 def test_tender_plants_wait_for_the_frost_date(built):
     """plants.csv lists melons and squash as going out a week before the last
     frost, which could kill them. The model must override that."""

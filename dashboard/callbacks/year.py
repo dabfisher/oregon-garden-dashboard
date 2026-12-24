@@ -63,17 +63,23 @@ def plant_bars(windows, at):
             tip = f"Start indoors {day(indoor)}, outside from {day(start)}"
             if first <= start - timedelta(days=7):
                 bars.append(bar("indoors", first, start, tip))
-        tip = f"Plant outside {day(start)} to {day(last)}"
+        risky = w["risky_from"]
+        safe_end = risky - timedelta(days=1) if risky else last
+        tip = f"Plant outside {day(start)} to {day(safe_end)}"
         if every:
             tip += f", again every {every} weeks"
         elif indoor:
             tip += f" (start indoors {day(indoor)})"
-        bars.append(bar("outside", start, last, tip))
+        if safe_end >= start:  # some springs are a gamble from the first day
+            bars.append(bar("outside", start, risky or last, tip))
         if every:
             sowing = start
             while sowing <= last:
                 bars.append(html.Div(className="tick", style={"left": f"{at(sowing):.2f}%"}))
                 sowing += timedelta(weeks=every)
+        if risky:
+            bars.append(bar("outside-risky", max(risky, start), last,
+                            f"At risk of heat {day(max(risky, start))} to {day(last)}: it may mature in days that are too hot"))
         previous_end = last
     return bars
 
@@ -138,6 +144,7 @@ def update_year(city, selected_plants, unit):
             html.Div([
                 html.Span([html.I(className="key-indoors"), "Start indoors"]),
                 html.Span([html.I(className="key-outside"), "Plant outside"]),
+                html.Span([html.I(className="key-outside-risky"), "At risk of heat"]),
                 html.Span([html.I(className="key-frost"), "Frost likely"]),
                 html.Span([html.I(className="key-soil"), "Soil temperature"]),
             ], className="key"),
@@ -153,5 +160,6 @@ def update_year(city, selected_plants, unit):
                               className="today-line", style={"left": f"{today_at:.2f}%"}),
                      className="year-overlay"),
         ], className="year-plot"),
-        html.P("Hover over or tap a bar for its dates. Ticks are repeat sowings.", className="caption year-caption"),
+        html.P("Hover over or tap a bar for its dates. Ticks are repeat sowings. "
+               "A green outline is a gamble: the crop would mature in days a little too hot for it.", className="caption year-caption"),
     ]

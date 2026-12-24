@@ -26,7 +26,7 @@ BODY = f"""
 <li><strong>Soil.</strong> A plant also waits until the top 3 inches of soil are usually warm enough for it: somewhere from {{temp:45F}} to {{temp:60F}}, depending on the plant.</li>
 <li><strong>Starting indoors.</strong> Seeds are started the plant's usual number of weeks before it can go outside.</li>
 <li><strong>Last planting date.</strong> Counted back from the first fall freeze, or from when the days get too cool, with two extra weeks because plants grow slowly in fall.</li>
-<li><strong>Fall crops.</strong> Lettuce, broccoli and others get a second window after the summer heat. Garlic goes in during fall for next year.</li>
+<li><strong>Fall crops.</strong> Lettuce, broccoli and others get a second window after the summer heat. Their spring dates end with a stretch marked "at risk of heat": planted then, the crop would mature in days a little too hot for it. It may bolt or turn bitter, or you may get away with it. Garlic goes in during fall for next year.</li>
 <li><strong>This week's forecast</strong> never changes the season. It only adds a warning when a freeze is coming.</li>
 </ul>
 <p>Most of the rules follow <a href="https://extension.oregonstate.edu">Oregon State University Extension</a> planting guides. Kuna's dates were checked against <a href="https://www.uidaho.edu/extension">University of Idaho Extension</a> guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from the guides.</p>
@@ -55,7 +55,7 @@ BODY = f"""
 <ul>
 <li>No gardener or Extension expert has reviewed the rules. Treat the dates as a starting point.</li>
 <li>Astoria is the weakest city. The rules find no good window for some crops that OSU says can grow on the coast, such as most tomatoes. Those are marked "Marginal".</li>
-<li>In Kuna, most lettuce and 13 other cool-weather crops get only a fall window, because the rules say summer heat arrives too soon. University of Idaho Extension plants lettuce in spring too, from mid-April to mid-May. Looseleaf lettuce is the one kind that gets a spring window here.</li>
+<li>Kuna heats up fast, so most of its spring lettuce dates are marked "at risk of heat", and romaine, iceberg, endive and three similar greens get only a fall window. University of Idaho Extension sets out lettuce plants from mid-April to mid-May, and suggests heat-resistant varieties.</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
 <li>The planner only looks at space, height, planting time and water need, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>

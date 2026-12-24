@@ -113,6 +113,7 @@ def export_selected_plants(_, selected_plants, selected_city, unit):
                CASE WHEN pw.status = 'ok' THEN pw.window_type ELSE pw.status END AS "Window",
                pw.indoor_start AS "Start Indoors",
                pw.outdoor_start AS "Plant Outside From",
+               pw.risky_from AS "At Risk of Heat From",
                pw.last_planting_date AS "Last Planting",
                pw.repeat_every_weeks AS "Repeat Every (Weeks)"
         FROM plants p

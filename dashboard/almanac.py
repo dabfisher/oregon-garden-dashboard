@@ -4,7 +4,7 @@
 from datetime import timedelta
 
 from dashboard.planting_status import (
-    ACTIVE, FOR_FALL, OUTSIDE, SOW_AGAIN, START_INDOORS, day, outside_label,
+    ACTIVE, FOR_FALL, OUTSIDE, SOW_AGAIN, START_INDOORS, at_risk, day, deadline, outside_label,
 )
 from dashboard.units import temp
 
@@ -143,6 +143,12 @@ def briefing(plan, frost, today, unit="F"):
                           f"{name_list([n for d, _, n in soon if d == told], 3)}.", False))
     else:
         sentences.append(("Nothing goes in the ground this week.", False))
+
+    gamble = [e["plant"]["common_name"] for e in going_out if at_risk(e["windows"], today)]
+    if gamble:
+        sentences.append((f"It's late for {name_list(gamble, 3)}: planted now, they may mature in the heat."
+                          if len(gamble) > 1 else
+                          f"It's late for {in_prose(gamble[0])}: planted now, it may mature in the heat.", False))
 
     freezing = by_freeze(going_out)
     if freezing:
@@ -294,6 +300,7 @@ def six_weeks(plan, soil, safe, today, unit="F"):
                 continue
             for shift in (timedelta(0), timedelta(days=365)):  # January's dates, seen from December
                 start, last = w["outdoor_start"] + shift, w["last_planting_date"] + shift
+                risky = w["risky_from"] + shift if w.get("risky_from") else None
                 if w["indoor_start"] and today < w["indoor_start"] + shift <= end:
                     after = "indoors, for fall" if w["window_type"] == "Fall" else "indoors"
                     jobs.setdefault((w["indoor_start"] + shift, "Start", after), []).append(
@@ -303,7 +310,7 @@ def six_weeks(plan, soil, safe, today, unit="F"):
                     seeds_too_late = (w["indoor_start"] and plant["planting_pattern"] != "bulb"
                                       and today > last - (start - (w["indoor_start"] + shift)))
                     note = " (too late for seeds: buy a seedling)" if seeds_too_late else ""
-                    jobs.setdefault((start, *verb(plant, w)), []).append((name, f"by {day(last)}{note}", None))
+                    jobs.setdefault((start, *verb(plant, w)), []).append((name, f"by {deadline({**w, 'outdoor_start': start, 'last_planting_date': last, 'risky_from': risky}, today)}{note}", None))
                 every = w["repeat_every_weeks"]
                 # Only the first repeat: after that it's in the "Now" row, not a new date
                 if every and today < (again := start + timedelta(weeks=every)) <= min(end, last):
