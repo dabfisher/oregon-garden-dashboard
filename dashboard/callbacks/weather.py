@@ -9,6 +9,8 @@ from dashboard import helpers
 from dashboard.almanac import WINTER_MONTHS, number_word
 from dashboard.planting_status import day
 
+WATERING_GUIDE = html.A("Drip, sprinklers or by hand?", href="/guides/watering-drip-sprinklers-hand")
+
 BAR_HEIGHT = 110  # pixels, for the wettest week
 
 
@@ -40,7 +42,7 @@ def update_rain(city):
     con.close()
 
     if not weeks:
-        return [html.H3("Rain"), html.P("There's no recent rain data right now.", className="caption")]
+        return [html.H3("Rain"), html.P(["There's no recent rain data right now. ", WATERING_GUIDE], className="caption")]
 
     title = f"Rain, last {number_word(len(weeks)).lower()} weeks" if len(weeks) > 1 else "Rain, this week"
     caption = "The dashed line is 1 inch, about what a garden needs each week in the growing season. "
@@ -57,7 +59,7 @@ def update_rain(city):
 
     return [
         html.H3(title),
-        html.P(caption, className="caption"),
+        html.P([caption, " ", WATERING_GUIDE], className="caption"),
         html.Div([
             html.Div(className="one-inch", style={"bottom": f"{scale:.0f}px"}),
             *[html.Div([

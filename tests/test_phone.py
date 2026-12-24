@@ -40,7 +40,9 @@ def frame():
     </script>
     <iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
     <iframe id=planner src="/planner" style="width:375px;height:812px;border:0"></iframe>
-    <iframe id=about src="/about" style="width:375px;height:812px;border:0"></iframe><script>
+    <iframe id=about src="/about" style="width:375px;height:812px;border:0"></iframe>
+    <iframe id=guides src="/guides" style="width:375px;height:812px;border:0"></iframe>
+    <iframe id=guide src="/guides/watering-drip-sprinklers-hand" style="width:375px;height:812px;border:0"></iframe><script>
     const inside = id => document.getElementById(id).contentDocument;
     const started = Date.now();
     const timer = setInterval(() => {
@@ -49,7 +51,8 @@ def frame():
             .filter(c => c.data && c.data.length && c.querySelector(".main-svg")).length;
         const rows = doc.querySelectorAll("#plant-grid .ag-row").length;
         const ready = charts === 2 && rows > 0 && doc.querySelector("#briefing p")
-            && inside("planner").querySelector(".block");
+            && inside("planner").querySelector(".block") && inside("guides").querySelector(".guide-list")
+            && inside("guide").querySelector(".guide-text table");
         if (!ready && Date.now() - started < 40000) return;
         clearInterval(timer);
         const loaded = Date.now();
@@ -60,12 +63,13 @@ def frame():
             if (Date.now() - loaded < (gridHidden > 1 ? 10000 : 1500)) return;
             clearInterval(measure);
             const measured = {};
-            for (const id of ["f", "planner", "about"]) {
+            for (const id of ["f", "planner", "about", "guides", "guide"]) {
                 const page = inside(id), all = [...page.querySelectorAll("body *")];
+                const bottom = part => page.querySelector(part).getBoundingClientRect().bottom;
+                const tabs = [...page.querySelectorAll(".masthead nav a")].map(a => a.getBoundingClientRect().top);
                 measured[id] = {
                     width: page.documentElement.scrollWidth,
-                    oneLine: Math.abs(page.querySelector(".theme-control").getBoundingClientRect().bottom
-                        - page.querySelector(".masthead nav").getBoundingClientRect().bottom) < 6,
+                    oneLine: Math.abs(bottom(".theme-control") - bottom(".masthead-date")) < 6 && Math.max(...tabs) - Math.min(...tabs) < 2,
                     wide: all.filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
                         .map(e => e.id || e.className).slice(0, 5),
                     small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
@@ -216,11 +220,11 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
     page = window.evaluate("window.result")
     window.context.close()
     assert page["ready"], "the page didn't finish loading"
-    assert len(page["pages"]) == 3
+    assert len(page["pages"]) == 5
     for name, found in page["pages"].items():
         assert found["width"] <= 375, f"{name} is too wide: {found}"
         assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
-        assert found["oneLine"], f"{name}: the theme isn't on the same line as the tabs"
+        assert found["oneLine"], f"{name}: the tabs, or the theme and the date, don't fit on one line"
         assert found["colored"] == [], f"{name} has words in an accent color: {found['colored']}"
         assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
     # Chrome on Linux rounds the column widths up by 1px
@@ -277,5 +281,31 @@ def test_planner_on_a_desktop(address, browser):
     box = page.locator(".bed-grid").bounding_box()
     assert box["y"] >= 0 and box["y"] + box["height"] <= 800, f"the bed scrolled out of view: {box}"
     assert page.evaluate("document.documentElement.scrollWidth") <= 1280
+    assert errors == []
+    context.close()
+
+
+def test_guides_and_the_pages_they_link(address, browser):
+    """A guide links to the rain, which is far down a page that fills in late."""
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{address}/")
+    page.wait_for_selector("#rain a")
+    page.click("#rain a")
+    page.wait_for_selector(".guide h1")
+    page.wait_for_function("document.title.startsWith('Watering')")
+    note = page.locator(".guide blockquote").first.bounding_box()
+    assert note["x"] > page.locator(".guide-text").bounding_box()["width"], "the note isn't in the margin"
+    assert page.evaluate("localStorage.getItem('garden-plan')") is None, "reading a guide saved a plan"
+    page.click(".guide a[href='/#rain']")
+    page.wait_for_selector("#temperature-chart .main-svg")
+    page.wait_for_function("Math.abs(document.querySelector('#rain').getBoundingClientRect().top) < 40")
+
+    page.goto(f"{address}/planner")
+    page.click(".note a")
+    page.wait_for_selector(".guide h1")
+    page.goto(f"{address}/guides/no-such-guide")
+    assert "no guide at that address" in page.locator("[role=status]").inner_text()
     assert errors == []
     context.close()

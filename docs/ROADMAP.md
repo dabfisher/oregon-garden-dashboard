@@ -46,11 +46,14 @@ Decided 2026-12-23:
 
 Orchestration (Airflow or Dagster) comes after Phase 4.
 
+## Phase 5: premium ideas that need paid AI (not scheduled)
+- **Garden imaginator:** take a photo of your space and see AI images of what it could look like, using your bed plan. Rough cost: about $0.03-0.04 per image at Dec 2026 list prices, more to edit a photo; 4 options per use is about $0.15-0.25. Needs accounts and a paid Open-Meteo plan before anything is charged.
+- **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.
+
 ## Parking lot
 Ideas and known issues that aren't scheduled.
 - **Get your own plan back:** opening a shared link replaces the saved plan. Keep the old one and offer "Go back to my own plan".
 - **Planting data gaps:** add minimum soil temperature and frost hardiness to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
 - **Slow Open-Meteo delays startup:** the app fetches the forecast before it serves pages. In the gunicorn test, API timeouts and retries stretched some starts to about 50 seconds.
 - **Short pulls:** the ingest scripts catch a missing city, but not a city that returns only some of its days.
-- **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.
 - **Monetization:** needs a paid Open-Meteo plan; the free API is for non-commercial use.

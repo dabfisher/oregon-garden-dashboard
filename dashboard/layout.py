@@ -9,12 +9,13 @@ from dash import dcc, html
 from plotly.io.json import to_json_plotly
 
 from dashboard import helpers
-from dashboard.almanac import bed_plants
+from dashboard.almanac import bed_plants, long_day
+from dashboard.guides import GROUPS, guides, planned
 from dashboard.saved_plan import MAX_COUNT, MAX_LENGTH, MAX_WIDTH
 from dashboard.theme import COLORS
 
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
-TABS = [("This week", "/"), ("Planner", "/planner"), ("How this works", "/about")]  # about.py uses these too
+TABS = [("This week", "/"), ("Planner", "/planner"), ("Guides", "/guides"), ("How this works", "/about")]  # about.py uses these too
 THEMES = ["Auto", "Light", "Dark"]
 
 GRID_THEME = f"""themeQuartz.withParams({{
@@ -257,6 +258,7 @@ def planner_page(plan, spaces, notice, can_save):
                     html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once. "
                            "Corn takes at least 4 squares in a block, so the wind can pollinate it."),
                     html.P(id="bed-trellis"),
+                    html.P(["New to this? ", html.A("Raised beds or in the ground?", href="/guides/raised-beds-vs-in-ground"), " covers which to build, and how wide and deep."]),
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([
@@ -280,6 +282,50 @@ def planner_page(plan, spaces, notice, can_save):
         dcc.Store(id="plant-spaces", data=spaces),
         dcc.Store(id="starter-plants", data=bed_plants([])),
         dcc.Store(id="empty-row", data=json.loads(to_json_plotly(bed_row("%PLANT%", "%COUNT%")))),
+    ]
+
+
+def guides_page(missing=False):
+    """The index, built from the files in content/guides."""
+    finished, later = guides(), planned()
+
+    def group(name):
+        found = [g for g in finished if g["group"] == name]
+        return html.Section([
+            html.H2(name),
+            html.Ul([html.Li([html.A(g["title"], href=f"/guides/{g['slug']}"), html.P(g["summary"], className="caption")]) for g in found],
+                    className="guide-list") if found else html.P("None finished yet.", className="caption"),
+        ])
+
+    return [
+        masthead("Guides"),
+        html.Main([
+            html.H1("Guides"),
+            html.P("There's no guide at that address. These are the ones there are.", className="intro", role="status") if missing else None,
+            html.P("Plain answers to common garden questions, for Oregon.", className="intro"),
+            *map(group, GROUPS),
+            html.Section([
+                html.H2("To be developed"),
+                html.Dl([html.Div([html.Dt(name), html.Dd([html.Div(title) for g, title in later if g == name])])
+                         for name in GROUPS if any(g == name for g, _ in later)]),
+            ], className="planned") if later else None,
+        ], className="guides"),
+        footer,
+    ]
+
+
+def guide_page(guide):
+    checked = guide["checked"]
+    return [
+        masthead("Guides"),
+        html.Main([
+            html.P([html.A("Guides", href="/guides"), f" · {guide['group']}"], className="caption"),
+            html.H1(guide["title"]),
+            dcc.Markdown(guide["text"], className="guide-text"),
+            html.P(f"Last checked {long_day(checked)}, {checked.year}.", className="caption"),
+        ], className="guide"),
+        footer,
+        dcc.Store(id="guide-title", data=guide["title"]),
     ]
 
 

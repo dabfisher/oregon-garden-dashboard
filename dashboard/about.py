@@ -32,6 +32,11 @@ BODY = f"""
 </section>
 
 <section>
+<h2>The guides</h2>
+<p><a href="/guides">Guides</a> are short answers to common garden questions. Each one lists its sources, mostly Oregon State University Extension, and the day I last checked them.</p>
+</section>
+
+<section>
 <h2>The planner</h2>
 <p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. A square holds several small plants, such as 16 carrots, and a big plant takes several squares. Part of a square counts as a whole one.</p>
 <p>It has three modes. <strong>Grow out</strong> gives each plant the room it needs with no support, so vines sprawl. <strong>Grow up, on a trellis</strong> puts climbers such as cucumbers, pole beans and tomatoes along the north edge, where they take less room and shade the rest less. When the trellis is full, the page says so. <strong>Grow up, free-standing</strong> gives them the same tight spacing on their own stakes or cages, anywhere in the bed. Everything else keeps the same spacing. Corn always goes in a block of at least 4 squares, because wind pollinates it.</p>

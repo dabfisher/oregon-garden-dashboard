@@ -2,10 +2,11 @@
 # Builds the tab for the address that was opened, with the saved plan filled in,
 # and saves the plan again whenever it changes
 
-from dash import callback, clientside_callback, Input, Output, State
+from dash import callback, clientside_callback, Input, no_update, Output, State
 
 from dashboard import helpers
-from dashboard.layout import notices, planner_page, week_page
+from dashboard.guides import guides
+from dashboard.layout import guide_page, guides_page, notices, planner_page, week_page
 from dashboard.saved_plan import VERSION, clean, counts_are_squares, from_link, to_link
 
 # The server can't see the address, the screen or what's saved, so the browser reports
@@ -24,17 +25,29 @@ clientside_callback(
             canSave = true;
             saved = JSON.parse(localStorage.getItem("garden-plan"));
         } catch (e) {}
-        window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+        // A guide doesn't show the plan, and a reload would lose the reader's place
+        const guide = /^\\/guides(\\/|$)/.test(location.pathname);
+        window.addEventListener("pageshow", e => { if (e.persisted && !guide) location.reload(); });
         // Not when only the theme changed: page.py shows that without a reload
         const plan = text => { const {city, plants, bed} = window.gardenTheme.read(text); return JSON.stringify([city, plants, bed]); };
-        window.addEventListener("storage", e => {
+        if (!guide) window.addEventListener("storage", e => {
             if (e.key === "garden-plan" && plan(e.oldValue) !== plan(e.newValue)) location.reload();
         });
+        // A guide links to /#rain. The page fills in after the browser has looked for that spot,
+        // so stay on it while the page grows, until the reader does something.
+        if (location.hash === "#rain") {
+            const follow = new ResizeObserver(() => document.getElementById("rain")?.scrollIntoView());
+            follow.observe(document.body);
+            const stop = () => follow.disconnect();
+            for (const act of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(act, stop, {once: true, passive: true});
+            setTimeout(stop, 15000);
+        }
         // Dash's copy control is a plain div, so give it a button's keys
         document.addEventListener("keydown", e => {
             if (e.target.id === "copy-link" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); }
         });
         if (location.pathname.startsWith("/planner")) document.title = "Planner: The Garden Almanac";
+        if (guide) document.title = "Guides: The Garden Almanac";
         const opened = {path: location.pathname, address: location.origin + location.pathname,
                         query: location.search, saved: saved, canSave: canSave};
         if (location.search) history.replaceState(null, "", location.pathname);
@@ -57,6 +70,11 @@ clientside_callback(
     prevent_initial_call=True,
 )
 def open_page(opened, is_phone):
+    path = opened["path"].rstrip("/")
+    if path == "/guides" or path.startswith("/guides/"):
+        guide = next((g for g in guides() if path == f"/guides/{g['slug']}"), None)
+        # The plan's stores stay empty, so reading a guide can't change what's saved
+        return guide_page(guide) if guide else guides_page(missing=path != "/guides"), *[no_update] * 4
     con = helpers.get_con()
     cities = [r[0] for r in con.execute("SELECT DISTINCT city FROM planting_windows ORDER BY city").fetchall()]
     plants = con.execute("""
@@ -92,7 +110,7 @@ def open_page(opened, is_phone):
     replaced = plan != saved and saved != clean(None, cities, plant_ids)
     reset = counts_are_squares(linked or opened.get("saved"), plant_ids)
     can_save = opened.get("canSave", True)
-    if opened["path"].rstrip("/") == "/planner":
+    if path == "/planner":
         page = planner_page(plan, spaces, notices(replaced, reset), can_save)
     else:
         page = week_page(cities, plants, plan, is_phone, notices(replaced, reset), can_save)
@@ -173,4 +191,14 @@ clientside_callback(
     Output("start-over", "title"),
     Input("start-over", "n_clicks"),
     prevent_initial_call=True,
+)
+
+
+clientside_callback(
+    """function(title) {
+        document.title = title + ": The Garden Almanac";
+        return window.dash_clientside.no_update;
+    }""",
+    Output("guide-title", "data"),
+    Input("guide-title", "data"),
 )

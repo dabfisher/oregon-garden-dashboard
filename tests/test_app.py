@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CITIES = pd.read_csv(ROOT / "data" / "cities.csv")["city"].tolist()
+GUIDE = "/guides/raised-beds-vs-in-ground"
 
 
 @pytest.fixture(scope="module")
@@ -81,8 +82,8 @@ def open_tab(client, path="/", **opened):
     })
     assert reply.status_code == 200
     made = reply.get_json()["response"]
-    return made["page"]["children"], {
-        "city": made["city-store"]["data"], "plants": made["selected-plants-store"]["data"], "bed": made["bed-store"]["data"]}
+    return made["page"]["children"], {name: made.get(store, {}).get("data") for name, store in [
+        ("city", "city-store"), ("plants", "selected-plants-store"), ("bed", "bed-store")]}
 
 
 def tab(client, path="/"):
@@ -125,17 +126,17 @@ def test_page_loads(client):
 
 def test_tabs(client):
     """Each tab is a real link, and only the open one is marked."""
-    for path, name in [("/", "This week"), ("/planner", "Planner")]:
+    for path, name in [("/", "This week"), ("/planner", "Planner"), ("/guides", "Guides"), (GUIDE, "Guides")]:
         links = re.findall(r"\{'children': '([^']+)', 'href': '(/[a-z]*)'(, 'aria-current': 'page')?\}|"
                            r"\{'aria-current': 'page', 'children': '([^']+)', 'href': '(/[a-z]*)'\}", str(tab(client, path)[0]))
-        assert [a or d for a, _, _, d, _ in links] == ["This week", "Planner", "How this works"]
+        assert [a or d for a, _, _, d, _ in links] == ["This week", "Planner", "Guides", "How this works"]
         assert [a or d for a, _, marked, d, _ in links if marked or d] == [name]
     assert '<a href="/about" aria-current="page">' in client.get("/about").get_data(as_text=True)
 
 
 def test_callback_ids_exist(client):
     """Dash can't check these at startup, because each tab is built when it's opened."""
-    page = str(client.get("/_dash-layout").get_json()) + str(tab(client)) + str(tab(client, "/planner"))
+    page = str(client.get("/_dash-layout").get_json()) + str(tab(client)) + str(tab(client, "/planner")) + str(tab(client, GUIDE))
     for callback in client.get("/_dash-dependencies").get_json():
         # Saving the plan has no output, and Dash makes up a name for it
         outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...") if "." in o]
