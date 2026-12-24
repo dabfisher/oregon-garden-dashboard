@@ -15,8 +15,9 @@ from dashboard.planting_status import week_plan
     Output("frost-note", "children"),
     Input("city-dropdown", "value"),
     Input("selected-plants-store", "data"),
+    Input("unit-store", "data"),
 )
-def update_briefing(city, selected_plants):
+def update_briefing(city, selected_plants, unit):
     if not city:
         return [], []
     today = helpers.today()
@@ -40,7 +41,7 @@ def update_briefing(city, selected_plants):
     total = (sum(rain for _, rain, _ in weeks), weeks[0][0], len(weeks)) if complete else None
     coming = (coming, end - timedelta(days=1)) if coming_days == (end - next_monday).days else None
 
-    sentences = briefing(plan, (city, safe, fall, years, without), today)
+    sentences = briefing(plan, (city, safe, fall, years, without), today, unit)
     first = []
     for text, about_frost in sentences:
         first += [html.Span(text, className="frost" if about_frost else None), " "]

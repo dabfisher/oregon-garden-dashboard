@@ -5,6 +5,7 @@ from dash import callback, clientside_callback, ctx, dcc, Input, Output, Patch, 
 
 from dashboard import helpers
 from dashboard.almanac import MOST_NAMES, name_list, plants_shown
+from dashboard.units import degrees
 
 
 # ── Plant picker ──────────────────────────────────────────────────────────────
@@ -92,9 +93,10 @@ def list_picked_plants(selected_plants):
     Input("export-button", "n_clicks"),
     State("selected-plants-store", "data"),
     State("city-dropdown", "value"),
+    State("unit-store", "data"),
     prevent_initial_call=True,
 )
-def export_selected_plants(_, selected_plants, selected_city):
+def export_selected_plants(_, selected_plants, selected_city, unit):
     con = helpers.get_con()
     # Before anything is picked, this exports the starter plants the page is showing
     df = con.execute("""
@@ -102,6 +104,7 @@ def export_selected_plants(_, selected_plants, selected_city):
                p.growing_season AS "Season", p.harvest_type AS "Type",
                p.ideal_temp_min_f AS "Ideal Min", p.ideal_temp_max_f AS "Ideal Max",
                p.min_viable_temp_f AS "Min Viable", p.max_viable_temp_f AS "Max Viable",
+               '°' || ? AS "Temperature Unit",
                p.days_to_maturity AS "Days to Maturity",
                CASE WHEN p.direct_sow THEN 'Direct Sow'
                     ELSE CAST(p.weeks_indoor_before_transplant AS VARCHAR) || ' weeks indoor'
@@ -117,6 +120,8 @@ def export_selected_plants(_, selected_plants, selected_city):
         JOIN plant_spacing s USING (plant_id)
         WHERE pw.city = ? AND list_contains(?, p.common_name)
         ORDER BY p.common_name, pw.outdoor_start
-    """, [selected_city, plants_shown(selected_plants)]).df()
+    """, [unit, selected_city, plants_shown(selected_plants)]).df()
     con.close()
+    for column in ["Ideal Min", "Ideal Max", "Min Viable", "Max Viable"]:
+        df[column] = df[column].map(lambda t: degrees(t, unit), na_action="ignore")
     return dcc.send_data_frame(df.to_csv, "selected_plants.csv", index=False)

@@ -52,6 +52,7 @@ Orchestration (Airflow or Dagster) comes after Phase 4.
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
+- **Full metric option (mm, cm, m²):** only temperatures switch today. Rain stays in inches and beds in feet.
 - **Get your own plan back:** opening a shared link replaces the saved plan. Keep the old one and offer "Go back to my own plan".
 - **Planting data gaps:** add minimum soil temperature and frost hardiness to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
 - **Slow Open-Meteo delays startup:** the app fetches the forecast before it serves pages. In the gunicorn test, API timeouts and retries stretched some starts to about 50 seconds.

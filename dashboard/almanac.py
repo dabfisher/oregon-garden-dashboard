@@ -6,6 +6,7 @@ from datetime import timedelta
 from dashboard.planting_status import (
     ACTIVE, FOR_FALL, OUTSIDE, SOW_AGAIN, START_INDOORS, day, outside_label,
 )
+from dashboard.units import temp
 
 # Shown until someone picks plants: 20 common vegetables and herbs
 COMMON_PLANTS = [
@@ -97,7 +98,7 @@ def next_events(plan, today):
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
-def briefing(plan, frost, today):
+def briefing(plan, frost, today, unit="F"):
     """[(sentence, is it about frost), ...]: what to do now, frost, what's next.
     frost is (city, *helpers.frost)."""
     events = next_events(plan, today)
@@ -137,7 +138,7 @@ def briefing(plan, frost, today):
     freezing = by_freeze(going_out)
     if freezing:
         # Plants have different limits, so each group gets its own date, soonest first
-        groups = [f"on {name_list(names, 2)}: {low:.0f}°F forecast {day(d)}" for (d, low), names in freezing[:2]]
+        groups = [f"on {name_list(names, 2)}: {temp(low, unit)} forecast {day(d)}" for (d, low), names in freezing[:2]]
         sentences.append((f"Hold off {'; and '.join(groups)}.", True))
     elif any(e["warning"] for e in going_out):
         sentences.append(("There's no forecast right now, so check for frost before you plant.", True))
@@ -229,7 +230,7 @@ def verb(plant, window, again=False):
     return word, "outside, for fall" if window["window_type"] == "Fall" else "outside"
 
 
-def open_now(plan):
+def open_now(plan, unit="F"):
     """What can be done today, one row per kind of job, with each plant's deadline."""
     jobs = {}
     for entry in plan:
@@ -258,7 +259,7 @@ def open_now(plan):
         going_out = [entry for _, _, entry in items if entry]
         freezing = by_freeze(going_out)
         if freezing:
-            warning = " ".join(f"{capitalize(name_list(names))}: wait, {low:.0f}°F forecast {day(d)}." for (d, low), names in freezing)
+            warning = " ".join(f"{capitalize(name_list(names))}: wait, {temp(low, unit)} forecast {day(d)}." for (d, low), names in freezing)
         elif any(entry["warning"] for entry in going_out):
             warning = "No forecast right now: check for frost."
         else:
@@ -269,7 +270,7 @@ def open_now(plan):
     return sorted(rows, key=lambda r: (order.index(r["what"].split()[0]), "again" in r["what"]))
 
 
-def six_weeks(plan, soil, safe, today):
+def six_weeks(plan, soil, safe, today, unit="F"):
     """Rows for the next six weeks, in date order. soil is {(month, day): average °F}."""
     end = today + timedelta(days=42)
     jobs = {}
@@ -307,7 +308,7 @@ def six_weeks(plan, soil, safe, today):
             why = f"{capitalize(shared) if shared else each}."
         else:
             frost = "Spring frost has usually passed. " if (date.month, date.day) == (safe.month, safe.day) else ""
-            why = (f"{frost}Soil averages {soil[(date.month, date.day)]:.0f}°F by then. "
+            why = (f"{frost}Soil averages {temp(soil[(date.month, date.day)], unit)} by then. "
                    f"{f'Plant {shared}' if shared else each}.")
         rows.append({"kind": "indoors" if before == "Start" else "outside", "dates": [date], "when": day(date),
                      "what": f"{before} {name_list([n for n, _, _ in items], MOST_NAMES)} {after}", "why": why, "warning": None})

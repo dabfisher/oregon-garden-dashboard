@@ -7,6 +7,7 @@ from dashboard.theme import DARK, FONTS_URL, LIGHT, SANS, SERIF, css_variables
 # theme that's showing on <html data-theme> and the choice (auto, light or dark) on
 # <html data-choice>, which underlines it in the masthead. The choice is kept inside the
 # saved plan, but not in a shared link: the person opening it has their own.
+# °F or °C works the same way, on <html data-unit>, and does go in a shared link.
 THEME_SCRIPT = """
 window.gardenTheme = (() => {
     const device = matchMedia("(prefers-color-scheme: dark)"), root = document.documentElement;
@@ -38,23 +39,48 @@ window.gardenTheme = (() => {
         },
         save() {
             try {
-                const {theme: _, ...plan} = read(localStorage.getItem("garden-plan"));
+                const {theme: _, unit: __, ...plan} = read(localStorage.getItem("garden-plan"));
                 if (theme.choice !== "auto") plan.theme = theme.choice;
+                if (unit.choice !== "F") plan.unit = unit.choice;
                 if (Object.keys(plan).length) localStorage.setItem("garden-plan", JSON.stringify(plan));
                 else localStorage.removeItem("garden-plan");
             } catch (e) {}  // storage is blocked: the choice lasts until the page closes
         },
     };
+    // °F or °C. The server writes the temperatures, so it's told when this changes.
+    const unit = window.gardenUnit = {
+        choice: "F",
+        show(choice) {
+            unit.choice = root.dataset.unit = choice === "C" ? "C" : "F";
+            unit.mark();
+        },
+        change(choice) {
+            const before = unit.choice;
+            unit.show(choice);
+            unit.picked = unit.choice;  // clicked while the page is opening, this beats the saved plan
+            if (before !== unit.choice && window.dash_clientside?.set_props) dash_clientside.set_props("unit-store", {data: unit.choice});
+        },
+        mark() {
+            for (const b of document.querySelectorAll("[data-pick-unit]"))
+                b.setAttribute("aria-pressed", b.dataset.pickUnit === unit.choice);
+        },
+    };
     let saved = {};
     try { saved = read(localStorage.getItem("garden-plan")); } catch (e) {}
+    unit.show(saved.unit);
     theme.show(chosen(saved));
     device.addEventListener?.("change", () => theme.show(theme.choice));
-    document.addEventListener("DOMContentLoaded", theme.mark);
+    document.addEventListener("DOMContentLoaded", () => { theme.mark(); unit.mark(); });
     document.addEventListener("click", e => {
         const button = e.target.closest("[data-pick-theme]");
         if (button) { theme.show(button.dataset.pickTheme); theme.save(); }
+        const other = e.target.closest("[data-pick-unit]");
+        if (other) { unit.change(other.dataset.pickUnit); theme.save(); }
     });
-    addEventListener("storage", e => { if (e.key === "garden-plan") theme.show(chosen(read(e.newValue))); });
+    const follow = text => { const plan = read(text); theme.show(chosen(plan)); unit.change(plan.unit); };
+    addEventListener("storage", e => { if (e.key === "garden-plan") follow(e.newValue); });
+    // Back to a page the browser kept: another page may have changed these since
+    addEventListener("pageshow", e => { if (e.persisted) try { follow(localStorage.getItem("garden-plan")); } catch (e) {} });
     return theme;
 })();
 """.replace("DARK_GROUND", DARK["ground"]).replace("LIGHT_GROUND", LIGHT["ground"])

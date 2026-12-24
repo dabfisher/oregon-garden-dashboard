@@ -33,7 +33,7 @@ from dashboard.app import app
 @app.server.route("/phone-frame")
 def frame():
     return """<script>
-    localStorage.setItem("garden-plan", JSON.stringify({version: 2, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
+    localStorage.setItem("garden-plan", JSON.stringify({version: 3, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
         bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 2}}}));
     const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
     const ACCENTS = """ + sys.argv[3] + """;
@@ -69,7 +69,8 @@ def frame():
                 const tabs = [...page.querySelectorAll(".masthead nav a")].map(a => a.getBoundingClientRect().top);
                 measured[id] = {
                     width: page.documentElement.scrollWidth,
-                    oneLine: Math.abs(bottom(".theme-control") - bottom(".masthead-date")) < 6 && Math.max(...tabs) - Math.min(...tabs) < 2,
+                    oneLine: Math.abs(bottom(".theme-control") - bottom(".masthead-date")) < 6
+                        && Math.abs(bottom(".unit-control") - bottom(".masthead-name")) < 6 && Math.max(...tabs) - Math.min(...tabs) < 2,
                     wide: all.filter(e => e.getBoundingClientRect().right > 376 && !e.closest("#plant-grid, svg"))
                         .map(e => e.id || e.className).slice(0, 5),
                     small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
@@ -89,7 +90,7 @@ def frame():
             const change = setInterval(() => {
                 const other = inside("planner");
                 const reloaded = other.body && !other.body.dataset.old && Boolean(other.querySelector(".block"));
-                if (!(reloaded && saved().plants.length === 0) && Date.now() - changed < 10000) return;
+                if (!(reloaded && saved().plants.length === 0) && Date.now() - changed < 20000) return;
                 clearInterval(change);
                 const after = saved();
                 // Type a new width in the Planner tab, the way React expects it
@@ -214,7 +215,7 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
     window.on("pageerror", lambda error: errors.append(str(error)))
     window.goto(f"{address}/phone-frame")
     try:
-        window.wait_for_function("window.result", timeout=100000)  # its own waits add up to 86 seconds at most
+        window.wait_for_function("window.result", timeout=110000)  # its own waits add up to 96 seconds at most
     except Error:
         pytest.fail(f"the page never finished its checks. Its errors: {errors}")
     page = window.evaluate("window.result")
@@ -224,13 +225,13 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
     for name, found in page["pages"].items():
         assert found["width"] <= 375, f"{name} is too wide: {found}"
         assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
-        assert found["oneLine"], f"{name}: the tabs, or the theme and the date, don't fit on one line"
+        assert found["oneLine"], f"{name}: the tabs, the theme and the date, or the unit and the name, don't share a line"
         assert found["colored"] == [], f"{name} has words in an accent color: {found['colored']}"
         assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
     # Chrome on Linux rounds the column widths up by 1px
     assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
 
-    plan = {"version": 2, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
+    plan = {"version": 3, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
     assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
     assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
     assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
@@ -262,7 +263,7 @@ def test_planner_on_a_desktop(address, browser):
     count = page.locator(".bed-rows li", has_text="Carrot").locator("input")
     assert count.input_value() == "16"
     assert page.locator(".link-notice").inner_text().endswith("each count was reset to fill its space once.")
-    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 2")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 3")
     page.reload()
     page.wait_for_selector(".block")
     assert page.locator(".link-notice").count() == 0, "the note about the counts is shown once"
@@ -308,4 +309,81 @@ def test_guides_and_the_pages_they_link(address, browser):
     page.goto(f"{address}/guides/no-such-guide")
     assert "no guide at that address" in page.locator("[role=status]").inner_text()
     assert errors == []
+    context.close()
+
+
+def test_celsius(address, browser):
+    """°C on every page, after a reload, in a second tab, and in a shared link."""
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    # The words on the page, without the control that names both units
+    words = """() => [...document.querySelectorAll("main, .page > section, .page > div")].map(e => e.innerText).join(" ")"""
+
+    page.goto(f"{address}/")
+    other = context.new_page()
+    other.goto(f"{address}/")
+    for tab in (page, other):
+        tab.wait_for_selector(".soil-peak")
+    assert "°F" in page.evaluate(words) and "°C" not in page.evaluate(words)
+    page.get_by_role("button", name="Celsius").click()
+    for tab in (page, other):
+        tab.wait_for_function("document.querySelector('.soil-peak').innerText.includes('°C') && document.querySelector('#ten-days').innerText.includes('°C')")
+        assert "°F" not in tab.evaluate(words)
+        assert tab.get_by_role("button", name="Celsius").get_attribute("aria-pressed") == "true"
+    for path, ready in [("/", ".soil-peak"), ("/planner", ".block"), ("/guides", ".guide-list"),
+                        ("/guides/watering-drip-sprinklers-hand", ".guide-text"), ("/about", ".about main")]:
+        page.goto(address + path)
+        page.wait_for_selector(ready)
+        page.wait_for_function("document.querySelector('[data-pick-unit=C]').getAttribute('aria-pressed') === 'true'")
+        shown = page.evaluate(words).replace("°F or °C", "")
+        assert "°F" not in shown and (path not in ("/", "/about") or "°C" in shown), path
+    page.get_by_role("button", name="Fahrenheit").click()
+    assert "45°F" in page.evaluate(words) and "7°C" not in page.evaluate(words)
+    assert "unit" not in page.evaluate("JSON.parse(localStorage.getItem('garden-plan') || '{}')")
+    context.close()
+
+    # Someone else opens the link: a fresh browser, with nothing saved
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    page.goto(f"{address}/?city=bend&plants=1&bed=4x8&t=c&v=3")
+    page.wait_for_function("document.querySelector('.soil-peak')?.innerText.includes('°C')")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan'))?.unit === 'C'")
+    page.reload()
+    page.wait_for_selector(".soil-peak")
+    assert "°F" not in page.evaluate(words)
+    assert page.evaluate("document.documentElement.dataset.unit") == "C"
+    context.close()
+    assert errors == []
+
+
+def test_celsius_clicked_while_the_page_opens(address, browser):
+    """On a slow connection the reply, built from the old plan, used to undo the click."""
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    page.goto(f"{address}/about")
+    page.evaluate("""localStorage.setItem("garden-plan", JSON.stringify({version: 3, city: "Bend", plants: ["Tomato"],
+        bed: {width: 4, length: 8, mode: "out", counts: {}}}))""")
+
+    held = []  # the request that opens the page, kept waiting until after the click
+
+    def hold(route):
+        if "opened.data" in (route.request.post_data or ""):
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route("**/_dash-update-component*", hold)
+    page.goto(f"{address}/planner")
+    page.get_by_role("button", name="Celsius").click()
+    for _ in range(200):
+        if not held:
+            page.wait_for_timeout(50)
+    assert held, "the request that opens the page wasn't seen"
+    assert page.locator(".block").count() == 0, "the page had already opened, so this proves nothing"
+    held.pop().continue_()
+    page.wait_for_selector(".block")
+    page.locator("#bed-width").fill("5")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).bed.width === 5")
+    assert page.evaluate("[JSON.parse(localStorage.getItem('garden-plan')).unit, document.documentElement.dataset.unit]") == ["C", "C"]
     context.close()

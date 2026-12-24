@@ -21,7 +21,7 @@ def words(node):
 @pytest.mark.parametrize("guide", GUIDES, ids=lambda g: g["slug"])
 def test_guide(guide):
     assert re.fullmatch("[a-z0-9-]+", guide["slug"])
-    page = words(layout.guide_page(guide))
+    page = words(layout.guide_page(guide, "F"))
     assert guide["title"] in page and guide["text"] in page
     assert f"Last checked {guide['checked']:%B} {guide['checked'].day}, {guide['checked'].year}." in page
     assert guide["checked"] <= date.today()

@@ -5,7 +5,8 @@
 # A file starts with four lines between two rows of ---:
 #   title, group (one of GROUPS), summary (one line for the index) and checked (the day
 #   its sources were last read, like 2026-12-24).
-# In the text, a > quote becomes a margin note, and the last section is "## Sources".
+# In the text, a > quote becomes a margin note, {temp:50F} becomes a temperature in the
+# reader's unit, and the last section is "## Sources".
 
 from datetime import date
 from pathlib import Path

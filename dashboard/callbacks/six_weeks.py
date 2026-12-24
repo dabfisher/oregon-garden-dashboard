@@ -27,8 +27,9 @@ def merge_dots(dots):
     Output("six-weeks", "children"),
     Input("city-dropdown", "value"),
     Input("selected-plants-store", "data"),
+    Input("unit-store", "data"),
 )
-def update_six_weeks(city, selected_plants):
+def update_six_weeks(city, selected_plants, unit):
     if not city:
         return []
     today = helpers.today()
@@ -43,8 +44,8 @@ def update_six_weeks(city, selected_plants):
     week = helpers.week_rain(con, city, monday)
     con.close()
 
-    now = open_now(plan)
-    rows = six_weeks(plan, soil, safe, today)
+    now = open_now(plan, unit)
+    rows = six_weeks(plan, soil, safe, today, unit)
     rows = now + with_empty_weeks(rows, today, open_now=bool(now))
 
     what, why = watering(week, monday)

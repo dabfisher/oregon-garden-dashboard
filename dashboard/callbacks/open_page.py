@@ -8,6 +8,7 @@ from dashboard import helpers
 from dashboard.guides import guides
 from dashboard.layout import guide_page, guides_page, notices, planner_page, week_page
 from dashboard.saved_plan import VERSION, clean, counts_are_squares, from_link, to_link
+from dashboard.units import fill
 
 # The server can't see the address, the screen or what's saved, so the browser reports
 # them once, when the page opens. The saved plan is read here, before any default is
@@ -28,7 +29,7 @@ clientside_callback(
         // A guide doesn't show the plan, and a reload would lose the reader's place
         const guide = /^\\/guides(\\/|$)/.test(location.pathname);
         window.addEventListener("pageshow", e => { if (e.persisted && !guide) location.reload(); });
-        // Not when only the theme changed: page.py shows that without a reload
+        // Not when only the theme or the unit changed: page.py shows those without a reload
         const plan = text => { const {city, plants, bed} = window.gardenTheme.read(text); return JSON.stringify([city, plants, bed]); };
         if (!guide) window.addEventListener("storage", e => {
             if (e.key === "garden-plan" && plan(e.oldValue) !== plan(e.newValue)) location.reload();
@@ -65,16 +66,18 @@ clientside_callback(
     Output("selected-plants-store", "data"),
     Output("bed-store", "data"),
     Output("counts-reset", "data"),
+    Output("unit-store", "data"),
     Input("opened", "data"),
     State("is-phone", "data"),
     prevent_initial_call=True,
 )
 def open_page(opened, is_phone):
     path = opened["path"].rstrip("/")
+    unit = clean(opened.get("saved"), [], {})["unit"]
     if path == "/guides" or path.startswith("/guides/"):
         guide = next((g for g in guides() if path == f"/guides/{g['slug']}"), None)
         # The plan's stores stay empty, so reading a guide can't change what's saved
-        return guide_page(guide) if guide else guides_page(missing=path != "/guides"), *[no_update] * 4
+        return guide_page(guide, unit) if guide else guides_page(missing=path != "/guides"), *[no_update] * 4, unit
     con = helpers.get_con()
     cities = [r[0] for r in con.execute("SELECT DISTINCT city FROM planting_windows ORDER BY city").fetchall()]
     plants = con.execute("""
@@ -107,14 +110,15 @@ def open_page(opened, is_phone):
     saved = without_starting_counts(clean(opened.get("saved"), cities, plant_ids))
     linked = from_link(opened.get("query"), cities, plant_ids)
     plan = without_starting_counts(clean(linked, cities, plant_ids)) if linked else saved
-    replaced = plan != saved and saved != clean(None, cities, plant_ids)
+    # Only a plan is worth a note: °F or °C is one click to put back
+    replaced = {**plan, "unit": saved["unit"]} != saved and {**saved, "unit": "F"} != clean(None, cities, plant_ids)
     reset = counts_are_squares(linked or opened.get("saved"), plant_ids)
     can_save = opened.get("canSave", True)
     if path == "/planner":
         page = planner_page(plan, spaces, notices(replaced, reset), can_save)
     else:
         page = week_page(cities, plants, plan, is_phone, notices(replaced, reset), can_save)
-    return page, plan["city"], plan["plants"], plan["bed"], reset
+    return page, plan["city"], plan["plants"], plan["bed"], reset, plan["unit"]
 
 
 # ── Save ──────────────────────────────────────────────────────────────────────
@@ -126,14 +130,16 @@ def open_page(opened, is_phone):
 # This writes storage itself because Dash's local Store did exactly that: it keeps its own
 # copy, and puts it back when the page redraws.
 clientside_callback(
-    """function(city, plants, bed, opened, reset) {
+    """function(city, plants, bed, opened, reset, unit) {
         if (!(city && plants && bed)) return;
+        unit = window.gardenUnit.picked || unit;
+        window.gardenUnit.show(unit);  // a link can bring its own
         const plan = {version: %d, city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
         if (window.gardenPlan === undefined && !opened.query && !reset) window.gardenPlan = text;
         if (window.gardenPlan === text) return;
         window.gardenPlan = text;
         const theme = window.gardenTheme.choice;
-        const kept = JSON.stringify(theme === "auto" ? plan : {...plan, theme: theme});
+        const kept = JSON.stringify({...plan, ...(theme !== "auto" && {theme: theme}), ...(unit === "C" && {unit: unit})});
         try { localStorage.setItem("garden-plan", kept); } catch (e) {}  // blocked: the page says so
     }""" % VERSION,
     Input("city-store", "data"),
@@ -141,6 +147,7 @@ clientside_callback(
     Input("bed-store", "data"),
     State("opened", "data"),
     State("counts-reset", "data"),
+    State("unit-store", "data"),
 )
 
 clientside_callback(
@@ -156,13 +163,14 @@ clientside_callback(
     Input("city-store", "data"),
     Input("selected-plants-store", "data"),
     Input("bed-store", "data"),
+    Input("unit-store", "data"),
     State("opened", "data"),
 )
-def link_to_plan(city, plants, bed, opened):
+def link_to_plan(city, plants, bed, unit, opened):
     con = helpers.get_con()
     plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
     con.close()
-    return opened["address"] + to_link({"city": city, "plants": plants, "bed": bed}, plant_ids)
+    return opened["address"] + to_link({"city": city, "plants": plants, "bed": bed, "unit": unit}, plant_ids)
 
 
 # Tells the keyboard and screen readers that the copy control is a button
@@ -182,7 +190,7 @@ clientside_callback(
 # Reloading with nothing saved is the surest way back to a fresh page
 clientside_callback(
     """function(clicks) {
-        if (clicks && confirm("Clear your city, plants, bed and choice of colors from this browser?")) {
+        if (clicks && confirm("Clear your city, plants, bed, colors and temperature unit from this browser?")) {
             try { localStorage.removeItem("garden-plan"); } catch (e) {}
             location.reload();
         }
@@ -202,3 +210,13 @@ clientside_callback(
     Output("guide-title", "data"),
     Input("guide-title", "data"),
 )
+
+
+@callback(
+    Output("guide-text", "children"),
+    Input("unit-store", "data"),
+    State("opened", "data"),
+    prevent_initial_call=True,
+)
+def guide_in_unit(unit, opened):
+    return next(fill(g["text"], unit) for g in guides() if opened["path"].rstrip("/") == f"/guides/{g['slug']}")

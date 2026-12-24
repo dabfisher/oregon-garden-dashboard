@@ -2,8 +2,9 @@
 # The "How this works" page at /about. Plain HTML: it has nothing to click on, so
 # it doesn't need Dash, and opening it doesn't start the dashboard's callbacks.
 
-from dashboard.layout import GITHUB, TABS, THEMES, long_date
+from dashboard.layout import GITHUB, TABS, THEMES, UNIT_NAMES, long_date
 from dashboard.page import HEAD
+from dashboard.units import both
 
 RULES = f"{GITHUB}/blob/main/docs/PLANTING_RULES.md"
 SPACING = f"{GITHUB}/blob/main/docs/SPACING.md"
@@ -22,13 +23,18 @@ BODY = f"""
 <h2>How the planting dates are worked out</h2>
 <ul>
 <li><strong>Frost.</strong> Tender plants wait for a date that has been safe in 9 of 10 years. An average date would mean frost after planting about half the time.</li>
-<li><strong>Soil.</strong> A plant also waits until the top 3 inches of soil are usually warm enough for it.</li>
+<li><strong>Soil.</strong> A plant also waits until the top 3 inches of soil are usually warm enough for it: somewhere from {{temp:45F}} to {{temp:60F}}, depending on the plant.</li>
 <li><strong>Starting indoors.</strong> Seeds are started the plant's usual number of weeks before it can go outside.</li>
 <li><strong>Last planting date.</strong> Counted back from the first fall freeze, or from when the days get too cool, with two extra weeks because plants grow slowly in fall.</li>
 <li><strong>Fall crops.</strong> Lettuce, broccoli and others get a second window after the summer heat. Garlic goes in during fall for next year.</li>
 <li><strong>This week's forecast</strong> never changes the season. It only adds a warning when a freeze is coming.</li>
 </ul>
 <p>Most of the rules follow Oregon State University Extension planting guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from OSU's.</p>
+</section>
+
+<section>
+<h2>Units</h2>
+<p>Temperatures are in °F or °C: pick one at the top of any page. Rain stays in inches and beds in feet for now.</p>
 </section>
 
 <section>
@@ -83,6 +89,7 @@ def about_page():
     current = ' aria-current="page"'
     tabs = "".join(f'<a href="{href}"{current if href == "/about" else ""}>{name}</a>' for name, href in TABS)
     themes = " · ".join(f'<button type="button" data-pick-theme="{name.lower()}">{name}</button>' for name in THEMES)
+    units = " · ".join(f'<button type="button" data-pick-unit="{unit}" aria-label="{name}">°{unit}</button>' for unit, name in UNIT_NAMES.items())
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -98,9 +105,10 @@ def about_page():
         <div class="masthead-name">The Garden Almanac · Oregon</div>
         <div class="masthead-date">{long_date()}</div>
         <nav aria-label="Sections">{tabs}</nav>
+        <div class="unit-control" role="group" aria-label="Temperature">{units}</div>
         <div class="theme-control" role="group" aria-label="Colors">{themes}</div>
     </header>
-    <main>{BODY}</main>
+    <main>{both(BODY)}</main>
     <footer class="footer">
         <div>Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) ·
             Powered by <a href="https://sunrisesunset.io">SunriseSunset.io</a> ·

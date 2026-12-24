@@ -13,10 +13,12 @@ from dashboard.almanac import bed_plants, long_day
 from dashboard.guides import GROUPS, guides, planned
 from dashboard.saved_plan import MAX_COUNT, MAX_LENGTH, MAX_WIDTH
 from dashboard.theme import COLORS
+from dashboard.units import fill
 
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
 TABS = [("This week", "/"), ("Planner", "/planner"), ("Guides", "/guides"), ("How this works", "/about")]  # about.py uses these too
 THEMES = ["Auto", "Light", "Dark"]
+UNIT_NAMES = {"F": "Fahrenheit", "C": "Celsius"}
 
 GRID_THEME = f"""themeQuartz.withParams({{
     fontFamily: "'Instrument Sans', Arial, sans-serif", fontSize: 13, headerFontSize: 12, spacing: 5, cellHorizontalPadding: 5,
@@ -56,6 +58,13 @@ def theme_buttons():
     return [buttons[0], " · ", buttons[1], " · ", buttons[2]]
 
 
+def unit_buttons():
+    """°F · °C, handled there too."""
+    fahrenheit, celsius = [html.Button(f"°{unit}", type="button", **{"data-pick-unit": unit, "aria-label": name})
+                           for unit, name in UNIT_NAMES.items()]
+    return [fahrenheit, " · ", celsius]
+
+
 def masthead(current):
     return html.Header([
         html.Div("The Garden Almanac · Oregon", className="masthead-name"),
@@ -63,6 +72,7 @@ def masthead(current):
         html.Nav([
             html.A(name, href=href, **({"aria-current": "page"} if name == current else {})) for name, href in TABS
         ], **{"aria-label": "Sections"}),
+        html.Div(unit_buttons(), className="unit-control", role="group", **{"aria-label": "Temperature"}),
         html.Div(theme_buttons(), id="theme-control", className="theme-control", role="group", **{"aria-label": "Colors"}),
     ], className="masthead")
 
@@ -171,7 +181,7 @@ footer = html.Footer([
 
 def save_section(can_save):
     return html.Section([
-        html.P(["Saved in this browser: your city, plants and bed. " if can_save else
+        html.P(["Saved in this browser: your city, plants, bed and temperature unit. " if can_save else
                 "This browser isn't letting the page save. ",
                 html.Span("To keep them anywhere else, copy the link: it holds the whole plan." if can_save else
                           "To keep your plan, copy the link: it holds all of it.", className="quiet")]),
@@ -314,14 +324,14 @@ def guides_page(missing=False):
     ]
 
 
-def guide_page(guide):
+def guide_page(guide, unit):
     checked = guide["checked"]
     return [
         masthead("Guides"),
         html.Main([
             html.P([html.A("Guides", href="/guides"), f" · {guide['group']}"], className="caption"),
             html.H1(guide["title"]),
-            dcc.Markdown(guide["text"], className="guide-text"),
+            dcc.Markdown(fill(guide["text"], unit), id="guide-text", className="guide-text"),
             html.P(f"Last checked {long_day(checked)}, {checked.year}.", className="caption"),
         ], className="guide"),
         footer,
@@ -346,5 +356,6 @@ def layout():
         dcc.Store(id="selected-plants-store"),
         dcc.Store(id="bed-store"),
         dcc.Store(id="counts-reset"),
+        dcc.Store(id="unit-store"),  # F or C: page.py changes it when °F or °C is clicked
         html.Div(opening_page(), id="page", className="page"),
     ])
