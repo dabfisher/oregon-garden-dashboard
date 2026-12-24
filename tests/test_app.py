@@ -71,7 +71,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
 
 def open_tab(client, path="/", **opened):
     """The page and the plan the server builds for an address."""
-    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data")]
+    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data"), ("counts-reset", "data")]
     reply = client.post("/_dash-update-component", json={
         "output": f"..{'...'.join('.'.join(o) for o in outputs)}..",
         "outputs": [{"id": id, "property": prop} for id, prop in outputs],
@@ -153,7 +153,7 @@ def test_every_callback_works(client, city, is_phone):
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
     assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
-             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel",
+             if value in (None, [], {}, "") and name not in ("starter-note.children", "plant-grid.selectedRows", "plant-grid.filterModel",
                                                              "selected-plants-store.data", "bed-left-out.children", "bed-trellis.children")]
     assert empty == []
 
@@ -174,15 +174,15 @@ def test_small_text_is_readable():
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
     used_on = {
-        "ground": ["ink", "muted", "frost", "soil-text", "outside"],
-        "rule-light": ["ink", "muted", "frost"],  # a row or menu line under the pointer
-        "outside-tint": ["ink", "muted"],  # the bed's blocks, and picked rows
-        "frost-tint": ["frost"],  # freeze dates inside the shading
+        "ground": ["ink", "muted"],
+        "rule-light": ["ink", "muted"],  # picked rows, and a row or menu line under the pointer
+        "outside-tint": ["ink", "muted"],  # the bed's blocks
+        "frost-tint": ["ink"],  # freeze dates inside the shading, and freezing nights
     }
     css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
     assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == set(used_on["ground"]), "a new text color needs a check here"
     backgrounds = set(re.findall(r"background: var\(--([a-z-]+)\)", css))
-    assert backgrounds <= set(used_on) | {"soil", "frost", "outside"}, "bars and dots hold no text; anything new needs a check here"
+    assert backgrounds <= set(used_on) | {"soil", "ink", "outside"}, "bars and dots hold no text; anything new needs a check here"
     for name, colors in [("light", theme.LIGHT), ("dark", theme.DARK)]:
         for background, texts in used_on.items():
             behind = rgb(colors[background], rgb(colors["ground"]))
@@ -225,6 +225,32 @@ def test_design_rules():
     assert sizes and min(sizes) >= 12
 
 
+def test_accent_colors_are_never_on_words():
+    """Blue words in a sentence looked like links. test_phone.py checks the drawn page too."""
+    css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
+    assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == {"ink", "muted"}
+
+
+def test_chart_tooltips_have_no_colored_words(client):
+    """Plotly writes a line's name in the line's color beside its tooltip, unless it's told not to."""
+    charts = [value for name, value in run_callbacks(client, "Portland", []).items() if name.endswith("-figure.data")]
+    assert len(charts) == 2
+    for chart in charts:
+        for line in chart["data"]:
+            assert line["hoverinfo"] == "skip" if "hoverinfo" in line else line["hovertemplate"].endswith("<extra></extra>")
+
+
+def test_blue_is_only_frost_and_green_is_only_plants():
+    """Controls once borrowed both, so a selected option looked like a freeze warning."""
+    css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for color, meaning in [("frost", r"frost|freezing"), ("outside", r"outside|\.block|\.tick")]:
+        for rule in re.findall(r"([^{}]+)\{[^{}]*var\(--" + color + r"(?:-tint)?\)", css):
+            assert re.search(meaning, rule), f"{rule.strip()} uses {color}"
+    code = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "dashboard").rglob("*.py") if p.name != "theme.py")
+    assert not re.findall(r"""COLORS\["(?:frost|outside)""", code)
+
+
 def test_can_be_added_to_a_home_screen(client):
     from dashboard.theme import DARK, LIGHT
     for path in ["/", "/planner", "/about"]:
@@ -262,8 +288,38 @@ def test_unusable_saved_plan_falls_back(client, saved):
 
 def test_starting_counts_are_not_kept(client):
     """The page drops them, so keeping one would make opening the page look like a change."""
-    saved = {"plants": ["Carrot"], "bed": {"counts": {"Carrot": 16, "Tomato": 3}}}
+    saved = {"version": 2, "plants": ["Carrot"], "bed": {"counts": {"Carrot": 16, "Tomato": 3}}}
     assert open_tab(client, saved=saved)[1]["bed"]["counts"] == {"Tomato": 3}
+
+
+RESET = "each count was reset to fill its space once"
+
+
+@pytest.mark.parametrize("path", ["/", "/planner"])
+def test_counts_saved_as_squares_are_reset(client, path):
+    """Copied from the page as it was before the spacing change, when 3 carrots meant 3 squares."""
+    old = {"city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Carrot": 3, "Tomato": 2}}}
+    page, plan = open_tab(client, path, saved=old)
+    assert plan == {**old, "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
+    assert RESET in text_of(page)
+    # Not when there was nothing to reset, or the counts were already plants
+    for bed in ({**old["bed"], "counts": {}}, {**old["bed"], "counts": {"Triffid": 3}}, {**old["bed"], "counts": [3]}, {**old["bed"], "mode": "out"}):
+        assert RESET not in text_of(open_tab(client, path, saved={**old, "bed": bed})[0])
+    page, plan = open_tab(client, path, saved={**old, "version": 2})
+    assert plan["bed"]["counts"] == {"Carrot": 3, "Tomato": 2} and RESET not in text_of(page)
+
+
+@pytest.mark.parametrize("path", ["/", "/planner"])
+def test_counts_in_an_old_link_are_reset(client, path):
+    carrot, tomato = PLANT_IDS["Carrot"], PLANT_IDS["Tomato"]
+    old = f"?city=bend&plants={tomato},{carrot}&bed=3x10&n={tomato}:2,{carrot}:3"
+    page, plan = open_tab(client, path, query=old)
+    assert plan == {"city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
+    assert RESET in text_of(page)
+    # Links with a way of growing came after the change, and so did links with a version
+    for new in (old + "&grow=up", old + "&v=2"):
+        page, plan = open_tab(client, path, query=new)
+        assert plan["bed"]["counts"] == {"Carrot": 3, "Tomato": 2} and RESET not in text_of(page)
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
@@ -275,7 +331,7 @@ def test_link_is_short_and_readable():
     plan = {"city": "Hood River", "plants": ["Garlic", "Tomato"],
             "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2, "Basil": 5}}}
     tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
-    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2"
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=2"
     plan["bed"]["mode"] = "up"
     assert "&bed=4x8&grow=up&n=" in to_link(plan, PLANT_IDS)
 
@@ -324,7 +380,7 @@ def test_blocked_storage_is_admitted(client):
 # ── Planner ───────────────────────────────────────────────────────────────────
 def draw(picked=(), width=4, length=8, counts=None, is_phone=False, mode="out"):
     from dashboard.callbacks.planner import draw_bed
-    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis"]
+    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters", "style"]
     result = dict(zip(keys, draw_bed({"width": width, "length": length, "mode": mode, "counts": counts or {}},
                                      list(picked), is_phone)))
     return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
@@ -339,16 +395,16 @@ def test_planner_draws_the_design(client):
     assert (bed["squares"], bed["fit"], bed["class"]) == ("32 squares", "Your picks fit, with 19 squares free.", "fits")
     assert (bed["free"], bed["left_out"]) == ("19", "")
     assert labels(bed) == ["Tomato"] * 2 + ["Pepper"] * 2 + ["Basil 4", "Lettuce 4", "Lettuce 2"]
-    assert "2 tomato, 2 pepper, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
+    assert "2 tomatoes, 2 peppers, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
 
 
 @pytest.mark.parametrize("picked, width, length, counts, fit, fits", [
-    ([], 4, 8, {}, "The 20 starter plants fit, with 1 square free.", True),
+    ([], 4, 8, {}, "The 18 starter plants fit exactly.", True),
     (["Tomato"], 2, 2, {}, "Your picks fit exactly.", True),
     (["Tomato"], 1, 5, {}, "This bed is too small for tomato.", False),
     (["Lettuce"], 1, 1, {"Lettuce": 5}, "Your picks are over by 1 square.", False),
     (["Zucchini"], 4, 8, {"Zucchini": 6}, "Your picks are over by 4 squares. 2 are still free, but not in the right shape for zucchini.", False),
-    (["Tomato"], 3, 3, {"Tomato": 2}, "5 squares are free, but this layout has no room for tomato.", False),
+    (["Tomato"], 3, 3, {"Tomato": 2}, "5 squares are free, but this layout has room for only 1 of 2 tomatoes.", False),
     (["Lettuce"], 1, 2, {}, "Your picks fit, with 1 square free.", True),
     (["Lettuce"], 1, 1, {"Lettuce": 0}, "Nothing is in the bed yet.", True),
 ])
@@ -358,11 +414,12 @@ def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits
     assert bool(bed["left_out"]) != fits
 
 
-@pytest.mark.parametrize("mode, free", [("out", 1), ("up", 7), ("free", 7)])
+@pytest.mark.parametrize("mode, free", [("out", 0), ("up", 6), ("free", 6)])
 def test_the_starter_plants_fit_the_starter_bed(client, mode, free):
     """The first thing a newcomer sees should be a bed that works."""
     drawn = draw(mode=mode)
     assert (drawn["class"], drawn["free"]) == ("fits", str(free))
+    assert drawn["starters"].startswith("2 more of the starter plants don't fit") and draw(["Tomato"])["starters"] == ""
 
 
 def test_grow_up_puts_climbers_on_a_trellis(client):
@@ -374,13 +431,14 @@ def test_grow_up_puts_climbers_on_a_trellis(client):
     assert "trellis" not in str(out["bed"]) and "className='trellis'" in str(up["bed"])
     assert draw(["Lettuce"], mode="up")["trellis"] == "Nothing in this bed is on a trellis."
     full = draw(["Tomato"], 4, 4, {"Tomato": 6}, mode="up")
-    assert full["fit"] == "The trellis is full, with no room for tomato. 12 squares are free in the rest of the bed."
+    assert full["fit"] == "4 of 6 tomatoes fit on the trellis; 2 don't. 12 squares are free in the rest of the bed."
 
 
 def test_free_standing_lifts_the_trellis_limit(client):
     counts = {"Tomato": 10}
     up, free = draw(["Tomato"], counts=counts, mode="up"), draw(["Tomato"], counts=counts, mode="free")
-    assert "The trellis is full" in up["fit"]
+    assert up["fit"].startswith("8 of 10 tomatoes fit on the trellis; 2 don't.")
+    assert up["left_out"] == "Didn't fit (no room left on the trellis): 2 tomatoes."
     assert free["fit"] == "Your picks fit, with 22 squares free."
     assert "stakes, cages or poles: tomato." in free["trellis"] and "trellis" not in str(free["bed"])
     assert "needs a stake" in draw(["Lettuce"], mode="free")["trellis"]
@@ -388,13 +446,47 @@ def test_free_standing_lifts_the_trellis_limit(client):
 
 @pytest.mark.parametrize("picked, width, length, counts, fit", [
     # Counted in squares this is over by one, but the trellis is the limit
-    (["Tomato"], 4, 8, {"Tomato": 33}, "The trellis is full, with no room for tomato. 24 squares are free in the rest of the bed."),
+    (["Tomato"], 4, 8, {"Tomato": 33}, "8 of 33 tomatoes fit on the trellis; 25 don't. 24 squares are free in the rest of the bed."),
     (["Marionberry"], 20, 3, {}, "The trellis is too short for marionberry. 60 squares are free in the rest of the bed."),
-    (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "The trellis is full, with no room for tomato. The bed is also over by 2 squares."),
-    (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "The trellis is full, with no room for tomato."),
+    (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "2 of 3 tomatoes fit on the trellis; 1 doesn't. The bed is also over by 2 squares."),
+    (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "4 of 5 tomatoes fit on the trellis; 1 doesn't."),
+    (["Cucumber", "Tomato"], 4, 1, {"Cucumber": 3, "Tomato": 1},
+     "2 of 3 cucumbers fit on the trellis; 1 doesn't. There's no room left on the trellis for tomato. 3 squares are free in the rest of the bed."),
 ])
 def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
     assert draw(picked, width, length, counts, mode="up")["fit"] == fit
+
+
+def test_the_bed_stays_beside_a_long_list(client):
+    """tests/test_phone.py scrolls a real page. This is the height it works from."""
+    assert draw()["style"] == {"--tall": "490px"}
+    assert draw(width=20, length=20)["style"] == {"--tall": "850px"}
+
+
+def test_corn_starts_as_a_block(client):
+    drawn = draw(["Sweet Corn"])
+    assert labels(drawn) == ["Sweet Corn 4"] * 4
+    narrow = draw(["Sweet Corn"], 1, 8)
+    assert narrow["fit"] == "This bed is too small for sweet corn."
+    assert "to pollinate, and the bed is 1 by 8): 16 sweet corn." in narrow["left_out"]
+
+
+def test_no_room_is_never_said_of_a_plant_in_the_bed(client):
+    """Every plant at once, in beds too small for them."""
+    for mode in ("out", "up", "free"):
+        for width, length in [(1, 6), (3, 3), (4, 8), (10, 12)]:
+            drawn = draw(sorted(PLANT_IDS), width, length, mode=mode)
+            planted = {b.title.split(",")[0].lower() for b in drawn["bed"][1]["props"]["children"] if b.className == "block"}
+            for said in re.findall(r"no room (?:for|left on the trellis for) ([^.]*)", drawn["fit"].lower()):
+                named = re.split(r", | and ", said.split(" and room for only")[0])
+                assert not planted & set(named), drawn["fit"]
+
+
+def test_amounts_read_well():
+    from dashboard.almanac import amount
+    assert [amount(2, n) for n in ("Cherry Tomato", "Pole Bean", "Raspberry", "Lily", "Garlic", "Butternut Squash", "Brussels Sprouts")] == [
+        "2 cherry tomatoes", "2 pole beans", "2 raspberries", "2 lilies", "2 garlic", "2 butternut squash", "2 Brussels sprouts"]
+    assert amount(1, "Tomato") == "1 tomato"
 
 
 def test_small_squares_use_the_list_numbers(client):
@@ -412,12 +504,12 @@ def test_large_beds_say_what_is_in_unlabeled_squares(client):
 
 
 def test_planner_lists_the_plants(client):
-    page = open_tab(client, "/planner", saved={"plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
+    page = open_tab(client, "/planner", saved={"version": 2, "plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
     row, = find(page, "bed-rows")["children"]
     assert "'value': 3" in str(row)
     options = find(page, "add-plant")["options"]
     assert "Tomato" not in options and "Basil" in options
-    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 20
+    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 18
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
@@ -444,7 +536,7 @@ def test_briefing_sentences():
     """Winter, spring and fall in Portland, from made-up plans."""
     from dashboard.almanac import briefing
     year = 2026
-    frost = (date(year, 4, 14), date(year, 11, 29))
+    frost = ("Portland", date(year, 4, 14), date(year, 11, 29), 30, 2)
 
     def entry(name, status, start, last, indoor=None, warning=None, freeze=None):
         return {"plant": {"common_name": name}, "actions": [(status, "")], "warning": warning, "freeze": freeze,
@@ -480,9 +572,9 @@ def test_watering_sentence():
     assert watering((0.3, 7), summer)[0] == "Water about 0.7 inches"
     # No data must not read as "no rain"
     assert "no rain data" in watering((None, 0), summer)[1]
-    text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15)), 2.71)
-    assert text == ("No watering: 13.3 inches of rain have fallen since December 15, "
-                    "and the next ten days bring about 2.7 more.")
+    text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15), 5), (2.71, date(2026, 1, 21)))
+    assert text == ("No watering: 13.3 inches of rain in the five weeks since December 15, "
+                    "counting this week's forecast. About 2.7 more should fall by January 21.")
     assert watering_sentence((2.4, 7), winter, None, None) == "No watering: winter rain covers it."
 
 
@@ -661,13 +753,55 @@ def test_weather_has_numbers(client):
     assert "Rain, last" in text_of(results["rain.children"])
 
 
-def test_only_freezing_lows_are_blue(client):
+@pytest.mark.parametrize("city", CITIES)
+def test_freeze_note_is_true(client, city):
+    """The note's dates and "9 years out of 10" hold against the years themselves,
+    and the year band shades from the same fall date."""
+    import duckdb
+    con = duckdb.connect("data/weather.db", read_only=True)
+    safe, spring, fall = con.execute("""
+        SELECT late_spring_frost, avg_last_freeze_10yr, avg_first_freeze FROM frost_dates WHERE city = ?""", [city]).fetchone()
+    springs = con.execute("""
+        SELECT COALESCE(MAX(DAYOFYEAR(date)) FILTER (MONTH(date) <= 6 AND temp_min <= 32), 1)
+        FROM temp_soil_historical WHERE city = ? AND YEAR(date) < ? GROUP BY YEAR(date)
+        HAVING MAX(date) = MAKE_DATE(YEAR(date), 12, 31) ORDER BY YEAR(date) DESC LIMIT 30""", [city, safe.year]).fetchall()
+    con.close()
+    passed = sum(last <= safe.timetuple().tm_yday for last, in springs)
+    assert len(springs) == 30 and 26 <= passed <= 28
+
+    results = run_callbacks(client, city, [])
+    note = text_of(results["frost-note.children"])
+    for words in (f"Over the last 30 years, {city}'s last spring freeze came by {safe:%B} {safe.day} in 9 years out of 10.",
+                  f"The average date over the last 10 years is {spring:%B} {spring.day}, but",
+                  "In about half of the last 30 years, Astoria had no fall freeze before January 1." if city == "Astoria" else
+                  f"The first fall freeze averages {fall:%B} {fall.day}, also over 30 years."):
+        assert words in note
+    # Astoria's fall average would count 14 falls with no freeze as December 31
+    year = results["year.children"]
+    assert (f"{fall:%b} {fall.day}" in text_of(year)) == (city != "Astoria")
+    assert ("averages" in note) == (city != "Astoria")
+    assert str(year).count("'frost-likely'") == (1 if city == "Astoria" else 2)
+
+
+def test_briefing_without_a_fall_freeze_date():
+    from dashboard.almanac import frost_sentence, share_of_years
+    astoria = ("Astoria", date(2026, 3, 19), None, 30, 14)
+    none = "In about half of the last 30 years, Astoria had no fall freeze before January 1."
+    assert frost_sentence(astoria, date(2026, 2, 1))[0] == "Frost stays likely until about March 19."
+    assert frost_sentence(astoria, date(2026, 6, 1))[0] == f"Spring frost has usually passed. {none}"
+    assert frost_sentence(astoria, date(2026, 11, 30))[0] == none
+    # In December the note beside it still gives the share, and the frost ahead is this winter's
+    assert frost_sentence(astoria, date(2026, 12, 24))[0] == "Frost stays likely until about March 19."
+    assert [share_of_years(n, 30) for n in (11, 14, 20, 30)] == ["about a third", "about half", "about two-thirds", "all"]
+
+
+def test_only_freezing_lows_are_shaded(client):
     seen = set()
     for city in CITIES:
         days = run_callbacks(client, city, [], only="ten-days.children")["ten-days.children"][2]["props"]["children"]
         for column in days:
             low = column["props"]["children"][3]["props"]
-            assert (low["className"] == "low frost") == (int(low["children"].rstrip("°")) <= 32)
+            assert (low["className"] == "low freezing") == (int(text_of(low["children"]).rstrip("°")) <= 32)
             seen.add(low["className"])
     assert "low" in seen
 
@@ -679,7 +813,7 @@ def test_old_forecast_never_poses_as_current(client, monkeypatch):
     results = run_callbacks(client, "Portland", [])
     assert "no recent rain data" in text_of(results["rain.children"])
     assert "no forecast" in text_of(results["ten-days.children"])
-    assert "inches of rain have fallen" not in text_of(results["briefing.children"])
+    assert "inches of rain" not in text_of(results["briefing.children"])
 
 
 def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
@@ -688,7 +822,48 @@ def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
     last = duckdb.connect("data/weather.db", read_only=True).execute("SELECT MAX(date)::DATE FROM six_weeks_weather").fetchone()[0]
     pretend(monkeypatch, last + timedelta(days=5))
     text = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
-    assert "have fallen" not in text and "ten days bring" not in text
+    assert "inches of rain" not in text and "more should fall" not in text
+
+
+def test_briefing_and_rain_chart_cover_the_same_weeks(client, monkeypatch, tmp_path):
+    """The briefing once counted days the chart left out. Each pretend day gets the
+    forecast it would have, going by the ingest script. Always five weeks, whatever the day."""
+    import shutil
+    import duckdb
+    from dashboard import helpers
+    from dashboard.planting_status import day as short_day
+    db = str(tmp_path / "weather.db")
+    shutil.copy("data/weather.db", db)
+    monkeypatch.setattr(helpers, "get_con", lambda: duckdb.connect(db))
+    wednesday = next(d for d in (date(THIS_YEAR, 12, 1) + timedelta(days=n) for n in range(7)) if d.weekday() == 2)
+    past = int(re.search(r"past_days=(\d+)", (ROOT / "scripts" / "ingest_forecast.py").read_text(encoding="utf-8"))[1])
+    # Wednesday to the next Tuesday, so the window rolls over on the Monday
+    for today in [wednesday + timedelta(days=n) for n in range(7)]:
+        con = duckdb.connect(db)
+        con.execute("DELETE FROM six_weeks_weather")
+        con.execute("DELETE FROM irrigation_tracker")
+        # A different amount each day, so a day too many or too few changes the total
+        con.execute("""INSERT INTO six_weeks_weather BY NAME
+            SELECT 'Portland' AS city, ?::DATE + n::INTEGER AS date, 50 AS temp_max, 40 AS temp_min,
+                   0.1 + 0.013 * (n + 40) AS precipitation FROM range(?, 10) t(n)""", [today, -past])
+        con.execute("""INSERT INTO irrigation_tracker BY NAME
+            SELECT city, DATE_TRUNC('week', date) AS week_start, SUM(precipitation) AS total_rainfall,
+                   'No irrigation needed' AS irrigation_status FROM six_weeks_weather GROUP BY ALL""")
+        con.close()
+        pretend(monkeypatch, today)
+        monday = today - timedelta(days=today.weekday())
+        start = monday - timedelta(weeks=4)
+        days = [n for n in range(-past, 10) if start <= today + timedelta(days=n) < monday + timedelta(days=7)]
+        total = sum(0.1 + 0.013 * (n + 40) for n in days)
+
+        briefing = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
+        assert f"{total:.1f} inches of rain in the five weeks since {start:%B} {start.day}" in briefing, today
+        title, _, bars, labels = run_callbacks(client, "Portland", [], only="rain.children")["rain.children"]
+        assert text_of(title) == "Rain, last five weeks"
+        starts = [text_of(label["props"]["children"][0]) for label in labels["props"]["children"]]
+        assert starts == [short_day(start + timedelta(weeks=n)) for n in range(5)]
+        inches = [float(text_of(bar["props"]["children"][0])) for bar in bars["props"]["children"][1:]]
+        assert abs(sum(inches) - total) <= 0.251  # each bar is rounded
 
 
 # ── Sun and soil ──────────────────────────────────────────────────────────────

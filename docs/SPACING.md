@@ -16,15 +16,17 @@ It replaces `square_feet_needed` in `plants.csv`, which is **deprecated**: nobod
 
 For a sourced or derived plant, `confidence` describes the ground count. Its trellis count usually comes from a chart too. The exceptions are squash and melons (see below), sweet pea (same as its ground count), and berries and grapes (worked out from row length).
 
+**One phrase in `notes` changes the layout:** a plant whose note says "so it pollinates" (the four corns) is always planned as a block of at least 4 squares.
+
 ## Which source wins
 1. **Square foot charts,** which follow Mel Bartholomew's method: UC Master Gardeners first, then Kentucky, Wisconsin and Washington State Extension. Phipps Conservatory, a botanic garden and not an Extension service, fills one gap.
 2. **Oregon State Extension** for spacing in inches: EC 871 for vegetables, and its berry and grape guides.
 3. **Other Extension guides:** NC State for herbs, Georgia for perennials, Purdue for annual flowers, Illinois and UC for bulbs, Penn State for celeriac.
 4. **An estimate,** if nothing lists the plant.
 
-Every linked page was opened and read on 2026-12-23. NC State's own square foot chart is often quoted, but its link was dead, so it isn't used. Neither is Oklahoma State's herb table, which blocks automated reading.
+Every linked page was opened and read on 2026-12-23. NC State's square foot chart had moved, so it was missed at first; its new address is used for cucumber. Oklahoma State's herb table isn't used, because it blocks automated reading.
 
-The order has a few exceptions, where the first chart's count suits a smaller plant than most people grow: onion, turnip, potato and mustard greens. They're listed below.
+The order has a few exceptions, where the first chart's count suits a smaller plant than most people grow: onion, turnip, potato and mustard greens. For cucumber on a trellis, NC State's chart is used because it says it means a trellis. They're all listed below.
 
 ## How inches become counts
 - **12 inches or less** follows the charts' own rule: 3 inches is 16 to a square, 4 is 9, 6 is 4, and 12 is 1. In between, the wider spacing counts, so 5 inches is 4 to a square. We added 2 to a square for 7 to 8.5 inches.
@@ -41,7 +43,19 @@ The order has a few exceptions, where the first chart's count suits a smaller pl
 - **Kale and collards:** Kentucky and Wisconsin give 1, Washington State 4. We use 1.
 - **Chives and lavender:** charts fit more, but they stay for years, so we use OSU's and NC State's inches.
 - **Squash and melons:** UC and Washington State give 1 per 2 squares, Kentucky about 1 per 3, and Wisconsin 1 each. None says it means a trellis. We use 1 per 2 on a trellis because the vine is off the ground, and OSU's row spacing without one. That choice is ours.
-- **Cucumber on a trellis:** Kentucky gives 1, Washington State 2. We use 1.
+- **Cucumber on a trellis:** NC State and Washington State give 2, Kentucky 1. We use 2.
+
+## Trellis counts, checked again
+All 34 were compared with their sources on 2026-12-23. One changed:
+
+| Plant | Was | Now | Why |
+|---|---|---|---|
+| Cucumber | 1 | 2 | [NC State's chart](https://growforit.ces.ncsu.edu/documents/1108477/2D-Square-Foot-Gardening.pdf): 8 inches apart, 2 per square, "on trellis". |
+
+The other 33 stay as they were:
+- **Match their chart:** tomatoes 1 (UC), pole bean 8 (Washington State), peas 9 (Kentucky), squash and melons 1 per 2 squares (UC). NC State and Washington State give 8 for peas on a trellis; Kentucky's 9 is our cited source.
+- **Match their inches:** berries and grapes are 12 ÷ the inches in the row, and sweet pea is the same as on the ground.
+- **No source to check:** Malabar spinach, ground cherry, tomatillo, luffa, bitter melon, scarlet runner bean and yardlong bean are estimates.
 
 ## Weak spots
 - **76 plants are estimates,** mostly flowers, herbs and unusual greens. They are the first to check.

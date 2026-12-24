@@ -19,10 +19,21 @@ def today():
 
 def plant_spaces(con):
     """{name: its space in each planner mode} for every plant, from A to Z."""
-    return {name: spaces(ground, vertical) for name, ground, vertical in con.execute("""
-        SELECT common_name, ground_per_sq_ft, vertical_per_sq_ft
+    return {name: spaces(*counts) for name, *counts in con.execute("""
+        SELECT common_name, ground_per_sq_ft, vertical_per_sq_ft, notes LIKE '%so it pollinates%'
         FROM plants JOIN plant_spacing USING (plant_id) ORDER BY common_name
     """).fetchall()}
+
+
+def frost(con, city):
+    """(safer last spring freeze, average first fall freeze, years counted, falls among
+    them with no freeze). The average is None when more than a third of the falls had no
+    freeze by December 31: an average over those would be a date that means nothing."""
+    safe, fall, years, without = con.execute("""
+        SELECT late_spring_frost, avg_first_freeze, years, years_without
+        FROM frost_dates JOIN fall_freezes USING (city) WHERE city = ?
+    """, [city]).fetchone()
+    return safe, None if without * 3 > years else fall, years, without
 
 
 def week_rain(con, city, monday):
@@ -31,6 +42,28 @@ def week_rain(con, city, monday):
         SELECT SUM(precipitation), COUNT(precipitation) FROM six_weeks_weather
         WHERE city = ? AND date >= ? AND date < ?
     """, [city, monday, monday + timedelta(days=7)]).fetchone()
+
+
+def rain_weeks(con, city, today):
+    """[(Monday, inches, irrigation status), ...]: the last five full weeks, ending with
+    this one. The briefing and the rain chart both use these, so they always agree.
+
+    Only full weeks: a part week always looks dry, so it would say "water" whatever
+    the weather. This week counts, because the forecast completes it. The ingest
+    pulls 34 past days so there are always five; an old saved forecast can have fewer.
+    The start date keeps an old saved forecast from posing as recent weeks."""
+    monday = today - timedelta(days=today.weekday())
+    return con.execute("""
+        SELECT DATE_TRUNC('week', w.date)::DATE AS week_start,
+               ANY_VALUE(i.total_rainfall), ANY_VALUE(i.irrigation_status)
+        FROM six_weeks_weather w
+        JOIN irrigation_tracker i
+          ON i.city = w.city AND i.week_start = DATE_TRUNC('week', w.date)
+        WHERE w.city = ? AND w.date >= ?
+        GROUP BY 1
+        HAVING COUNT(w.precipitation) = 7 AND MIN(w.date) <= ?
+        ORDER BY 1
+    """, [city, monday - timedelta(weeks=4), today]).fetchall()
 
 
 def time_to_decimal(t):

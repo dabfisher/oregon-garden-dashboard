@@ -5,8 +5,8 @@
 from dash import callback, clientside_callback, Input, Output, State
 
 from dashboard import helpers
-from dashboard.layout import planner_page, week_page
-from dashboard.saved_plan import clean, from_link, to_link
+from dashboard.layout import notices, planner_page, week_page
+from dashboard.saved_plan import VERSION, clean, counts_are_squares, from_link, to_link
 
 # The server can't see the address, the screen or what's saved, so the browser reports
 # them once, when the page opens. The saved plan is read here, before any default is
@@ -51,6 +51,7 @@ clientside_callback(
     Output("city-store", "data"),
     Output("selected-plants-store", "data"),
     Output("bed-store", "data"),
+    Output("counts-reset", "data"),
     Input("opened", "data"),
     State("is-phone", "data"),
     prevent_initial_call=True,
@@ -87,38 +88,41 @@ def open_page(opened, is_phone):
     # A link wins over what's saved
     saved = without_starting_counts(clean(opened.get("saved"), cities, plant_ids))
     linked = from_link(opened.get("query"), cities, plant_ids)
-    plan = without_starting_counts(linked) if linked else saved
+    plan = without_starting_counts(clean(linked, cities, plant_ids)) if linked else saved
     replaced = plan != saved and saved != clean(None, cities, plant_ids)
+    reset = counts_are_squares(linked or opened.get("saved"), plant_ids)
     can_save = opened.get("canSave", True)
     if opened["path"].rstrip("/") == "/planner":
-        page = planner_page(plan, spaces, replaced, can_save)
+        page = planner_page(plan, spaces, notices(replaced, reset), can_save)
     else:
-        page = week_page(cities, plants, plan, is_phone, replaced, can_save)
-    return page, plan["city"], plan["plants"], plan["bed"]
+        page = week_page(cities, plants, plan, is_phone, notices(replaced, reset), can_save)
+    return page, plan["city"], plan["plants"], plan["bed"], reset
 
 
 # ── Save ──────────────────────────────────────────────────────────────────────
 # In the browser, so a change is saved at once. The stores are empty until the page
 # is built, and an empty plan is never saved.
-# Opening a page isn't a change, so it saves nothing unless a link brought the plan.
+# Opening a page isn't a change, so it saves nothing unless a link brought the plan, or
+# its counts were just reset: saving those means the note about it is shown once.
 # Otherwise a tab that was still opening could save the copy it had read over a newer one.
 # This writes storage itself because Dash's local Store did exactly that: it keeps its own
 # copy, and puts it back when the page redraws.
 clientside_callback(
-    """function(city, plants, bed, opened) {
+    """function(city, plants, bed, opened, reset) {
         if (!(city && plants && bed)) return;
-        const plan = {city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
-        if (window.gardenPlan === undefined && !opened.query) window.gardenPlan = text;
+        const plan = {version: %d, city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
+        if (window.gardenPlan === undefined && !opened.query && !reset) window.gardenPlan = text;
         if (window.gardenPlan === text) return;
         window.gardenPlan = text;
         const theme = window.gardenTheme.choice;
         const kept = JSON.stringify(theme === "auto" ? plan : {...plan, theme: theme});
         try { localStorage.setItem("garden-plan", kept); } catch (e) {}  // blocked: the page says so
-    }""",
+    }""" % VERSION,
     Input("city-store", "data"),
     Input("selected-plants-store", "data"),
     Input("bed-store", "data"),
     State("opened", "data"),
+    State("counts-reset", "data"),
 )
 
 clientside_callback(

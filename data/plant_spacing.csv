@@ -2,7 +2,7 @@ plant_id,ground_per_sq_ft,vertical_per_sq_ft,in_row_in,between_rows_in,source,so
 1,0.33,1,24,36,Kentucky Extension ID-248; UC Master Gardeners square foot chart,https://publications.mgcafe.uky.edu/files/ID248.pdf; https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Range is 0.33 to 0.44 without close support; the low end is used. On a stake or cage: 1, from UC."
 2,1,,15,24,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,"Staking holds a pepper up but saves no space, so there is no vertical count."
 3,0.167,,24,36,OSU Extension EC 871,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon,derived,"24 in between plants x 36 in between rows. A bush, not a vine."
-4,0.444,1,9,36,OSU Extension EC 871; Kentucky Extension ID-248,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://publications.mgcafe.uky.edu/files/ID248.pdf,derived,"9 in between plants x 36 in between rows. Vine on the ground. Kentucky gives 0.33 to 0.44. On a trellis: 1, from Kentucky; Washington State gives 2."
+4,0.444,2,9,36,OSU Extension EC 871; NC State Extension square foot chart,https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon; https://growforit.ces.ncsu.edu/documents/1108477/2D-Square-Foot-Gardening.pdf,derived,"9 in between plants x 36 in between rows. Vine on the ground. Kentucky gives 0.33 to 0.44. On a trellis: 2, from NC State; Washington State agrees, and Kentucky gives 1."
 5,9,,4,18,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
 6,4,,12,36,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart. Plant at least 4 squares together so it pollinates.
 7,4,,,,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
@@ -279,7 +279,7 @@ plant_id,ground_per_sq_ft,vertical_per_sq_ft,in_row_in,between_rows_in,source,so
 278,0.33,1,,,,,estimated,"No chart lists it. Treated like tomato, a relative about as wide."
 279,0.33,1,,,,,estimated,"No chart lists it. Treated like tomato, a relative about as wide."
 280,0.11,0.5,,,,,estimated,"A long vine, like winter squash but lighter. On a trellis, like a melon."
-281,0.25,1,,,,,estimated,A vine about as big as cucumber's.
+281,0.25,1,,,,,estimated,A vine rather bigger than cucumber's.
 282,9,,4,18,UC Master Gardeners square foot chart,https://ucanr.edu/sites/default/files/2021-01/342100.pdf,sourced,Count from the chart.
 283,0.44,4,,,,,estimated,No chart lists it. Spaced like a pole bean on the ground; half as many on a trellis because it is a bigger plant.
 284,0.44,8,,,,,estimated,"No chart lists it. Spaced like a pole bean, which it resembles."

@@ -12,6 +12,10 @@ SHAPES = [(1, 2), (2, 2), (2, 3), (3, 3), (3, 4), (4, 4), (4, 5), (4, 6), (5, 5)
 TALL = {"Corn", "Sweet Corn", "Popcorn", "Ornamental Corn", "Sunflower", "Sunflower (seeds)",
         "Jerusalem Artichoke", "Okra", "Amaranth", "Quinoa"}
 
+# Corn is pollinated by wind, so it needs neighbors on every side: at least 2 by 2 squares.
+# plant_spacing.csv says which plants need this, in their notes.
+BLOCK = 4
+
 
 def space(per_sq_ft, trellis=False):
     """How a plant fills squares, from its count in plant_spacing.csv: how many share
@@ -24,20 +28,35 @@ def space(per_sq_ft, trellis=False):
     return {"per": 1, "across": across, "deep": deep, "trellis": trellis}
 
 
-def spaces(ground, vertical):
+def spaces(ground, vertical, needs_block=False):
     """A plant's space in each mode, and the count it starts with: one full block, grown out.
     The start is the same in every mode, so switching never changes what's in the bed.
     out: no supports. up: climbers on a trellis along the north edge. free: climbers on
-    their own stakes or cages, anywhere in the bed."""
-    out = {**space(ground), "supported": False}
+    their own stakes or cages, anywhere in the bed. together is the fewest squares it can
+    be planted in, side by side."""
+    out = {**space(ground), "supported": False, "together": BLOCK if needs_block else 1}
     if not vertical:
-        return {"out": out, "up": out, "free": out, "start": out["per"]}
-    return {"out": out, "up": {**space(vertical, trellis=True), "supported": True},
-            "free": {**space(vertical), "supported": True}, "start": out["per"]}
+        return {"out": out, "up": out, "free": out, "start": out["per"] * out["together"]}
+    return {"out": out, "up": {**space(vertical, trellis=True), "supported": True, "together": 1},
+            "free": {**space(vertical), "supported": True, "together": 1}, "start": out["per"]}
 
 
 def squares_for(space, count):
-    return math.ceil(count / space["per"]) * space["across"] * space["deep"]
+    if not count:
+        return 0
+    return max(math.ceil(count / space["per"]), space.get("together", 1)) * space["across"] * space["deep"]
+
+
+def block_shapes(squares):
+    """(across, deep) of every block at least 2 squares wide that holds this many, squarest first."""
+    for short in range(math.isqrt(squares), 1, -1):
+        long = math.ceil(squares / short)
+        yield long, short
+        yield short, long
+    # Last, a square with a few places empty: 7 squares of corn fill a 3 by 3 bed no other way
+    side = math.isqrt(squares - 1) + 1
+    if side * (side - 1) < squares < side * side:
+        yield side, side
 
 
 def plan_bed(width, length, wanted):
@@ -55,7 +74,7 @@ def plan_bed(width, length, wanted):
         return 0 if plant[0] in TALL else 1 if plant[2] or plant[1].get("supported") else 2
 
     def size(plant):
-        return plant[1]["across"] * plant[1]["deep"]
+        return plant[1]["across"] * plant[1]["deep"] * plant[1].get("together", 1)
 
     tall_first = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], height(plant), -size(plant)))
     big_first = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], -size(plant), height(plant)))
@@ -91,7 +110,52 @@ def fill(width, length, order, by_column=False, turned=False):
         resume[across, deep, trellis] = width * length
         return None
 
+    def place_together(squares):
+        """The cells for this many squares side by side, or as many as fit, down to BLOCK."""
+        # widest[d][row][col]: how many columns are free from here east, in d rows running south
+        runs = [[0] * (length + 1) for _ in range(width)]
+        for r in range(width):
+            for c in reversed(range(length)):
+                runs[r][c] = 0 if taken[r][c] else runs[r][c + 1] + 1
+        widest = {1: runs}
+        for d in range(2, width + 1):
+            widest[d] = [[min(w, below) for w, below in zip(widest[d - 1][r], runs[r + d - 1])] for r in range(width - d + 1)]
+        most = {d: max(map(max, rows)) for d, rows in widest.items()}
+        for n in range(squares, BLOCK - 1, -1):
+            shapes = [s for s in block_shapes(n) if most.get(s[1], 0) >= s[0]]
+            if shapes:
+                across, deep = shapes[1 if turned and len(shapes) > 1 else 0]
+                spots = (divmod(spot, width)[::-1] if by_column else divmod(spot, length) for spot in range(width * length))
+                row, col = next((r, c) for r, c in spots if r + deep <= width and widest[deep][r][c] >= across)
+                cells = [(row + i // across, col + i % across) for i in range(n)]
+                for r, c in cells:
+                    taken[r][c] = True
+                return cells
+        return []
+
     for name, space, _, count in order:
+        if space.get("together", 1) > 1:
+            left, per = count, space["per"]
+            while left and (left == count or left > per * (BLOCK - 1)):
+                cells = place_together(max(math.ceil(left / per), BLOCK))
+                if not cells:
+                    break
+                plants = min(left, len(cells) * per)
+                if plants < len(cells):  # fewer plants than squares, so the block is drawn as one
+                    blocks.append({"name": name, "plants": plants, "row": cells[0][0], "col": cells[0][1], "across": 2, "deep": 2, "trellis": False})
+                else:
+                    # Full squares, unless there are too few plants to fill the smallest block
+                    sparse = plants <= per * (len(cells) - 1)
+                    for i, (row, col) in enumerate(cells):
+                        n = plants // len(cells) + (i < plants % len(cells)) if sparse else min(per, plants - i * per)
+                        blocks.append({"name": name, "plants": n, "row": row, "col": col, "across": 1, "deep": 1, "trellis": False})
+                left -= plants
+            if left:
+                too_big = min(width, length) < 2
+                reason = (f"needs a block at least 2 by 2 feet to pollinate, and the bed is {width} by {length}" if too_big else
+                          "no room left beside the rest" if left < count else "needs 4 squares in a block to pollinate, and no such space is left")
+                left_out.append({"name": name, "count": left, "reason": reason, "too_big": too_big, "trellis": False})
+            continue
         across, deep, trellis = space["across"], space["deep"], space["trellis"]
         shapes = [(across, deep)] if across == deep or trellis else [(across, deep), (deep, across)][::-1 if turned else 1]
         left = count

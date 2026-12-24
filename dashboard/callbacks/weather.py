@@ -14,7 +14,7 @@ BAR_HEIGHT = 110  # pixels, for the wettest week
 
 def watering_label(irrigation_status, month, rain):
     """(label, bar style) for a week. model.py sets the status from inches of rain.
-    Blue means the rain was enough; ochre means the garden needed water."""
+    Ink means the rain was enough; ochre means the garden needed water."""
     if month in WINTER_MONTHS:
         return "not needed", "enough"
     if round(rain, 1) >= 1:  # as shown: 0.96 reads "1.0", here and in the briefing
@@ -36,26 +36,12 @@ def update_rain(city):
     today = helpers.today()
     monday = today - timedelta(days=today.weekday())
     con = helpers.get_con()
-    # Only full weeks: a part week always looks dry, so it would say "water"
-    # whatever the weather. This week counts, because the forecast completes it.
-    # The start date keeps an old saved forecast from posing as recent weeks.
-    weeks = con.execute("""
-        SELECT DATE_TRUNC('week', w.date)::DATE AS week_start,
-               ANY_VALUE(i.total_rainfall), ANY_VALUE(i.irrigation_status)
-        FROM six_weeks_weather w
-        JOIN irrigation_tracker i
-          ON i.city = w.city AND i.week_start = DATE_TRUNC('week', w.date)
-        WHERE w.city = ? AND w.date >= ?
-        GROUP BY 1
-        HAVING COUNT(w.precipitation) = 7 AND MIN(w.date) <= ?
-        ORDER BY 1
-    """, [city, monday - timedelta(weeks=4), today]).fetchall()
+    weeks = helpers.rain_weeks(con, city, today)
     con.close()
 
     if not weeks:
         return [html.H3("Rain"), html.P("There's no recent rain data right now.", className="caption")]
 
-    # The forecast keeps 30 past days, so late in the week only four are complete
     title = f"Rain, last {number_word(len(weeks)).lower()} weeks" if len(weeks) > 1 else "Rain, this week"
     caption = "The dashed line is 1 inch, about what a garden needs each week in the growing season. "
     labels = [watering_label(status, start.month, rain) for start, rain, status in weeks]
@@ -63,8 +49,8 @@ def update_rain(city):
         caption += "From November to February it doesn't need watering, however dry a week is."
     else:
         winter = any(start.month in WINTER_MONTHS for start, _, _ in weeks)
-        caption += f"Blue weeks had enough rain{', or were in winter, when beds don\'t need watering' if winter else ''}. "
-        caption += "Ochre weeks needed water: solid under half an inch, outlined under 1 inch."
+        caption += "Ochre weeks needed water: solid under half an inch, outlined under 1 inch. "
+        caption += f"The others had enough rain{', or were in winter, when beds don\'t need watering' if winter else ''}."
     if weeks[-1][0] == monday:
         caption += " This week includes the forecast."
     scale = BAR_HEIGHT / max(1.5, *(rain for _, rain, _ in weeks))
@@ -117,10 +103,10 @@ def update_ten_days(city):
 
     return [
         html.H3("Next ten days"),
-        html.P(["High and low in °F, rain in inches. ", freeze], className="caption"),
+        html.P(["High and low in °F, rain in inches. ", freeze, " Freezing lows are shaded." if freezing else ""], className="caption"),
         html.Div([html.Div([
             html.Div(f"{d:%a}"), html.Div(day(d)),
-            html.Div(f"{high:.0f}°", className="high"), html.Div(f"{low:.0f}°", className="low frost" if round(low) <= 32 else "low"),
+            html.Div(f"{high:.0f}°", className="high"), html.Div(html.Span(f"{low:.0f}°"), className="low freezing" if round(low) <= 32 else "low"),
             html.Div(rain_text(rain)),
         ]) for d, high, low, rain in days], className="days"),
     ]

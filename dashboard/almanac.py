@@ -33,13 +33,35 @@ def plants_shown(selected):
     return selected or COMMON_PLANTS
 
 
+# All 20 need 34 squares and the first bed has 32, so these wait. They share the least of
+# the season with the rest: garlic is planted in fall, and spinach is over by summer.
+NOT_IN_FIRST_BED = ["Garlic", "Spinach"]
+
+
 def bed_plants(picked):
-    """The same plants, in the order the Planner lists them."""
-    return picked or sorted(COMMON_PLANTS)
+    """The plants in the Planner, in the order it lists them."""
+    return picked or sorted(set(COMMON_PLANTS) - set(NOT_IN_FIRST_BED))
 
 
 def in_prose(name):
     return " ".join(w if w in PROPER_WORDS else w.lower() for w in name.split())
+
+
+# Plants people count one by one. The rest read well as they are: "4 basil", "2 zucchini".
+COUNTED = {
+    "Tomato": "Tomatoes", "Potato": "Potatoes", "Radish": "Radishes", **{word: word + "s" for word in [
+        "Pepper", "Jalapeno", "Habanero", "Cucumber", "Bean", "Pea", "Carrot", "Beet", "Cabbage", "Onion", "Turnip",
+        "Rutabaga", "Parsnip", "Leek", "Shallot", "Pumpkin", "Melon", "Watermelon", "Cantaloupe", "Eggplant", "Grape",
+        "Artichoke", "Tomatillo", "Luffa", "Sunflower", "Marigold", "Zinnia", "Dahlia", "Tulip", "Daffodil"]},
+}
+
+
+def amount(n, name):
+    """'2 cherry tomatoes', '1 tomato' or '4 basil'."""
+    *first, last = name.split()
+    if n != 1:
+        last = last[:-1] + "ies" if last.endswith("erry") or last == "Lily" else COUNTED.get(last, last)
+    return f"{n} {in_prose(' '.join([*first, last]))}"
 
 
 def name_list(names, most=None):
@@ -77,7 +99,7 @@ def next_events(plan, today):
 # ── Briefing ──────────────────────────────────────────────────────────────────
 def briefing(plan, frost, today):
     """[(sentence, is it about frost), ...]: what to do now, frost, what's next.
-    frost is (safer last spring freeze, average first fall freeze)."""
+    frost is (city, *helpers.frost)."""
     events = next_events(plan, today)
     if not events:
         return [("None of these plants has a good planting window here.", False), frost_sentence(frost, today)]
@@ -144,9 +166,26 @@ def by_freeze(plan):
     return sorted(groups.items())
 
 
+def share_of_years(part, years):
+    """'about half', 'about two-thirds': the nearest plain fraction."""
+    if part == years:
+        return "all"
+    fractions = [(1 / 3, "a third"), (2 / 5, "two-fifths"), (1 / 2, "half"), (3 / 5, "three-fifths"),
+                 (2 / 3, "two-thirds"), (3 / 4, "three-quarters"), (9 / 10, "nine-tenths")]
+    return "about " + min(fractions, key=lambda f: abs(f[0] - part / years))[1]
+
+
+def no_fall_freeze(city, years, without):
+    return f"In {share_of_years(without, years)} of the last {years} years, {city} had no fall freeze before January 1."
+
+
 def frost_sentence(frost, today):
-    safe, fall = frost
-    if today < safe or today >= fall:
+    """frost is what helpers.frost gives, with the city's name first."""
+    city, safe, fall, years, without = frost
+    if fall is None and today >= safe and today.month < 12:
+        few = no_fall_freeze(city, years, without)
+        return (few if today.month > 8 else f"Spring frost has usually passed. {few}"), True
+    if today < safe or fall is None or today >= fall:
         return f"Frost stays likely until about {long_day(safe)}.", True
     return f"Spring frost has usually passed, and the first fall freeze averages {long_day(fall)}.", True
 
@@ -165,16 +204,18 @@ def watering(week, monday):
             f"Rain covers {rain:.1f} of the 1 inch a garden needs this week, including the forecast.")
 
 
-def watering_sentence(week, monday, fallen, coming):
-    """fallen is (inches, first date) up to yesterday; coming is inches over the next
-    ten days. Either is None when some of those days have no data."""
+def watering_sentence(week, monday, total, coming):
+    """total is (inches, first Monday, how many weeks), the same weeks as the rain chart;
+    coming is (inches, last date) after this week. Either is None when days are missing."""
     what, why = watering(week, monday)
     if monday.month not in WINTER_MONTHS:
         return f"{what}. {why}" if week[1] < 7 else f"{what}: {why[0].lower()}{why[1:]}"
-    if fallen is None:
+    if total is None:
         return "No watering: winter rain covers it."
-    more = f", and the next ten days bring about {coming:.1f} more" if coming and round(coming, 1) > 0 else ""
-    return f"No watering: {fallen[0]:.1f} inches of rain have fallen since {long_day(fallen[1])}{more}."
+    rain, start, weeks = total
+    since = f"the {number_word(weeks).lower()} weeks since {long_day(start)}" if weeks > 1 else "the week"
+    more = f". About {coming[0]:.1f} more should fall by {long_day(coming[1])}" if coming and round(coming[0], 1) > 0 else ""
+    return f"No watering: {rain:.1f} inches of rain in {since}, counting this week's forecast{more}."
 
 
 # ── The next six weeks ────────────────────────────────────────────────────────

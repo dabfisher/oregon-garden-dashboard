@@ -27,16 +27,16 @@ python scripts/ingest_forecast.py   # live forecast; overwrites tracked data/wea
 python scripts/model.py             # builds data/weather.db from the CSVs
 python dashboard/app.py             # http://127.0.0.1:8050
 ```
-**Tests:** `pip install -r requirements-dev.txt`, then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
+**Tests:** `pip install -r requirements-dev.txt` and `python -m playwright install firefox webkit` (once), then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
 
 ## Folder map
-- `scripts/ingest_forecast.py`: Open-Meteo, 30 past days + 10 forecast days. Also rebuilds the weather and irrigation tables.
+- `scripts/ingest_forecast.py`: Open-Meteo, 34 past days (five full weeks of rain, even on a Sunday) + 10 forecast days. Also rebuilds the weather and irrigation tables.
 - `scripts/ingest_historical.py`: Open-Meteo archive since 1940. Slow; rarely needed.
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.
 - `scripts/check_spacing.py`: checks `data/plant_spacing.csv` and prints a summary.
 - `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell, and the script that sets light or dark before anything is drawn. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
-- `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
+- `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. Raise its `VERSION` when what's saved changes meaning. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`. No Dash code.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
 - `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
@@ -45,7 +45,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_spacing.py`: checks on `data/plant_spacing.csv`, and that bad rows are caught.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone, and the design rules below hold. No network.
-- `tests/test_phone.py`: opens each tab 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab.
+- `tests/test_phone.py`: opens each tab 375px wide in Chromium (the installed Chrome or Edge), Firefox and WebKit (Safari's engine); nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab, and that the bed stays in view on a desktop. It isn't a real phone.
 - `tests/test_planner.py`: the bed layout for made-up plants and beds.
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
@@ -57,7 +57,9 @@ python dashboard/app.py             # http://127.0.0.1:8050
 ## Design: the almanac
 The page should read like a good garden almanac: calm, exact, and the answer first. Keep this look.
 - **Colors** are written only in `theme.py`, as a light and a dark set. They become CSS variables: use `var(--ink)` in CSS and `COLORS["ink"]` in Python, never a hex code. A new color needs a value in both sets and a contrast check in `tests/test_app.py`. Plotly can't read variables, so `callbacks/theme.py` fills them in; a new chart must go through it.
-- **Light set** (dark is beside it): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost, cold and rain `#2F5D8A`; soil, heat and dry weeks `#A86B1E` (`#955E19` for text, which needs more contrast); plant outside `#3F6B3A` (blocks in the planner use a light tint of it).
+- **Light set** (dark is beside it): ground `#FBFAF7`, ink `#1B1D1A`, muted `#5E625A`, rules `#D8D5CC` and `#E6E3DA`. Color only where it means something: frost and freezing nights `#2F5D8A`; soil, heat and dry weeks `#A86B1E`; plant outside `#3F6B3A` (blocks in the planner use a light tint of it).
+- **Accent colors are never on words.** Frost blue, plant green and soil ochre are for charts, shading, bars, dots and lines, in both themes. Colored words look like links. Text is ink or muted, a frost phrase is in italics, and only links and text buttons are underlined.
+- **Controls are ink:** links, focus rings, checkboxes and anything selected (bold, not colored). Never frost blue or plant green.
 - **Type:** Newsreader for headings, body and big numbers; Instrument Sans for labels, captions and the masthead. No other fonts. 12px minimum, contrast at least 4.5 to 1.
 - **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.

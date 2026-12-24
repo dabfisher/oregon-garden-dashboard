@@ -58,7 +58,7 @@ You need [Git](https://git-scm.com/download/win) and [Python 3.15](https://www.p
 
 Run every command from the repo folder. The historical, sun and plant data are already included, so you don't need to run the other ingest scripts.
 
-**Tests:** `pip install -r requirements-dev.txt`, then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
+**Tests:** `pip install -r requirements-dev.txt` and `python -m playwright install firefox webkit` (first time only), then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
 
 ## Data sources
 | Data | Source | Terms |

@@ -32,6 +32,7 @@ KEY_COLUMNS = {
     "irrigation_tracker": ["city", "week_start"],
     "avg_temp_daily": ["city", "date"],
     "daily_data": ["city", "date"],
+    "fall_freezes": ["city", "years", "years_without"],
     "frost_dates": ["city", "late_spring_frost", "early_fall_frost", "avg_first_freeze",
                     "avg_last_freeze_10yr", "avg_first_freeze_10yr"],
     # Dates are checked separately: a plant with no window has empty ones.

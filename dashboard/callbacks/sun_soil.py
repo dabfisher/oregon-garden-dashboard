@@ -74,7 +74,7 @@ def update_sun_and_soil(city, is_phone):
         daylight.add_trace(go.Scatter(
             x=df["date"], y=df[col], customdata=df[col + "_text"], mode="lines", name=name,
             line=dict(color=COLORS["ink"] if sun else COLORS["muted"], width=2 if sun else 1, dash="solid" if sun else "dot"),
-            hovertemplate="%{x|%b %-d}: %{customdata}",
+            hovertemplate=name + ", %{x|%b %-d}: %{customdata}<extra></extra>",
         ))
     longest = df.loc[df["sunset"].idxmax()]
     label(daylight, longest["date"], longest["sunrise"], "Sunrise", COLORS["ink"], above=False)
@@ -88,14 +88,15 @@ def update_sun_and_soil(city, is_phone):
     warmest = df.loc[df["avg_max_temp"].idxmax()]
     for col, name, color, text_color, above in [
         ("avg_max_temp", "High", COLORS["ink"], COLORS["ink"], True),
-        ("avg_shallow_soil_temp", "Soil", COLORS["soil"], COLORS["soil-text"], False),
-        ("avg_min_temp", "Low", COLORS["frost"], COLORS["frost"], False),
+        ("avg_shallow_soil_temp", "Soil", COLORS["soil"], COLORS["ink"], False),  # words are never in color
+        ("avg_min_temp", "Low", COLORS["muted"], COLORS["muted"], False),
     ]:
         # A week's average: the day-to-day wobble is noise, not information
         smooth = df[col].rolling(7, center=True, min_periods=1).mean()
         temperature.add_trace(go.Scatter(
             x=df["date"], y=smooth, mode="lines", name=name, line=dict(color=color, width=2),
-            hovertemplate="%{x|%b %-d}: %{y:.0f}°F",
+            # The empty extra drops Plotly's own label, which is in the line's color
+            hovertemplate=name + ", %{x|%b %-d}: %{y:.0f}°F<extra></extra>",
         ))
         label(temperature, warmest["date"], smooth[warmest.name], name, text_color, above)
     finish(temperature, year, today, is_phone, ticksuffix="°", nticks=5,

@@ -6,14 +6,18 @@ import math
 from dash import ALL, callback, clientside_callback, html, Input, Output, State
 
 from dashboard import helpers
-from dashboard.almanac import bed_plants, in_prose, name_list
+from dashboard.almanac import COMMON_PLANTS, NOT_IN_FIRST_BED, amount, bed_plants, name_list
 from dashboard.planner import plan_bed
+
+
+STARTER_NOTE = (f"{len(NOT_IN_FIRST_BED)} more of the starter plants don't fit when all {len(COMMON_PLANTS)} grow without supports in a 4 by 8 bed: "
+                "garlic, which is planted in fall, and spinach, which is over by summer. You can add them here.")
 
 
 # ── Adding a plant ────────────────────────────────────────────────────────────
 # Done in the browser, and only adds one row. When the server rebuilt the list, a
 # count typed while it was working was lost. Before anything is picked, adding one
-# to the 20 starter plants picks all 21, so nothing on the screen disappears.
+# to the starter plants picks them all, so nothing on the screen disappears.
 clientside_callback(
     """function(name, picked, options, spaces, row, starters) {
         const same = window.dash_clientside.no_update;
@@ -60,7 +64,7 @@ clientside_callback(
                 if (!empty) kept.push(`${id.plant} is still ${before}.`);
             }
             each.push(space.per > 1 ? `${space.per}/sq ft` : `× ${block} sq ft`);
-            totals.push(String(Math.ceil(count / space.per) * block));
+            totals.push(String(count ? Math.max(Math.ceil(count / space.per), space.together) * block : 0));
             // The starting count is worked out again each time, so it isn't kept
             if (count === start) delete bed.counts[id.plant]; else bed.counts[id.plant] = count;
         });
@@ -97,6 +101,8 @@ clientside_callback(
     Output("bed-free", "children"),
     Output("bed-rows", "className"),
     Output("bed-trellis", "children"),
+    Output("starter-note", "children"),
+    Output("bed-side", "style"),
     Input("bed-store", "data"),
     Input("selected-plants-store", "data"),
     State("is-phone", "data"),
@@ -112,7 +118,7 @@ def draw_bed(bed, picked, is_phone):
     plan = plan_bed(width, length, [(name, spaces[name][bed["mode"]], needs_support[name], counts[name]) for name in names])
     squares = width * length
 
-    fit, fits = fit_sentence(plan, "Your picks" if picked else "The 20 starter plants")
+    fit, fits = fit_sentence(plan, "Your picks" if picked else f"The {len(names)} starter plants")
     drawing, numbered = draw(plan, width, length, names, is_phone)
     return (
         f"{squares} square{'' if squares == 1 else 's'}",
@@ -122,6 +128,9 @@ def draw_bed(bed, picked, is_phone):
         str(plan["free"]),
         "bed-rows numbered" if numbered else "bed-rows",
         support_sentence(plan, spaces, bed["mode"]),
+        "" if picked else STARTER_NOTE,
+        # About how tall the drawing is with its captions, so a deep bed can stay in view: see .bed-side
+        {"--tall": f"{math.ceil(width * square_size(width, length)) + 130}px"},
     )
 
 
@@ -131,7 +140,7 @@ def support_sentence(plan, spaces, mode):
         return ""
     held = list(dict.fromkeys(b["name"] for b in plan["blocks"] if spaces[b["name"]][mode]["supported"]))
     if mode == "up":
-        return (f"The green line along the north edge is a trellis. On it: {name_list(held)}." if held
+        return (f"The heavy line along the north edge is a trellis. On it: {name_list(held)}." if held
                 else "Nothing in this bed is on a trellis.")
     return (f"On their own stakes, cages or poles: {name_list(held)}. They can stand anywhere, but go north when they fit." if held
             else "Nothing in this bed needs a stake or cage.")
@@ -142,25 +151,47 @@ def fit_sentence(plan, who):
     def squares(n):
         return f"{n} square{'' if n == 1 else 's'}"
 
-    def names(trellis, too_big):
-        found = [p["name"] for p in plan["left_out"] if (p["trellis"], p["too_big"]) == (trellis, too_big)]
-        return name_list(found, 3) if found else ""
+    planted = {}
+    for block in plan["blocks"]:
+        planted[block["name"]] = planted.get(block["name"], 0) + block["plants"]
+
+    def some(p):
+        """'8 of 10 tomatoes'"""
+        return f"{planted[p['name']]} of {amount(planted[p['name']] + p['count'], p['name'])}"
+
+    def room(plants):
+        """'no room for kale', or 'room for only 1 of 2 broccoli' when some are planted"""
+        none = [p["name"] for p in plants if p["name"] not in planted]
+        part = [some(p) for p in plants if p["name"] in planted]
+        said = [f"no room for {name_list(none, 3)}"] if none else []
+        if part:
+            said.append(f"room for only {' and '.join(part[:2])}")
+        return " and ".join(said)
+
+    def left(trellis, too_big):
+        return [p for p in plan["left_out"] if (p["trellis"], p["too_big"]) == (trellis, too_big)]
 
     free, are = plan["free"], "is" if plan["free"] == 1 else "are"
     # Each limit is named on its own, because the answer to each is different
-    said = [text.format(names(*which)) for text, which in [
-        ("The trellis is too short for {}.", (True, True)),
-        ("The trellis is full, with no room for {}.", (True, False)),
-        ("This bed is too small for {}.", (False, True)),
-    ] if names(*which)]
-    no_room = names(False, False)
-    if no_room and plan["over"]:
-        said.append(f"The bed is also over by {squares(plan['over'])}." if said else f"{who} are over by {squares(plan['over'])}.")
-        if free:
-            said.append(f"{free} {are} still free, but not in the right shape for {no_room}.")
-    elif no_room:
-        said.append(f"There's also no room for {no_room}." if said else
-                    f"{squares(free)} {are} free, but this layout has no room for {no_room}.")
+    said = []
+    if too_long := left(True, True):
+        said.append(f"The trellis is too short for {name_list([p['name'] for p in too_long], 3)}.")
+    on_trellis = left(True, False)
+    for p in on_trellis:
+        if p["name"] in planted:
+            said.append(f"{some(p)} fit{'s' if planted[p['name']] == 1 else ''} on the trellis; {p['count']} do{'es' if p['count'] == 1 else ''}n't.")
+    if none := [p for p in on_trellis if p["name"] not in planted]:
+        said.append(f"There's no room left on the trellis for {name_list([p['name'] for p in none], 3)}.")
+    if too_big := left(False, True):
+        said.append(f"This bed is too small for {name_list([p['name'] for p in too_big], 3)}.")
+    if no_room := left(False, False):
+        if plan["over"]:
+            said.append(f"The bed is also over by {squares(plan['over'])}." if said else f"{who} are over by {squares(plan['over'])}.")
+            if free:
+                said.append(f"{free} {are} still free, but not in the right shape for {name_list([p['name'] for p in no_room], 3)}.")
+        else:
+            said.append(f"There's also {room(no_room)}." if said else
+                        f"{squares(free)} {are} free, but this layout has {room(no_room)}.")
     elif free and any(p["trellis"] for p in plan["left_out"]):
         said.append(f"{squares(free)} {are} free in the rest of the bed.")
     if said:
@@ -173,8 +204,13 @@ def fit_sentence(plan, who):
 def left_out_sentence(left_out):
     reasons = {}
     for plant in left_out:
-        reasons.setdefault(plant["reason"], []).append(f"{plant['count']} {in_prose(plant['name'])}")
+        reasons.setdefault(plant["reason"], []).append(amount(plant["count"], plant["name"]))
     return " ".join(f"Didn't fit ({reason}): {', '.join(plants)}." for reason, plants in reasons.items())
+
+
+def square_size(width, length):
+    """The most pixels a square takes on the screen."""
+    return min(90, 720 / length, 900 / width)
 
 
 def draw(plan, width, length, names, is_phone):
@@ -221,8 +257,8 @@ def draw(plan, width, length, names, is_phone):
     in_bed = {}
     for b in plan["blocks"]:
         in_bed[b["name"]] = in_bed.get(b["name"], 0) + b["plants"]
-    summary = ", ".join(f"{n} {in_prose(name)}" for name, n in in_bed.items()) or "nothing planted"
-    size = {"maxWidth": f"{math.floor(length * min(90, 720 / length, 900 / width))}px"}
+    summary = ", ".join(amount(n, name) for name, n in in_bed.items()) or "nothing planted"
+    size = {"maxWidth": f"{math.floor(length * square_size(width, length))}px"}
     drawing = [
         html.Div([html.Span("North, with a trellis" if trellis else "North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
         html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="img",
@@ -237,7 +273,7 @@ def draw(plan, width, length, names, is_phone):
         # A hover label is no use on a phone
         drawing.append(html.Details([
             html.Summary("What's in the squares too small to label"),
-            html.Ol([html.Li(f"Row {row} from the north: {', '.join(f'{n} {in_prose(name)}' for name, n in plants.items())}")
+            html.Ol([html.Li(f"Row {row} from the north: {', '.join(amount(n, name) for name, n in plants.items())}")
                      for row, plants in sorted(blank.items())]),
         ], className="bed-key"))
     return drawing, numbered

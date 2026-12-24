@@ -19,10 +19,10 @@ THEMES = ["Auto", "Light", "Dark"]
 
 GRID_THEME = f"""themeQuartz.withParams({{
     fontFamily: "'Instrument Sans', Arial, sans-serif", fontSize: 13, headerFontSize: 12, spacing: 5, cellHorizontalPadding: 5,
-    backgroundColor: '{COLORS["ground"]}', foregroundColor: '{COLORS["ink"]}', accentColor: '{COLORS["outside"]}',
+    backgroundColor: '{COLORS["ground"]}', foregroundColor: '{COLORS["ink"]}', accentColor: '{COLORS["ink"]}',
     headerBackgroundColor: '{COLORS["ground"]}', headerTextColor: '{COLORS["muted"]}', headerColumnResizeHandleDisplay: 'none',
     borderColor: '{COLORS["rule-light"]}', wrapperBorder: false, wrapperBorderRadius: 0, borderRadius: 0,
-    rowHoverColor: '{COLORS["rule-light"]}', selectedRowBackgroundColor: '{COLORS["outside-tint"]}', browserColorScheme: 'inherit'
+    rowHoverColor: '{COLORS["rule-light"]}', selectedRowBackgroundColor: '{COLORS["rule-light"]}', browserColorScheme: 'inherit'
 }})"""
 
 
@@ -182,15 +182,20 @@ def save_section(can_save):
     ], className="section save")
 
 
-def link_notice(replaced):
-    return html.P("This plan came from a link. It replaced the one saved in this browser.",
-                  className="caption link-notice", role="status") if replaced else None
+def notices(replaced, reset):
+    """One line for each thing that happened to the plan as it opened."""
+    said = []
+    if replaced:
+        said.append("This plan came from a link. It replaced the one saved in this browser.")
+    if reset:
+        said.append("Plant spacing has changed since this plan was saved, so each count was reset to fill its space once.")
+    return html.Div([html.P(line, className="caption link-notice") for line in said], role="status") if said else None
 
 
-def week_page(cities, plants, plan, is_phone, replaced, can_save):
+def week_page(cities, plants, plan, is_phone, notice, can_save):
     return [
         masthead("This week"),
-        link_notice(replaced),
+        notice,
         html.Main([
             lead(cities, plan["city"]),
             html.Section(id="six-weeks", className="section"),
@@ -223,11 +228,11 @@ def bed_row(name, count):
     ])
 
 
-def planner_page(plan, spaces, replaced, can_save):
+def planner_page(plan, spaces, notice, can_save):
     bed, shown = plan["bed"], bed_plants(plan["plants"])
     return [
         masthead("Planner"),
-        link_notice(replaced),
+        notice,
         html.Main([
             html.Section([
                 html.Div([
@@ -249,17 +254,19 @@ def planner_page(plan, spaces, replaced, can_save):
                     html.Strong("How the squares work"),
                     html.P("Each square is one foot. It holds one or more small plants, such as 16 carrots or 4 lettuces. A big plant takes several squares. "
                            "Tall plants go toward the north edge when they fit there, so they shade the rest less."),
-                    html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once."),
+                    html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once. "
+                           "Corn takes at least 4 squares in a block, so the wind can pollinate it."),
                     html.P(id="bed-trellis"),
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([
-                html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")]),
+                html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")], id="bed-side", className="bed-side"),
                 html.Div([
                     html.H2("In this bed"),
                     html.Ol([bed_row(name, bed["counts"].get(name, spaces[name]["start"])) for name in shown], id="bed-rows", className="bed-rows"),
                     html.P(id="count-help", className="caption over", role="alert"),
                     html.Div(["Free", html.Span(id="bed-free", className="total")], className="bed-free"),
+                    html.P(id="starter-note", className="caption"),
                     dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[name for name in spaces if name not in shown],
                                  searchable=True, className="add-plant"),
                     html.P(["Plants come from your picks on ", html.A("This week", href="/"), ". Change a count to see what fits, "
@@ -292,5 +299,6 @@ def layout():
         dcc.Store(id="city-store"),
         dcc.Store(id="selected-plants-store"),
         dcc.Store(id="bed-store"),
+        dcc.Store(id="counts-reset"),
         html.Div(opening_page(), id="page", className="page"),
     ])

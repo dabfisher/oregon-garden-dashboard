@@ -1,16 +1,17 @@
-"""Opens each tab 375px wide in a real browser: nothing may scroll sideways, and no
+"""Opens each tab 375px wide in real browsers: nothing may scroll sideways, and no
 text may be smaller than 12px. Also checks that a saved plan comes back, that a
-change is saved, and that a second open tab picks it up.
+change is saved, and that a second open tab picks it up. A second test checks a
+desktop window.
 
-Uses the Edge or Chrome already on the computer, so it needs no extra package.
-The page loads in a 375px frame, because browsers won't make a window that
-narrow. The frame measures the page and reports back to the test server.
-Run `python scripts/model.py` first.
+Each runs in three engines: Chromium (Chrome and Edge, using the one already on the
+computer), Firefox, and WebKit, which is what Safari is built on. That isn't the same
+as a real phone: there's no touch, no iOS and no small screen.
+Get the last two once with `python -m playwright install firefox webkit`, and run
+`python scripts/model.py` first.
 """
 
 import json
 import os
-import shutil
 import socket
 import subprocess
 import sys
@@ -18,30 +19,24 @@ import time
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from dashboard.theme import DARK, LIGHT  # noqa: E402
-BROWSERS = [
-    "google-chrome", "chromium", "chrome", "msedge",
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-]
 
 SERVER = r'''
 import sys
-from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from flask import request
 from dashboard.app import app
 
 @app.server.route("/phone-frame")
 def frame():
     return """<script>
-    localStorage.setItem("garden-plan", JSON.stringify({city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
+    localStorage.setItem("garden-plan", JSON.stringify({version: 2, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
         bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 2}}}));
     const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
+    const ACCENTS = """ + sys.argv[3] + """;
     </script>
     <iframe id=f src="/" style="width:375px;height:812px;border:0"></iframe>
     <iframe id=planner src="/planner" style="width:375px;height:812px;border:0"></iframe>
@@ -76,6 +71,10 @@ def frame():
                     small: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
                             && e.getClientRects().length && parseFloat(page.defaultView.getComputedStyle(e).fontSize) < 12)
                         .map(e => e.textContent.slice(0, 30)).slice(0, 5),
+                    colored: all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).filter(e => {
+                        const look = page.defaultView.getComputedStyle(e);
+                        return ACCENTS.includes(e.closest("svg") ? look.fill : look.color);
+                    }).map(e => e.textContent.slice(0, 30)).slice(0, 5),
                 };
             }
             const back = {picked: doc.getElementById("picked-plants").textContent,
@@ -108,10 +107,10 @@ def frame():
                     const page = inside("f"), look = e => e && page.defaultView.getComputedStyle(e);
                     return [look(page.body)?.backgroundColor, look(page.querySelector("#temperature-chart .js-line"))?.stroke];
                 };
-                setTimeout(() => type("Garlic", "1500"), 700);  // too many, so it stays 9
-                const send = (dark, about, themes) => fetch("/phone-result", {method: "POST", body: JSON.stringify({
+                setTimeout(() => type("Onion", "1500"), 700);  // too many, so it stays 9
+                const send = (dark, about, themes) => { window.result = {
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
-                    reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})});
+                    reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent}; };
                 // Then back to light, which redraws the charts without a reload
                 setTimeout(() => {
                     const from = Date.now(), wait = (done, next) => {
@@ -140,13 +139,15 @@ def frame():
         }, 200);
     }, 200);</script>"""
 
-@app.server.route("/phone-result", methods=["POST"])
-def result():
-    Path(sys.argv[3]).write_bytes(request.get_data())
-    return "ok"
-
 app.run(port=int(sys.argv[2]))
 '''
+
+
+def rgb(color):
+    return f"rgb({', '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})"
+
+
+ACCENTS = [rgb(colors[name]) for colors in (LIGHT, DARK) for name in ("frost", "soil", "outside")]
 
 
 def wait_for(check, seconds):
@@ -163,65 +164,118 @@ def answers(port):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
-    browser = next((path for name in BROWSERS if (path := shutil.which(name))), None)
-    if not browser:
-        # GitHub's machines have Chrome, so a skip there would hide a lost check
-        assert not os.environ.get("CI"), "no browser found"
-        pytest.skip("needs Edge or Chrome")
-
+@pytest.fixture(scope="module")
+def address(app_folder):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    result = tmp_path / "result.json"
     # WEB_CONCURRENCY=2 skips the startup rebuild, forecast refresh and scheduler
     server = subprocess.Popen(
-        [sys.executable, "-c", SERVER, str(ROOT), str(port), str(result)],
+        [sys.executable, "-c", SERVER, str(ROOT), str(port), json.dumps(ACCENTS)],
         cwd=app_folder, env={**os.environ, "WEB_CONCURRENCY": "2"},
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    window = None
     try:
         assert wait_for(lambda: answers(port), 30), "the app didn't start"
-        window = subprocess.Popen(
-            [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run",
-             "--hide-scrollbars",  # phones draw them over the page; desktops take 15px
-             f"--user-data-dir={tmp_path / 'profile'}", f"http://127.0.0.1:{port}/phone-frame"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        assert wait_for(lambda: result.exists() and result.stat().st_size, 60), "the browser never reported"
-        time.sleep(0.2)
-        page = json.loads(result.read_text())
-        assert page["ready"], "the page didn't finish loading"
-        assert len(page["pages"]) == 3
-        for name, found in page["pages"].items():
-            assert found["width"] <= 375, f"{name} is too wide: {found}"
-            assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
-            assert found["oneLine"], f"{name}: the theme isn't on the same line as the tabs"
-            assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
-        # Chrome on Linux rounds the column widths up by 1px
-        assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
-
-        plan = {"city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
-        assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
-        assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
-        assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
-        assert page["reloaded"], "the second tab kept its old plan"
-        assert page["bed"] == {"width": 6, "length": 8, "mode": "up", "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
-        assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
-        assert page["help"].endswith("Garlic is still 9.")
-        assert page["squares"] == "48 squares"
-        assert page["theme"] == ["dark"] * 5, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
-
-        def rgb(color):
-            return f"rgb({', '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})"
-
-        high = "ink"  # the temperature chart's first line
-        assert page["about"] == rgb(DARK["ground"]), "another open tab isn't drawn in the dark colors"
-        assert page["drawn"] == [rgb(DARK["ground"]), rgb(DARK[high])], "a reload lost the dark colors"
-        assert page["switched"] == [rgb(LIGHT["ground"]), rgb(LIGHT[high])], "the page or its charts didn't switch back"
+        yield f"http://127.0.0.1:{port}"
     finally:
-        for process in (window, server):
-            if process:
-                process.terminate()
-                process.wait(10)
+        server.terminate()
+        server.wait(10)
+
+
+def launch(playwright, engine):
+    if engine != "chromium":
+        return getattr(playwright, engine).launch()
+    try:
+        return playwright.chromium.launch(channel="chrome")
+    except Error:
+        return playwright.chromium.launch(channel="msedge")
+
+
+@pytest.fixture(scope="module", params=["chromium", "firefox", "webkit"])
+def browser(request):
+    with sync_playwright() as playwright:
+        try:
+            opened = launch(playwright, request.param)
+        except Error as error:
+            # GitHub's machines have all three, so a skip there would hide a lost check
+            assert not os.environ.get("CI"), error
+            pytest.skip(f"{request.param} isn't installed: python -m playwright install {request.param}")
+        yield opened
+        opened.close()
+
+
+def test_page_fits_and_reads_on_a_phone(address, browser):
+    window, errors = browser.new_page(), []
+    window.on("pageerror", lambda error: errors.append(str(error)))
+    window.goto(f"{address}/phone-frame")
+    try:
+        window.wait_for_function("window.result", timeout=100000)  # its own waits add up to 86 seconds at most
+    except Error:
+        pytest.fail(f"the page never finished its checks. Its errors: {errors}")
+    page = window.evaluate("window.result")
+    window.context.close()
+    assert page["ready"], "the page didn't finish loading"
+    assert len(page["pages"]) == 3
+    for name, found in page["pages"].items():
+        assert found["width"] <= 375, f"{name} is too wide: {found}"
+        assert found["wide"] == [], f"{name} is cut off on the right: {found['wide']}"
+        assert found["oneLine"], f"{name}: the theme isn't on the same line as the tabs"
+        assert found["colored"] == [], f"{name} has words in an accent color: {found['colored']}"
+        assert found["small"] == [], f"{name} has text smaller than 12px: {found['small']}"
+    # Chrome on Linux rounds the column widths up by 1px
+    assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
+
+    plan = {"version": 2, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
+    assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
+    assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
+    assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
+    assert page["reloaded"], "the second tab kept its old plan"
+    assert page["bed"] == {"width": 6, "length": 8, "mode": "up", "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
+    assert len(page["added"]) == 19 and page["added"][-1] == "Dahlia"
+    assert page["help"].endswith("Onion is still 9.")
+    assert page["squares"] == "48 squares"
+    assert page["theme"] == ["dark"] * 5, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
+
+    high = "ink"  # the temperature chart's first line
+    assert page["about"] == rgb(DARK["ground"]), "another open tab isn't drawn in the dark colors"
+    assert page["drawn"] == [rgb(DARK["ground"]), rgb(DARK[high])], "a reload lost the dark colors"
+    assert page["switched"] == [rgb(LIGHT["ground"]), rgb(LIGHT[high])], "the page or its charts didn't switch back"
+
+
+def test_planner_on_a_desktop(address, browser):
+    """The bed stays in view beside a long list, and a plan from before the spacing change opens well."""
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{address}/about")
+    page.evaluate("""localStorage.setItem("garden-plan", JSON.stringify({city: "Bend",
+        plants: ["Basil", "Beet", "Broccoli", "Carrot", "Garlic", "Kale", "Lettuce", "Onion", "Pea", "Pepper", "Potato", "Radish",
+                 "Spinach", "Sweet Corn", "Thyme", "Tomato"], bed: {width: 4, length: 8, counts: {Carrot: 3}}}))""")
+
+    page.goto(f"{address}/planner")
+    page.wait_for_selector(".block")
+    count = page.locator(".bed-rows li", has_text="Carrot").locator("input")
+    assert count.input_value() == "16"
+    assert page.locator(".link-notice").inner_text().endswith("each count was reset to fill its space once.")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 2")
+    page.reload()
+    page.wait_for_selector(".block")
+    assert page.locator(".link-notice").count() == 0, "the note about the counts is shown once"
+
+    count.fill("40")
+    page.wait_for_function("document.querySelector('.block[title=\"Carrot, 8\"]')")
+    page.get_by_text("Grow up: on a trellis").click()
+    page.wait_for_selector(".trellis")
+    chosen = page.locator("#spacing .selected")
+    look = chosen.evaluate("e => [e.innerText.trim(), getComputedStyle(e).fontWeight, getComputedStyle(e).color, getComputedStyle(document.body).color]")
+    assert look[:2] == ["Grow up: on a trellis", "600"] and look[2] == look[3], "the choice should be bold ink"
+
+    page.locator(".bed-rows li").last.scroll_into_view_if_needed()
+    page.evaluate("window.scrollTo(0, document.querySelector('.bed-rows').getBoundingClientRect().bottom + scrollY - 600)")
+    page.wait_for_timeout(200)
+    box = page.locator(".bed-grid").bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= 800, f"the bed scrolled out of view: {box}"
+    assert page.evaluate("document.documentElement.scrollWidth") <= 1280
+    assert errors == []
+    context.close()

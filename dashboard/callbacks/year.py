@@ -91,9 +91,7 @@ def update_year(city, selected_plants):
     soil = con.execute("""
         SELECT date, avg_shallow_soil_temp FROM daily_data WHERE city = ? ORDER BY date
     """, [city]).fetchall()
-    safe, fall = con.execute("""
-        SELECT late_spring_frost, avg_first_freeze_10yr FROM frost_dates WHERE city = ?
-    """, [city]).fetchone()
+    safe, fall, *_ = helpers.frost(con, city)
     con.close()
 
     year = soil[0][0].year
@@ -107,11 +105,12 @@ def update_year(city, selected_plants):
 
     band = html.Div([
         html.Div(className="frost-likely", style={"left": 0, "width": f"{at(safe):.2f}%"}),
-        html.Div(className="frost-likely", style={"left": f"{at(fall):.2f}%", "right": 0}),
+        # No fall shading where many falls have no freeze: see helpers.frost
+        html.Div(className="frost-likely", style={"left": f"{at(fall):.2f}%", "right": 0}) if fall else None,
         html.Div(day(safe), className="frost-date spring", style={"left": f"{at(safe):.2f}%"}),
         # Inside the shading where it fits (Bend), so on a phone the labels don't collide
         html.Div(day(fall), className="frost-date", style=(
-            {"left": f"{at(fall):.2f}%"} if at(fall) < 80 else {"right": f"{100 - at(fall):.2f}%"})),
+            {"left": f"{at(fall):.2f}%"} if at(fall) < 80 else {"right": f"{100 - at(fall):.2f}%"})) if fall else None,
         html.Div(className="soil-curve", style={"maskImage": soil_curve(soil), "WebkitMaskImage": soil_curve(soil)}, role="img", **{"aria-label": (
             f"Average soil temperature through the year: lowest {min(t for _, t in soil):.0f}°F, "
             f"highest {peak:.0f}°F in {warmest:%B}")}),

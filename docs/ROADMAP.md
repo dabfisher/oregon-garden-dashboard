@@ -33,6 +33,7 @@ Tabs, a plan saved in the browser, shared links, and a bed planner. What changed
 - [x] Spacing from named sources: [SPACING.md](SPACING.md).
 - [x] "Grow up": climbers on a trellis along the north edge, or free-standing on stakes and cages. Saved and shared with the bed.
 - [x] Dark mode: Auto, Light or Dark, in the masthead.
+- [x] Polish: clearer messages, corn in blocks, blue only for frost, versioned plans, and browser tests in Firefox and WebKit.
 
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)
 Nothing gets built in this phase until Danny approves a written plan. Draft: [PHASE4_PLAN.md](PHASE4_PLAN.md).
@@ -41,6 +42,7 @@ Decided 2026-12-23:
 - **Warehouse:** BigQuery, on the free sandbox or free tier.
 - **Local and CI engine:** DuckDB stays. The same dbt models run on both (`dbt-duckdb`, `dbt-bigquery`).
 - **More cities:** expanding to about 40 PNW cities happens here, because about 50 MB of history is too big to commit as CSVs.
+- **Soil data:** USDA NRCS SSURGO through Soil Data Access (free, SQL over HTTP). Load map units, components and horizons; show the dominant soils for each city (texture, drainage, pH) and a lookup by address. Strong fit for the dbt models.
 
 Orchestration (Airflow or Dagster) comes after Phase 4.
 
