@@ -304,3 +304,6 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
     .guide-text table { font-size: 13px; }
     .guide-text th, .guide-text td { padding-right: 8px; overflow-wrap: break-word; hyphens: auto; }
 }
+@media (max-width: 374px) {
+    .masthead nav { gap: 9px; white-space: nowrap; }
+}

@@ -17,7 +17,7 @@ An **in-ground bed** is your own soil, loosened and improved with compost where 
 | | Raised bed | In the ground |
 |---|---|---|
 | **Cost** | Higher: a frame, and soil to fill it | Far lower to start |
-| **Setup work** | Build, fill and level | Loosen the soil and mix in compost |
+| **Setup work** | Build, fill and level | Loosen the soil and add compost |
 | **Spring soil** | Warms sooner | Warms later |
 | **Drainage** | Better | Depends on your soil |
 | **Watering** | More often | Less often |
@@ -29,7 +29,7 @@ The cost, water and weed rows follow the [University of Georgia's comparison](ht
 
 > **How long frames last**
 >
-> Cedar and juniper resist rot better than most woods. New pine has a very short life touching soil. Galvanized steel can go 50 years without rusting.
+> Cedar and juniper resist rot somewhat better than other woods, says OSU's guide for educators. New pine has a very short life touching soil ([University of Georgia](https://openscholar.uga.edu/record/21820/files/C%201027-5_1.pdf)). Galvanized steel can resist rust for 50 years or more (University of Minnesota).
 
 ## Choose raised beds when
 
@@ -47,9 +47,9 @@ The cost, water and weed rows follow the [University of Georgia's comparison](ht
 
 ## In Oregon
 
-**Willamette Valley.** Ice Age floods left clay in parts of the valley ([OSU, clay soil](https://extension.oregonstate.edu/news/clay-soil-challenges-solutions-oregon-gardeners)). Clay is sticky when wet, hard when dry, and slow to drain. It also holds nutrients far better than sand, so it's worth improving. Wait to dig until a handful squeezed together doesn't form a hard lump ([OSU, Growing Your Own](https://extension.oregonstate.edu/sites/extd8/files/documents/57811/growing-your-ownedr2small.pdf)).
+**Willamette Valley.** Ice Age floods left clay in parts of the valley ([OSU, clay soil](https://extension.oregonstate.edu/news/clay-soil-challenges-solutions-oregon-gardeners)). Clay is sticky when wet, hard when dry, and slow to drain. It also holds nutrients far better than sand, so it's worth improving. For clay, that page says to spread 2 to 3 inches of compost on top, not dig it in. OSU's raised bed guide does mix it in when you first build a bed. Wait to dig until a handful squeezed together doesn't form a hard lump ([OSU, Growing Your Own](https://extension.oregonstate.edu/sites/extd8/files/documents/57811/growing-your-ownedr2small.pdf)).
 
-**Spring planting.** Raised beds help most here. Better drainage lets the soil warm faster, so you can plant sooner.
+**Spring planting.** Raised beds help here. Better drainage lets the soil warm faster, so you can plant sooner.
 
 **Summer.** The same bed dries out faster than clay soil, and the taller it is, the more often it needs water. Soaker hoses or drip lines suit it well. The [watering guide](/guides/watering-drip-sprinklers-hand) compares the methods.
 
@@ -61,7 +61,7 @@ The cost, water and weed rows follow the [University of Georgia's comparison](ht
 
 ## How big to make a bed
 
-- **Width:** 4 feet at most if you can reach in from both sides, or 2 feet from one side ([OSU handout](https://extension.oregonstate.edu/sites/extd8/files/documents/12281/raisedbed.pdf)). The Central Oregon guide allows up to 6 feet for deep beds, but check that you can reach the middle.
+- **Width:** 4 feet at most if you can reach in from both sides, or 2 feet from one side ([OSU handout](https://extension.oregonstate.edu/sites/extd8/files/documents/12281/raisedbed.pdf)). Minnesota allows 5 feet, or 2.5 from one side, and the Central Oregon guide up to 6 for deep beds. Check that you can reach the middle.
 - **Depth:** 8 to 9 inches of loose soil is enough for the roots of most vegetables.
 - **Length:** whatever fits. Brace a frame longer than 6 feet or taller than 18 inches, because wet soil pushes the boards out.
 - **Fill:** in an ordinary bed, keep at least a third of the mix native soil. For beds 18 inches or deeper, the Central Oregon guide says to skip native soil, because it packs down.

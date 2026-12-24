@@ -25,19 +25,29 @@ clientside_callback(
             canSave = true;
             saved = JSON.parse(localStorage.getItem("garden-plan"));
         } catch (e) {}
-        window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+        // A guide doesn't show the plan, and a reload would lose the reader's place
+        const guide = /^\\/guides(\\/|$)/.test(location.pathname);
+        window.addEventListener("pageshow", e => { if (e.persisted && !guide) location.reload(); });
         // Not when only the theme changed: page.py shows that without a reload
         const plan = text => { const {city, plants, bed} = window.gardenTheme.read(text); return JSON.stringify([city, plants, bed]); };
-        // Nor on a guide: it doesn't show the plan, and a reload would lose the reader's place
-        if (!location.pathname.startsWith("/guides")) window.addEventListener("storage", e => {
+        if (!guide) window.addEventListener("storage", e => {
             if (e.key === "garden-plan" && plan(e.oldValue) !== plan(e.newValue)) location.reload();
         });
+        // A guide links to /#rain. The page fills in after the browser has looked for that spot,
+        // so stay on it while the page grows, until the reader does something.
+        if (location.hash === "#rain") {
+            const follow = new ResizeObserver(() => document.getElementById("rain")?.scrollIntoView());
+            follow.observe(document.body);
+            const stop = () => follow.disconnect();
+            for (const act of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(act, stop, {once: true, passive: true});
+            setTimeout(stop, 15000);
+        }
         // Dash's copy control is a plain div, so give it a button's keys
         document.addEventListener("keydown", e => {
             if (e.target.id === "copy-link" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); }
         });
         if (location.pathname.startsWith("/planner")) document.title = "Planner: The Garden Almanac";
-        if (location.pathname.startsWith("/guides")) document.title = "Guides: The Garden Almanac";
+        if (guide) document.title = "Guides: The Garden Almanac";
         const opened = {path: location.pathname, address: location.origin + location.pathname,
                         query: location.search, saved: saved, canSave: canSave};
         if (location.search) history.replaceState(null, "", location.pathname);
@@ -191,21 +201,4 @@ clientside_callback(
     }""",
     Output("guide-title", "data"),
     Input("guide-title", "data"),
-)
-
-# A guide links to the rain at /#rain. The server fills the page in after the browser has
-# looked for that spot, so go there again until everything above it is in place.
-clientside_callback(
-    """function(...sections) {
-        if (location.hash === "#rain" && !window.rainShown) {
-            window.rainShown = sections.every(Boolean);
-            requestAnimationFrame(() => document.getElementById("rain").scrollIntoView());
-        }
-        return window.dash_clientside.no_update;
-    }""",
-    Output("rain", "title"),
-    Input("rain", "children"),
-    Input("briefing", "children"),
-    Input("six-weeks", "children"),
-    Input("year", "children"),
 )

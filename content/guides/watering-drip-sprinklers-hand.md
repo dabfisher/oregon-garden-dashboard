@@ -18,8 +18,8 @@ For raised beds and rows of big plants, use soaker hoses or drip lines: they use
 
 | | Drip or soaker | Sprinkler | By hand |
 |---|---|---|---|
-| **Water used** | Least | Most | In between, if you aim well |
-| **Evenness** | Even along the line, dry between lines | Wide, but wind and tall plants leave gaps | Up to you |
+| **Water used** | Least | Most: some goes to paths, wind and heat | Little waste, if you aim well |
+| **Evenness** | Drip is even along the line, soaker hoses less so; both leave dry soil between lines | Wide, but wind and tall plants leave gaps | Up to you |
 | **Wet leaves** | No | Yes, so more disease | No, if you aim low |
 | **Cost and work** | Drip costs most to set up; soaker hoses cost less | Easiest and cheapest to set up | A hose or can, and your time |
 | **Best for** | Raised beds, rows, big plants | Lawns, large areas | Seeds, pots, small patches |
@@ -40,7 +40,7 @@ How much does drip save? Sources differ. [Colorado State](https://extension.colo
 
 **Not worth it:**
 
-- Seedbeds, and densely sown carrots or lettuce. Small seeds need light water once or twice a day until they're up ([OSU, Vegetable Gardening in Oregon](https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon)), and drip can leave dry gaps between lines. Colorado State does suggest tubing with close-set emitters for plants that grow close together, so you could switch once they're growing.
+- Seedbeds, and densely sown carrots or lettuce. Small seeds need light, frequent water, as often as once or twice a day, until the seedlings are well established ([OSU, Vegetable Gardening in Oregon](https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon)). Drip can leave dry gaps between lines. Colorado State does suggest tubing with close-set emitters for plants that grow close together, so you could switch once they're growing.
 - Lawns. A sprinkler may be the only practical choice.
 - A few pots you already water by hand. Drip does work on pots, so it can pay off if you have many.
 
@@ -54,11 +54,11 @@ Clay also takes water in slowly. If water runs off, water at a slower rate.
 
 ## In Oregon
 
-**West of the Cascades,** summers are dry. Portland averages about 0.4 inches of rain in July, 0.6 in August and 2 in September (1996 to 2025, from the same weather history this almanac uses). OSU says vegetables need about 1 inch a week from April to September, so July and August are nearly all up to you.
+**West of the Cascades,** summers are dry. Portland averages about 0.4 inches of rain in July, 0.6 in August and 2 in September (1996 to 2025, from Open-Meteo, the weather service this almanac uses). OSU says vegetables need about 1 inch a week from April to September, so July and August are nearly all up to you.
 
-**East of the Cascades,** much of the soil is sandy. OSU's [Central Oregon guide](https://extension.oregonstate.edu/catalog/pub/em9128?reference=catalog) says drip lines work well in raised beds there, but recommends micro-sprays over drip emitters, because they wet sandy soil more evenly. They lose a little more water than drip.
+**East of the Cascades,** much of the soil is sandy. OSU's [Central Oregon guide](https://extension.oregonstate.edu/catalog/pub/em9128?reference=catalog) says drip lines work well in raised beds there, but recommends micro-sprays over drip emitters, because they wet sandy soil more evenly. They use more water than drip.
 
-**From November to February,** this almanac doesn't ask you to water. Most of the rain west of the Cascades falls between October and March. Pots under a roof still need checking.
+**From November to February,** this almanac doesn't ask you to water. Most of the rain west of the Cascades falls between October and March.
 
 > **The 1-inch line**
 >
@@ -66,7 +66,7 @@ Clay also takes water in slowly. If water runs off, water at a slower rate.
 
 ## How much
 
-Give 1 to 1.5 inches at a time, about every seven days in dry weather. That's OSU's advice for most gardens. On sandy soil, the [University of Minnesota](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/watering-the-vegetable-garden) suggests half an inch twice a week. Under a sprinkler, set out a few cans to measure it.
+Give 1 to 1.5 inches at a time, about every seven days in dry weather. That's [OSU's advice](https://extension.oregonstate.edu/catalog/ec-871-vegetable-gardening-oregon); its educators' guide allows up to 2 inches a week. On sandy soil, the [University of Minnesota](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/watering-the-vegetable-garden) suggests half an inch twice a week. Under a sprinkler, set out a few cans to measure it.
 
 ## Sources
 

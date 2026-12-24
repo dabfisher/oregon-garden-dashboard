@@ -19,11 +19,15 @@ A new Guides tab with an index and two finished guides. Each guide is one Markdo
 ## Where the sources disagree
 - **How much drip saves:** Illinois says 30 to 50 percent, Massachusetts up to 80. The guide gives both.
 - **Drip in Central Oregon:** OSU's guide there prefers micro-sprays in sandy soil. The brief said drip suits dry summers east of the Cascades, so the guide says it does, with that caution.
-- **Bed width:** 4 feet in most OSU guides, up to 6 for deep beds in Central Oregon's.
+- **Bed width:** 4 feet in most OSU guides, 5 in Minnesota's, and up to 6 for deep beds in Central Oregon's.
+- **Compost in clay:** OSU's clay page says to leave it on top; its raised bed guide mixes it in. The guide gives both.
 - **Heat in fall:** one OSU guide says raised beds stay warm longer; another says they cool faster.
 
 ## Not sure about
-- **Densely sown carrots and lettuce:** no Extension page I found says outright that drip doesn't suit them. The guide gives the reason instead: OSU says small seeds need light water once or twice a day.
+- **Densely sown carrots and lettuce:** no Extension page I found says outright that drip doesn't suit them. The guide gives the reason instead: OSU says small seeds need water as often as once or twice a day.
 - **How long a frame lasts:** I found no Extension number for wood, so the guide gives none.
 - **Portland's summer rain** is my own average from Open-Meteo, 1996 to 2025.
 - No gardener has reviewed either guide.
+
+## What the reviewer found
+It checked every claim against its source. Two contradicted theirs: soaker hoses don't water evenly along their length, and seedbeds need frequent water until seedlings are established, not just until they're up. Six more were stronger than their sources. All are fixed, along with a missing guide link when there's no rain data.
