@@ -67,6 +67,9 @@ body .dash-dropdown-option { box-shadow: none; padding: 6px 14px; }
 body .dash-dropdown-option:hover, body .dash-dropdown-option:focus-within { background: var(--rule-light); }
 body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has(input:checked) { font-weight: 600; }
 
+body .dash-dropdown-option:has(.menu-heading) { cursor: default; padding-top: 10px; background: none; }
+.menu-heading { font: 12px/1.4 var(--sans); color: var(--muted); }
+
 /* 3. Briefing */
 .briefing p { margin-top: 16px; font-size: 24px; max-width: 680px; }
 .briefing p:first-child { margin-top: 28px; }

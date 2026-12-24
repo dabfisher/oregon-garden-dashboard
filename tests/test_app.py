@@ -162,6 +162,18 @@ def test_every_callback_works(client, city, is_phone):
     assert empty == []
 
 
+def test_city_menu_is_grouped_by_state(client):
+    """Kuna must sit under Idaho, and a heading can't be picked."""
+    from dashboard.layout import STATES, city_options
+    table = pd.read_csv(ROOT / "data" / "cities.csv").sort_values("city")
+    assert set(table["state"]) <= set(STATES), "a new state needs a name, or its cities won't be in the menu"
+    options = city_options(dict(zip(table["city"], table["state"])))
+    names = [getattr(o["label"], "children", o["label"]) for o in options]
+    assert names == [
+        "Oregon", "Astoria", "Bend", "Eugene", "Helvetia", "Hood River", "Medford", "Portland", "Idaho", "Kuna"]
+    assert [name for name, o in zip(names, options) if o.get("disabled")] == ["Oregon", "Idaho"]
+
+
 def test_small_text_is_readable():
     """4.5 to 1 is the accessibility standard (WCAG AA) for small text. Each text
     color is checked on every background it's used on, in both themes."""
