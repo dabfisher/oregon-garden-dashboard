@@ -29,6 +29,7 @@ KEY_COLUMNS = {
     "sun_times": ["city", "date"],
     "plants": ["plant_id", "growing_season", "harvest_type", "planting_pattern"],
     "plant_spacing": ["plant_id", "ground_per_sq_ft", "confidence", "notes"],
+    "plant_water": ["plant_id", "water_need", "confidence", "notes"],
     "six_weeks_weather": ["city", "date"],
     "irrigation_tracker": ["city", "week_start"],
     "avg_temp_daily": ["city", "date"],
