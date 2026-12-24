@@ -186,7 +186,8 @@ footer = html.Footer([
         "Weather data by ", html.A("Open-Meteo.com", href="https://open-meteo.com"),
         " (", html.A("CC BY 4.0", href="https://creativecommons.org/licenses/by/4.0/"), ") · Powered by ",
         html.A("SunriseSunset.io", href="https://sunrisesunset.io"),
-        " · Planting rules from ", html.A("OSU Extension", href="https://extension.oregonstate.edu"), " guides",
+        " · Planting rules from university Extension guides: ", html.A("OSU", href="https://extension.oregonstate.edu"),
+        " and ", html.A("University of Idaho", href="https://www.uidaho.edu/extension"),
     ]),
     html.Div([html.A("How this works", href="/about"), " · ", html.A("Source on GitHub", href=GITHUB)]),
 ], className="footer")

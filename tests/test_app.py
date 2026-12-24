@@ -954,7 +954,7 @@ def test_credits(client):
     """Both data providers require a credit with a link."""
     layout = str(tab(client))
     for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
-                 "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
+                 "https://extension.oregonstate.edu", "https://www.uidaho.edu/extension", "https://github.com/dabfisher/oregon-garden-dashboard"]:
         assert link in layout
 
 

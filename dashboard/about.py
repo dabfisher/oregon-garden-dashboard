@@ -29,7 +29,7 @@ BODY = f"""
 <li><strong>Fall crops.</strong> Lettuce, broccoli and others get a second window after the summer heat. Garlic goes in during fall for next year.</li>
 <li><strong>This week's forecast</strong> never changes the season. It only adds a warning when a freeze is coming.</li>
 </ul>
-<p>Most of the rules follow Oregon State University Extension planting guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from OSU's.</p>
+<p>Most of the rules follow <a href="https://extension.oregonstate.edu">Oregon State University Extension</a> planting guides. Kuna's dates were checked against <a href="https://www.uidaho.edu/extension">University of Idaho Extension</a> guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from the guides.</p>
 </section>
 
 <section>
@@ -114,7 +114,7 @@ def about_page():
     <footer class="footer">
         <div>Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) ·
             Powered by <a href="https://sunrisesunset.io">SunriseSunset.io</a> ·
-            Planting rules from <a href="https://extension.oregonstate.edu">OSU Extension</a> guides</div>
+            Planting rules from university Extension guides: <a href="https://extension.oregonstate.edu">OSU</a> and <a href="https://www.uidaho.edu/extension">University of Idaho</a></div>
         <div><a href="{GITHUB}">Source on GitHub</a></div>
     </footer>
 </div>
