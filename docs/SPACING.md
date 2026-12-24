@@ -16,6 +16,8 @@ It replaces `square_feet_needed` in `plants.csv`, which is **deprecated**: nobod
 
 For a sourced or derived plant, `confidence` describes the ground count. Its trellis count usually comes from a chart too. The exceptions are squash and melons (see below), sweet pea (same as its ground count), and berries and grapes (worked out from row length).
 
+**One phrase in `notes` changes the layout:** a plant whose note says "so it pollinates" (the four corns) is always planned as a block of at least 4 squares.
+
 ## Which source wins
 1. **Square foot charts,** which follow Mel Bartholomew's method: UC Master Gardeners first, then Kentucky, Wisconsin and Washington State Extension. Phipps Conservatory, a botanic garden and not an Extension service, fills one gap.
 2. **Oregon State Extension** for spacing in inches: EC 871 for vegetables, and its berry and grape guides.

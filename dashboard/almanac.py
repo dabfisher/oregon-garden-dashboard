@@ -33,9 +33,14 @@ def plants_shown(selected):
     return selected or COMMON_PLANTS
 
 
+# All 20 need 34 squares and the first bed has 32, so these wait. They share the least of
+# the season with the rest: garlic is planted in fall, and spinach is over by summer.
+NOT_IN_FIRST_BED = ["Garlic", "Spinach"]
+
+
 def bed_plants(picked):
-    """The same plants, in the order the Planner lists them."""
-    return picked or sorted(COMMON_PLANTS)
+    """The plants in the Planner, in the order it lists them."""
+    return picked or sorted(set(COMMON_PLANTS) - set(NOT_IN_FIRST_BED))
 
 
 def in_prose(name):

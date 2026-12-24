@@ -6,14 +6,18 @@ import math
 from dash import ALL, callback, clientside_callback, html, Input, Output, State
 
 from dashboard import helpers
-from dashboard.almanac import amount, bed_plants, name_list
+from dashboard.almanac import COMMON_PLANTS, NOT_IN_FIRST_BED, amount, bed_plants, name_list
 from dashboard.planner import plan_bed
+
+
+STARTER_NOTE = (f"{len(NOT_IN_FIRST_BED)} more of the starter plants don't fit when all {len(COMMON_PLANTS)} grow without supports in a 4 by 8 bed: "
+                "garlic, which is planted in fall, and spinach, which is over by summer. You can add them here.")
 
 
 # ── Adding a plant ────────────────────────────────────────────────────────────
 # Done in the browser, and only adds one row. When the server rebuilt the list, a
 # count typed while it was working was lost. Before anything is picked, adding one
-# to the 20 starter plants picks all 21, so nothing on the screen disappears.
+# to the starter plants picks them all, so nothing on the screen disappears.
 clientside_callback(
     """function(name, picked, options, spaces, row, starters) {
         const same = window.dash_clientside.no_update;
@@ -60,7 +64,7 @@ clientside_callback(
                 if (!empty) kept.push(`${id.plant} is still ${before}.`);
             }
             each.push(space.per > 1 ? `${space.per}/sq ft` : `× ${block} sq ft`);
-            totals.push(String(Math.ceil(count / space.per) * block));
+            totals.push(String(count ? Math.max(Math.ceil(count / space.per), space.together) * block : 0));
             // The starting count is worked out again each time, so it isn't kept
             if (count === start) delete bed.counts[id.plant]; else bed.counts[id.plant] = count;
         });
@@ -97,6 +101,7 @@ clientside_callback(
     Output("bed-free", "children"),
     Output("bed-rows", "className"),
     Output("bed-trellis", "children"),
+    Output("starter-note", "children"),
     Input("bed-store", "data"),
     Input("selected-plants-store", "data"),
     State("is-phone", "data"),
@@ -112,7 +117,7 @@ def draw_bed(bed, picked, is_phone):
     plan = plan_bed(width, length, [(name, spaces[name][bed["mode"]], needs_support[name], counts[name]) for name in names])
     squares = width * length
 
-    fit, fits = fit_sentence(plan, "Your picks" if picked else "The 20 starter plants")
+    fit, fits = fit_sentence(plan, "Your picks" if picked else f"The {len(names)} starter plants")
     drawing, numbered = draw(plan, width, length, names, is_phone)
     return (
         f"{squares} square{'' if squares == 1 else 's'}",
@@ -122,6 +127,7 @@ def draw_bed(bed, picked, is_phone):
         str(plan["free"]),
         "bed-rows numbered" if numbered else "bed-rows",
         support_sentence(plan, spaces, bed["mode"]),
+        "" if picked else STARTER_NOTE,
     )
 
 

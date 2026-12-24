@@ -19,8 +19,8 @@ def today():
 
 def plant_spaces(con):
     """{name: its space in each planner mode} for every plant, from A to Z."""
-    return {name: spaces(ground, vertical) for name, ground, vertical in con.execute("""
-        SELECT common_name, ground_per_sq_ft, vertical_per_sq_ft
+    return {name: spaces(*counts) for name, *counts in con.execute("""
+        SELECT common_name, ground_per_sq_ft, vertical_per_sq_ft, notes LIKE '%so it pollinates%'
         FROM plants JOIN plant_spacing USING (plant_id) ORDER BY common_name
     """).fetchall()}
 

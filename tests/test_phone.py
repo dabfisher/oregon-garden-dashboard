@@ -108,7 +108,7 @@ def frame():
                     const page = inside("f"), look = e => e && page.defaultView.getComputedStyle(e);
                     return [look(page.body)?.backgroundColor, look(page.querySelector("#temperature-chart .js-line"))?.stroke];
                 };
-                setTimeout(() => type("Garlic", "1500"), 700);  // too many, so it stays 9
+                setTimeout(() => type("Onion", "1500"), 700);  // too many, so it stays 9
                 const send = (dark, about, themes) => fetch("/phone-result", {method: "POST", body: JSON.stringify({
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
                     reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent})});
@@ -208,8 +208,8 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
         assert page["reloaded"], "the second tab kept its old plan"
         assert page["bed"] == {"width": 6, "length": 8, "mode": "up", "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
-        assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
-        assert page["help"].endswith("Garlic is still 9.")
+        assert len(page["added"]) == 19 and page["added"][-1] == "Dahlia"
+        assert page["help"].endswith("Onion is still 9.")
         assert page["squares"] == "48 squares"
         assert page["theme"] == ["dark"] * 5, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
 

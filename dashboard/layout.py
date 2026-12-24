@@ -249,7 +249,8 @@ def planner_page(plan, spaces, replaced, can_save):
                     html.Strong("How the squares work"),
                     html.P("Each square is one foot. It holds one or more small plants, such as 16 carrots or 4 lettuces. A big plant takes several squares. "
                            "Tall plants go toward the north edge when they fit there, so they shade the rest less."),
-                    html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once."),
+                    html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once. "
+                           "Corn takes at least 4 squares in a block, so the wind can pollinate it."),
                     html.P(id="bed-trellis"),
                 ], className="note"),
             ], className="lead with-note"),
@@ -260,6 +261,7 @@ def planner_page(plan, spaces, replaced, can_save):
                     html.Ol([bed_row(name, bed["counts"].get(name, spaces[name]["start"])) for name in shown], id="bed-rows", className="bed-rows"),
                     html.P(id="count-help", className="caption over", role="alert"),
                     html.Div(["Free", html.Span(id="bed-free", className="total")], className="bed-free"),
+                    html.P(id="starter-note", className="caption"),
                     dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[name for name in spaces if name not in shown],
                                  searchable=True, className="add-plant"),
                     html.P(["Plants come from your picks on ", html.A("This week", href="/"), ". Change a count to see what fits, "

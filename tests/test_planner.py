@@ -12,6 +12,11 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 PLANTS = pd.read_csv(DATA / "plants.csv").merge(pd.read_csv(DATA / "plant_spacing.csv"), on="plant_id")
 
 
+def space_of(p):
+    """As helpers.plant_spaces works it out."""
+    return spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft, "so it pollinates" in p.notes)
+
+
 def plant(name, per_sq_ft, needs_support=False, trellis=False):
     return name, space(per_sq_ft, trellis), needs_support
 
@@ -35,6 +40,16 @@ def bed(width, length, *plants):
     assert planted + sum(p["count"] for p in plan["left_out"]) == sum(count for _, count in plants)
     assert all(b["row"] == 0 and b["deep"] == 1 for b in plan["blocks"] if b["trellis"]), "a trellis away from the north edge"
     return plan
+
+
+CORN = ("Sweet Corn", spaces(4, None, needs_block=True)["out"], False)
+
+
+def corn_shape(plan):
+    """(feet along the bed, feet deep, squares) of the corn"""
+    corn = [b for b in plan["blocks"] if b["name"] == "Sweet Corn"]
+    rows, cols = {b["row"] for b in corn}, {b["col"] for b in corn}
+    return max(cols) - min(cols) + 1, max(rows) - min(rows) + 1, len(corn)
 
 
 def rows_of(plan, name):
@@ -165,9 +180,62 @@ def test_free_standing_climbers_can_go_anywhere():
     assert not any(b["trellis"] for b in plan["blocks"])
 
 
+@pytest.mark.parametrize("count, shape", [
+    (16, (2, 2, 4)), (17, (3, 2, 5)), (24, (3, 2, 6)), (28, (4, 2, 7)), (36, (3, 3, 9)), (40, (4, 3, 10)), (64, (4, 4, 16)),
+])
+def test_corn_grows_in_a_block(count, shape):
+    """Side by side and nearly square, whatever else is in the bed."""
+    plan = bed(4, 8, (CORN, count), (LETTUCE, 3), (BROCCOLI, 1))
+    assert plan["left_out"] == [] and corn_shape(plan) == shape
+
+
+def test_a_little_corn_still_takes_four_squares():
+    plan = bed(4, 8, (CORN, 6))
+    assert corn_shape(plan) == (2, 2, 4) and [b["plants"] for b in plan["blocks"]] == [2, 2, 1, 1]
+    plan = bed(4, 8, (CORN, 2))  # not enough for one in each square, so it's drawn as one block
+    assert plan["blocks"] == [{"name": "Sweet Corn", "plants": 2, "row": 0, "col": 0, "across": 2, "deep": 2, "trellis": False}]
+    assert [squares_for(CORN[1], n) for n in (0, 1, 16, 17)] == [0, 4, 4, 5]
+
+
+def test_corn_says_why_it_cannot_be_planted():
+    plan = bed(1, 20, (CORN, 16))
+    assert plan["left_out"][0]["reason"] == "needs a block at least 2 by 2 feet to pollinate, and the bed is 1 by 20"
+    # 5 squares are free, but not 4 in a block
+    plan = bed(3, 3, (CORN, 16), (("Popcorn", *CORN[1:]), 16))
+    assert plan["free"] == 5 and plan["left_out"][0]["reason"] == "needs 4 squares in a block to pollinate, and no such space is left"
+    # Far too much: what's planted is still one block
+    plan = bed(4, 4, (CORN, 100))
+    assert corn_shape(plan) == (4, 4, 16) and plan["left_out"][0] == {
+        "name": "Sweet Corn", "count": 36, "reason": "no room left beside the rest", "too_big": False, "trellis": False}
+
+
+def test_corn_in_a_crowded_bed_is_never_split_up():
+    """Whatever is left, corn is in blocks of 4 squares or more, or not in the bed."""
+    for width in range(1, 7):
+        for length in range(1, 9):
+            for count in (1, 5, 16, 30, 50):
+                plan = bed(width, length, (BROCCOLI, 2), (CORN, count), (CARROT, 20), (TOMATO, 1))
+                cells = {(r, c) for b in plan["blocks"] if b["name"] == "Sweet Corn"
+                         for r in range(b["row"], b["row"] + b["deep"]) for c in range(b["col"], b["col"] + b["across"])}
+                while cells:
+                    group, edge = set(), [cells.pop()]
+                    while edge:
+                        r, c = edge.pop()
+                        group.add((r, c))
+                        near = {(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)} & cells
+                        cells -= near
+                        edge += near
+                    assert len(group) >= 4, (width, length, count)
+
+
+def test_the_corns_are_the_plants_that_need_a_block():
+    needs = PLANTS[PLANTS["notes"].str.contains("so it pollinates")]
+    assert set(needs["common_name"]) == {"Corn", "Sweet Corn", "Popcorn", "Ornamental Corn"}
+
+
 def test_every_plant_fits_somewhere_in_every_mode():
     for p in PLANTS.itertuples():
-        both = spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft)
+        both = space_of(p)
         for mode in ("up", "free"):
             assert squares_for(both[mode], both["start"]) <= squares_for(both["out"], both["start"]), p.common_name
         for mode in ("out", "up", "free"):
@@ -178,7 +246,7 @@ def test_every_plant_fits_somewhere_in_every_mode():
 @pytest.mark.parametrize("mode", ["out", "up", "free"])
 @pytest.mark.parametrize("count", [1, 999])
 def test_the_biggest_bed_is_quick(count, mode):
-    plants = [((p.common_name, spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft)[mode],
+    plants = [((p.common_name, space_of(p)[mode],
                 p.needs_support), count) for p in PLANTS.itertuples()]
     start = time.perf_counter()
     bed(20, 40, *plants)

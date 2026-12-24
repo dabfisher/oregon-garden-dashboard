@@ -153,7 +153,7 @@ def test_every_callback_works(client, city, is_phone):
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
     assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
-             if value in (None, [], {}, "") and name not in ("plant-grid.selectedRows", "plant-grid.filterModel",
+             if value in (None, [], {}, "") and name not in ("starter-note.children", "plant-grid.selectedRows", "plant-grid.filterModel",
                                                              "selected-plants-store.data", "bed-left-out.children", "bed-trellis.children")]
     assert empty == []
 
@@ -324,7 +324,7 @@ def test_blocked_storage_is_admitted(client):
 # ── Planner ───────────────────────────────────────────────────────────────────
 def draw(picked=(), width=4, length=8, counts=None, is_phone=False, mode="out"):
     from dashboard.callbacks.planner import draw_bed
-    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis"]
+    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters"]
     result = dict(zip(keys, draw_bed({"width": width, "length": length, "mode": mode, "counts": counts or {}},
                                      list(picked), is_phone)))
     return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
@@ -343,7 +343,7 @@ def test_planner_draws_the_design(client):
 
 
 @pytest.mark.parametrize("picked, width, length, counts, fit, fits", [
-    ([], 4, 8, {}, "The 20 starter plants fit, with 1 square free.", True),
+    ([], 4, 8, {}, "The 18 starter plants fit exactly.", True),
     (["Tomato"], 2, 2, {}, "Your picks fit exactly.", True),
     (["Tomato"], 1, 5, {}, "This bed is too small for tomato.", False),
     (["Lettuce"], 1, 1, {"Lettuce": 5}, "Your picks are over by 1 square.", False),
@@ -358,11 +358,12 @@ def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits
     assert bool(bed["left_out"]) != fits
 
 
-@pytest.mark.parametrize("mode, free", [("out", 1), ("up", 7), ("free", 7)])
+@pytest.mark.parametrize("mode, free", [("out", 0), ("up", 6), ("free", 6)])
 def test_the_starter_plants_fit_the_starter_bed(client, mode, free):
     """The first thing a newcomer sees should be a bed that works."""
     drawn = draw(mode=mode)
     assert (drawn["class"], drawn["free"]) == ("fits", str(free))
+    assert drawn["starters"].startswith("2 more of the starter plants don't fit") and draw(["Tomato"])["starters"] == ""
 
 
 def test_grow_up_puts_climbers_on_a_trellis(client):
@@ -398,6 +399,14 @@ def test_free_standing_lifts_the_trellis_limit(client):
 ])
 def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
     assert draw(picked, width, length, counts, mode="up")["fit"] == fit
+
+
+def test_corn_starts_as_a_block(client):
+    drawn = draw(["Sweet Corn"])
+    assert labels(drawn) == ["Sweet Corn 4"] * 4
+    narrow = draw(["Sweet Corn"], 1, 8)
+    assert narrow["fit"] == "This bed is too small for sweet corn."
+    assert "to pollinate, and the bed is 1 by 8): 16 sweet corn." in narrow["left_out"]
 
 
 def test_no_room_is_never_said_of_a_plant_in_the_bed(client):
@@ -438,7 +447,7 @@ def test_planner_lists_the_plants(client):
     assert "'value': 3" in str(row)
     options = find(page, "add-plant")["options"]
     assert "Tomato" not in options and "Basil" in options
-    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 20
+    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 18
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
