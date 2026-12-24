@@ -172,7 +172,7 @@ def draw_bed(bed, picked, is_phone, city):
         # About how tall the drawing is with its captions, so a deep bed can stay in view: see .bed-side
         {"--tall": f"{math.ceil(width * square_size(width, length)) + 130}px"},
         loose_sentence(plan["loose"]),
-        {"display": "none"} if not bed.get("at") else {},
+        {} if plan["loose"] or any(b["fixed"] for b in plan["blocks"]) else {"display": "none"},
     )
 
 

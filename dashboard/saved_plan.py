@@ -18,7 +18,7 @@ MAX_COUNT = 999
 VERSION = 4
 
 ARRANGE = ["height", "size", "time"]  # the first is the default
-MOST_PLACES = 100  # moved blocks to a plant: more than anyone would place by hand, and few enough for a link
+MOST_PLACES = 100  # moved blocks in a bed: more than anyone would place by hand. A link can hold any number, and each takes time to lay out
 
 
 def counts_are_squares(saved, plant_ids):
@@ -42,13 +42,14 @@ def whole(value, low, high):
 def places(at, plant_ids):
     """{name: [[row, col, feet along the bed], ...]} for the blocks someone moved. planner.py
     checks whether each still fits."""
-    kept = {}
+    kept, room = {}, MOST_PLACES
     for name, spots in (at.items() if isinstance(at, dict) else ()):
         if name in plant_ids and isinstance(spots, list):
             spots = [[whole(spot[0], 0, MAX_WIDTH - 1), whole(spot[1], 0, MAX_LENGTH - 1), whole(spot[2], 1, MAX_LENGTH)]
-                     for spot in spots[:MOST_PLACES] if isinstance(spot, list) and len(spot) == 3]
-            if spots := [spot for spot in spots if None not in spot]:
+                     for spot in spots[:room] if isinstance(spot, list) and len(spot) == 3]
+            if spots := [spot for i, spot in enumerate(spots) if None not in spot and spot not in spots[:i]]:
                 kept[name] = spots
+                room -= len(spots)
     return kept
 
 

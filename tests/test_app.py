@@ -511,6 +511,10 @@ def test_places_are_saved_and_shared():
         assert not {"at", "arrange"} & set(clean(from_link(f"?plants=1&v=4&{bad}", cities, ids), cities, ids)["bed"]), bad
     for bad in ["x", [1], {"Tomato": 3}, {"Tomato": [[1, 2]]}, {"Tomato": [[None, 1, 1]]}, {"Nope": [[0, 0, 1]]}]:
         assert "at" not in clean({"version": 4, "bed": {**moved, "at": bad}}, cities, ids)["bed"], bad
+    # A long link can't make the server lay out thousands of places, or the same one twice
+    many = {name: [[r, c, 1] for r in range(20) for c in range(40)] for name in ids}
+    assert sum(map(len, clean({"version": 4, "bed": {**moved, "at": many}}, cities, ids)["bed"]["at"].values())) == 100
+    assert clean({"version": 4, "bed": {**moved, "at": {"Basil": [[1, 1, 1]] * 9}}}, cities, ids)["bed"]["at"] == {"Basil": [[1, 1, 1]]}
 
 
 def test_no_room_is_never_said_of_a_plant_in_the_bed(client):

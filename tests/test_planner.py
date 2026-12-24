@@ -358,3 +358,24 @@ def test_any_saved_places_give_a_sound_bed():
         fixed = {plant[0]: [[random.randrange(6), random.randrange(10), random.randrange(1, 5)] for _ in range(random.randrange(4))]
                  for plant, _ in plants}
         bed(random.randrange(1, 6), random.randrange(1, 10), *plants, fixed=fixed, arrange=random.choice(["height", "size", "time"]))
+
+
+def test_corn_that_is_partly_left_out_can_still_move():
+    """4 of its 5 squares fit. The page offers a place for those 4, so it has to be taken."""
+    muscari = next((p.common_name, space_of(p)["out"], False) for p in PLANTS.itertuples() if p.common_name == "Muscari")
+    plants = [(("Ornamental Corn", CORN[1], False), 1), (muscari, 31), (CORN, 19)]
+    fixed = {"Muscari": [[1, 5, 1], [1, 4, 1]]}
+    assert [p["name"] for p in bed(2, 8, *plants, fixed=fixed)["left_out"]] == ["Sweet Corn"]
+    plan = bed(2, 8, *plants, fixed={**fixed, "Sweet Corn": [[0, 6, 2]]})
+    assert [spot for spot in moved(plan) if spot[0] == "Sweet Corn"] and plan["loose"] == []
+
+
+def test_a_crafted_link_is_quick():
+    """As many moved blocks as a link may hold, all of them corn with something in the way."""
+    corns = [(name, CORN[1], False) for name in ("Corn", "Sweet Corn", "Popcorn", "Ornamental Corn")]
+    fixed = {"Carrot": [[r, c, 1] for r in range(1, 20, 4) for c in range(0, 40, 8)]}
+    fixed |= {name: [[r, c, 2] for r in range(3) for c in range(i, 40, 6)][:18] for i, (name, *_) in enumerate(corns)}
+    plants = [(CARROT, 999), *[(corn, 999) for corn in corns], (TOMATO, 999), (SQUASH, 999)]
+    started = time.perf_counter()
+    bed(20, 40, *plants, fixed=fixed)
+    assert time.perf_counter() - started < 5

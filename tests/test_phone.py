@@ -438,6 +438,36 @@ def test_moving_plants(address, browser):
     page.get_by_role("button", name="Auto arrange").click()
     page.wait_for_function(f"({place}) === ''")
     page.wait_for_function("!document.querySelector('.block.placed')")
+    assert "back where the planner puts it" in status.inner_text()
+    assert page.evaluate("document.activeElement.closest('#arrange') !== null"), "the focus went with the button"
+
+    # Two moves of one plant, the second before the first is drawn: neither is lost
+    page.locator(".bed-rows li", has_text="Tomato").locator("input").fill("2")
+    page.wait_for_function("document.querySelectorAll('.block[data-plant=Tomato]').length === 2")
+    held = []
+    page.route("**/_dash-update-component*", lambda route: held.append(route))
+    tomato.first.click()
+    square(2, 6).click()
+    page.wait_for_function(f"({place}) === '2,6,2'")
+    tomato.last.click()
+    assert page.locator(".moving").count() == 0, "a plant was picked up before the last move was drawn"
+    for route in held:
+        route.continue_()
+    page.unroute("**/_dash-update-component*")
+    page.wait_for_selector(".block.placed[data-col='6']")
+    page.locator(".block[data-plant=Tomato]:not(.placed)").click()
+    page.locator(".offer").last.click()
+    page.wait_for_function("document.querySelectorAll('.block.placed').length === 2")
+
+    # Changing the bed ends a move, and a full bed says why nothing can move
+    tomato.first.click()
+    page.locator("#bed-length").fill("7")
+    page.wait_for_function("document.querySelector('#bed-status').innerText.includes('The bed changed')")
+    page.locator("#bed-width").fill("1")
+    page.locator("#bed-length").fill("1")
+    page.wait_for_selector(".bed-grid[data-rows='1'][data-cols='1'] .block")
+    page.locator(".block").first.click()
+    assert "The bed is full" in status.inner_text()
     context.close()
     assert errors == []
 

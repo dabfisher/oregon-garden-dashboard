@@ -285,3 +285,12 @@ Pictures, with corn on its way to a new place: desktop ([light](images/moving/de
 - **"Auto arrange" only shows once something has been moved.**
 - **Planting time** is when each plant first goes outside in your city. Plants with no planting window go last.
 - **If plants wouldn't fit in the order you chose,** another order is tried, so the bed can look different from what you asked for.
+- **The starter bed is full,** so nothing in it can move. Tapping a plant says so. Letting two plants swap places would fix that, but it's a new feature.
+- **In a very tight bed, a move can push another plant out.** The line above the bed says which. The reviewer saw it in about 1 of 9,000 random moves.
+
+## What the reviewer found
+It tried about 170,000 random moves and found no overlaps or lost plants. Fixed:
+- **A crafted link could hang the site.** Hundreds of moved corn blocks took minutes to lay out. A bed now holds 100 moves at most, and the worst case tested takes under a second.
+- **Two quick moves of one plant lost the first.** The second now waits until the first is drawn.
+- Corn that was partly left out could be offered a place and then refused it.
+- The line above the bed went out of date after a count changed or Auto arrange, and Auto arrange dropped the keyboard's place.

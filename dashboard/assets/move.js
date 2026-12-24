@@ -5,6 +5,7 @@
 window.bedMove = (() => {
     let move = null;   // the block being moved, and everywhere it can go
     let focus = null;  // where to put the keyboard back once the bed is redrawn
+    let waiting = 0;   // until when to wait for the last move to be drawn, in case it never is
 
     const grid = () => document.querySelector("#bed .bed-grid");
     const size = () => ({rows: +grid().dataset.rows, cols: +grid().dataset.cols});
@@ -31,6 +32,9 @@ window.bedMove = (() => {
 
     function pick(button) {
         stop();
+        // The next move is worked out from the drawing, so it has to show the last one
+        if (Date.now() < waiting) return;
+        if (!grid().querySelector(".square")) return say("The bed is full. Lower a count or make the bed bigger, and then you can move plants.");
         const block = read(button), {rows, cols} = size(), taken = new Set();
         for (const other of blocks()) if (other.group !== block.group)
             for (const cell of cells(other.row, other.col, other.across, other.count)) taken.add(cell.join());
@@ -68,6 +72,7 @@ window.bedMove = (() => {
         const {plant, group, across} = move;
         const keep = blocks().filter(b => b.plant === plant && b.fixed && b.group !== group).map(b => [b.row, b.col, b.across]);
         focus = {plant: plant, row: row, col: col};
+        waiting = Date.now() + 5000;
         stop();
         say(`${plant} moved to ${where([row, col])}.`);
         dash_clientside.set_props("bed-moved", {data: {plant: plant, keep: keep, to: [row, col, across]}});
@@ -96,6 +101,11 @@ window.bedMove = (() => {
     }
 
     document.addEventListener("click", e => {
+        if (e.target.closest?.("#auto-arrange")) {
+            stop();
+            say("Every plant you moved is back where the planner puts it.");
+            document.querySelector("#arrange input:checked")?.focus();  // the button is about to go
+        }
         const block = e.target.closest?.("#bed .block"), square = e.target.closest?.("#bed .square");
         if (block) return move && block.dataset.group === move.group ? cancel() : pick(block);
         if (move && square) {
@@ -118,6 +128,8 @@ window.bedMove = (() => {
 
     return {
         drawn() {
+            waiting = 0;
+            if (move) say(`The bed changed, so ${words(move.plant)} wasn't moved.`);
             stop();
             if (!focus) return;
             const {plant, row, col} = focus;

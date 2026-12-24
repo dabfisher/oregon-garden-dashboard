@@ -182,13 +182,22 @@ def fill(width, length, order, fixed, by_column=False, turned=False):
         """Puts one block where someone moved it, and says how many plants went in: 0 if it no longer fits.
         It keeps its shape if it can. After a change of count or mode it may need another."""
         per, across, deep = space["per"], space["across"], space["deep"]
+        if row >= width or col >= length or taken[row][col]:
+            return 0
         if space.get("together", 1) > 1:
+            # The most squares that fit from this corner, for each width. Working it out once
+            # matters: trying every size square by square let one long link hang the site.
+            runs = [next((c - col for c in range(col, length) if taken[r][c]), length - col) for r in range(row, width)]
+            most = {}
+            for a in range(2, length - col + 1):
+                rows = next((i for i, run in enumerate(runs) if run < a), len(runs))
+                most[a] = rows * a + (runs[rows] if rows < len(runs) else 0)
             needed = max(math.ceil(left / per), BLOCK)
-            for squares in range(needed, BLOCK - 1, -1):
-                if 0 < needed - squares < BLOCK:
-                    continue  # the rest would be too few to pollinate
+            sizes = range(min(needed, max(most.values(), default=0)), BLOCK - 1, -1)
+            # Leaving behind too few to pollinate is the last resort
+            for squares in sorted(sizes, key=lambda n: 0 < needed - n < BLOCK):
                 for a, _ in sorted(block_shapes(squares), key=lambda shape: shape[0] != wide):
-                    if take(cells := cells_of(row, col, a, squares)):
+                    if squares <= most.get(a, 0) and take(cells := cells_of(row, col, a, squares)):
                         return add_together(name, left, per, cells, True)
             return 0
         if space["trellis"] and row:
