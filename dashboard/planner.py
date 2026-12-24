@@ -17,6 +17,17 @@ TALL = {"Corn", "Sweet Corn", "Popcorn", "Ornamental Corn", "Sunflower", "Sunflo
 # plant_spacing.csv says which plants need this, in their notes.
 BLOCK = 4
 
+WATER = ["high", "medium", "low"]  # the groups in plant_water.csv, wettest first
+EDGES = ["south", "north", "east", "west"]  # where the water comes from. The first is the default
+
+
+def scan(width, length, start):
+    """Every square as (row, col), in the order places are tried: row by row from the north
+    or south, or column by column from the west or east."""
+    if start in ("north", "south"):
+        return [(r, c) for r in (range(width) if start == "north" else reversed(range(width))) for c in range(length)]
+    return [(r, c) for c in (range(length) if start == "west" else reversed(range(length))) for r in range(width)]
+
 
 def space(per_sq_ft, trellis=False):
     """How a plant fills squares, from its count in plant_spacing.csv: how many share
@@ -60,17 +71,21 @@ def block_shapes(squares):
         yield side, side
 
 
-def plan_bed(width, length, wanted, fixed=None, arrange="height"):
-    """wanted is [(name, space, needs_support, count, when)], and a count is plants, not
-    squares. when is the day of the year it goes outside, and can be left off.
+def plan_bed(width, length, wanted, fixed=None, arrange="height", marked=(), edge="south"):
+    """wanted is [(name, space, needs_support, count, when, water)], and a count is plants, not
+    squares. when is the day of the year it goes outside, water is high, medium or low, and
+    both can be left off.
+
+    marked is the squares someone keeps empty or uses as a path: [(row, col), ...]. Nothing
+    is ever put there. One outside the bed is ignored.
 
     fixed is {name: [[row, col, across], ...]}: blocks someone moved, by their north-west
     corner and how far they reach along the bed. They go down first, and the rest fill in
     around them. One that's off the edge or on top of another goes back to being placed
     here, and its name is in the plan's "loose".
 
-    arrange is height (tall to the north), size (biggest first) or time (what goes in
-    first sits together). By height, plants on a trellis go along the north edge, where they shade the bed least.
+    arrange is height (tall to the north), size (biggest first), time (what goes in
+    first sits together) or water (the same need sits together, the wettest nearest edge). By height, plants on a trellis go along the north edge, where they shade the bed least.
     Then tall plants, for the same reason, and then bigger blocks before smaller
     ones, because small ones fit in the gaps. Each block takes the first free place,
     reading from the north-west corner.
@@ -87,26 +102,45 @@ def plan_bed(width, length, wanted, fixed=None, arrange="height"):
     def when(plant):
         return plant[4] if len(plant) > 4 and plant[4] is not None else 999
 
+    def water(plant):
+        return WATER.index(plant[5]) if len(plant) > 5 and plant[5] in WATER else 1
+
     fixed = fixed or {}
+    marked = {(r, c) for r, c in marked if r < width and c < length}
     tall_first = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], height(plant), -size(plant)))
     big_first = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], -size(plant), height(plant)))
     first_in = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], when(plant), height(plant), -size(plant)))
-    orders = {"height": [tall_first, big_first], "size": [big_first, tall_first], "time": [first_in, tall_first, big_first]}[arrange]
-    over = max(0, sum(squares_for(plant[1], plant[3]) for plant in wanted) - width * length)
-    plan = fill(width, length, orders[0], fixed)
+    # From the south, the first in a group is the farthest south, so its tall plants go last
+    lean = -1 if edge == "south" else 1
+    wettest = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], water(plant), lean * height(plant), -size(plant)))
+    wettest_big = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], water(plant), -size(plant)))
+    orders = {"height": [tall_first, big_first], "size": [big_first, tall_first], "time": [first_in, tall_first, big_first],
+              "water": [wettest, wettest_big]}[arrange]
+    over = max(0, sum(squares_for(plant[1], plant[3]) for plant in wanted) - (width * length - len(marked)))
+    start = edge if arrange == "water" else "north"
+    plan = fill(width, length, orders[0], fixed, start, marked=marked)
     if plan["left_out"]:
+        if arrange == "water":
+            # Keep the groups together if any way of filling from that edge works
+            grouped = [fill(width, length, order, fixed, start, turned, marked) for order in orders for turned in (False, True)]
+            if over or not all(p["left_out"] for p in grouped):
+                return {**min([plan, *grouped], key=lambda p: (bool(p["left_out"]), p["free"])), "over": over, "grouped": True}
+            orders = [tall_first, big_first]
         orders = orders[:1] if over else orders
-        others = [fill(width, length, order, fixed, by_column, turned)
-                  for order in orders for by_column in (False, True) for turned in (False, True)]
+        others = [fill(width, length, order, fixed, start, turned, marked)
+                  for order in orders for start in ("north", "west") for turned in (False, True)]
         plan = min([plan, *others], key=lambda p: (bool(p["left_out"]), p["free"]))
-    return {**plan, "over": over}
+        return {**plan, "over": over, "grouped": arrange != "water"}
+    return {**plan, "over": over, "grouped": True}
 
 
-def fill(width, length, order, fixed, by_column=False, turned=False):
-    """Places plants in this order, row by row from the north or column by column from the
-    west. turned tries a block's long side along the bed first. Blocks with the same
+def fill(width, length, order, fixed, start="north", turned=False, marked=()):
+    """Places plants in this order, working from the start edge: see scan. turned tries a block's long side along the bed first. Blocks with the same
     "group" move as one: only corn has more than one block in a group."""
     taken = [[False] * length for _ in range(width)]
+    for r, c in marked:
+        taken[r][c] = True
+    spots = scan(width, length, start)
     blocks, left_out, loose = [], [], []
     left_over = {}  # plants still to place, once the fixed blocks are down
     groups = itertools.count()
@@ -115,7 +149,7 @@ def fill(width, length, order, fixed, by_column=False, turned=False):
 
     def place(across, deep, trellis):
         for spot in range(resume.get((across, deep, trellis), 0), width * length):
-            row, col = divmod(spot, width)[::-1] if by_column else divmod(spot, length)
+            row, col = spots[spot]
             if trellis and row:
                 continue
             if row + deep <= width and col + across <= length and not any(
@@ -142,7 +176,6 @@ def fill(width, length, order, fixed, by_column=False, turned=False):
             shapes = [s for s in block_shapes(n) if most.get(s[1], 0) >= s[0]]
             if shapes:
                 across, deep = shapes[1 if turned and len(shapes) > 1 else 0]
-                spots = (divmod(spot, width)[::-1] if by_column else divmod(spot, length) for spot in range(width * length))
                 row, col = next((r, c) for r, c in spots if r + deep <= width and widest[deep][r][c] >= across)
                 cells = [(row + i // across, col + i % across) for i in range(n)]
                 for r, c in cells:
@@ -254,4 +287,4 @@ def fill(width, length, order, fixed, by_column=False, turned=False):
                 break
 
     used = sum(b["across"] * b["deep"] for b in blocks)
-    return {"blocks": blocks, "left_out": left_out, "free": width * length - used, "loose": sorted(set(loose))}
+    return {"blocks": blocks, "left_out": left_out, "free": width * length - len(marked) - used, "loose": sorted(set(loose))}

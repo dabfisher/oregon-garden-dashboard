@@ -39,7 +39,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. Raise its `VERSION` when what's saved changes meaning. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `content/guides/`: the guides, in Markdown, and `planned.txt`. `dashboard/guides.py` reads them. No Dash code.
 - `dashboard/units.py`: writes every temperature, in °F or °C. No Dash code.
-- `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`, around any blocks someone moved. No Dash code. `assets/move.js` only offers places to move a block; `planner.py` decides.
+- `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`, around any blocks someone moved. No Dash code. `assets/beds.js` changes the beds in the browser (sizes, counts, adding, removing), and `assets/move.js` handles taps and keys on them. They only ask; `planner.py` decides where things go. Each bed has an `id` that lasts while the page is open and isn't saved.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
 - `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
@@ -53,9 +53,10 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/plant_spacing.csv`: plants per square foot, with sources (`docs/SPACING.md`). It replaces `square_feet_needed` in `plants.csv`, which is deprecated.
+- `data/plant_water.csv`: low, medium or high water need for each plant, with sources (`docs/WATER.md`). `scripts/check_spacing.py` checks it too.
 - `data/cities.csv`: the one city list (name, state, time zone, latitude, longitude), read by all three ingest scripts. To add a city, pull only its history: in a scratch copy, cut the list to the new city, run `ingest_historical.py` and `ingest_sun.py`, and append the rows. A full history pull for every city would pass Open-Meteo's daily limit. End the history on the same day as the other cities.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
-- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`, `SPACING.md`, and `PLANTING_RULES.md` (planting date rules and sources; change it together with `model.py`).
+- `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`, `SPACING.md`, `WATER.md`, and `PLANTING_RULES.md` (planting date rules and sources; change it together with `model.py`).
 
 ## Design: the almanac
 The page should read like a good garden almanac: calm, exact, and the answer first. Keep this look.
@@ -64,7 +65,7 @@ The page should read like a good garden almanac: calm, exact, and the answer fir
 - **Accent colors are never on words.** Frost blue, plant green and soil ochre are for charts, shading, bars, dots and lines, in both themes. Colored words look like links. Text is ink or muted, a frost phrase is in italics, and only links and text buttons are underlined.
 - **Controls are ink:** links, focus rings, checkboxes and anything selected (bold, not colored). Never frost blue or plant green.
 - **Type:** Newsreader for headings, body and big numbers; Instrument Sans for labels, captions and the masthead. No other fonts. 12px minimum, contrast at least 4.5 to 1.
-- **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
+- **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji. The hatching on paths and squares kept empty is the one exception in the CSS: hard lines, in muted ink.
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.
 - **Layout:** 720px reading column in a 1120px page, with a margin column for "why" notes. One column below 768px, with no sideways scroll.
 - **Temperatures** go through `units.py`, which converts only for display: the data and the rules stay in °F. In a guide, write `{temp:50F}`. Rain is in inches and beds in feet.

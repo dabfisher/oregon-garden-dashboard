@@ -294,3 +294,26 @@ It tried about 170,000 random moves and found no overlaps or lost plants. Fixed:
 - **Two quick moves of one plant lost the first.** The second now waits until the first is drawn.
 - Corn that was partly left out could be offered a place and then refused it.
 - The line above the bed went out of date after a count changed or Auto arrange, and Auto arrange dropped the keyboard's place.
+
+# Beds, paths and water groups
+
+A plan can have up to 8 beds. Each has a name, size, way of growing, arrangement and plants. Empty squares can be marked as a path or kept empty, and plants can be grouped by how much water they need.
+
+## 5-minute check
+1. In the Planner, click **Add a bed**. Bed 2 appears below, and the line at the top counts both.
+2. Under **Add a plant**, pick one. It asks which bed. Choose Bed 2.
+3. Tap an empty square. It's hatched as a path, and no plant goes there. Tap it again to clear it. Try **kept empty** too. From the keyboard: Tab to the empty squares, move with the arrows, press Enter.
+4. Under **Arrange by**, choose **Water need**, then change the side the water comes from. The thirstiest plants move to that side.
+5. Click **Remove** on a bed, then **Undo**. It comes back as it was.
+6. Rename a bed, reload, and open the copied link in a private window. Everything is still there.
+
+Pictures: desktop ([light](images/beds/desktop-light.png), [dark](images/beds/desktop-dark.png)) and phone ([light](images/beds/phone-light.png), [dark](images/beds/phone-dark.png)).
+
+## Good to know
+- **Plants from This week go in the first bed,** unless another bed has them. One plant can be in several beds.
+- **Removing a bed keeps its plants picked.** The first bed lists them with a count of 0, so nothing gets crowded out.
+- **Making a bed smaller leaves out the marked squares outside it,** and a line under the bed says so. They come back if you make it bigger again before you reload.
+- **Grouping by water isn't exact.** A big plant can reach into another group's rows, and climbers on a trellis stay north whatever they need. If the groups can't fit, another order is used and the page says so.
+- **The starter bed mixes high and low water plants,** so it shows the note about separate beds.
+- **A very long plan can't be a link.** Past 3,000 characters the page says so and hides the copy button. The plan is still saved in the browser.
+- **74 of the 284 water needs are estimates.** See [WATER.md](WATER.md).

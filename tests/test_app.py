@@ -33,7 +33,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None, unit="F"):
     values = {
         "opened.data": {"path": "/", "address": "https://example.org/"},
         "city-store.data": city,
-        "bed-store.data": {"width": 4, "length": 8, "mode": "out", "counts": {}},
+        "bed-store.data": [{"id": "1", "name": "Bed 1", "width": 4, "length": 8, "mode": "out", "counts": {}}],
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
@@ -74,7 +74,8 @@ def run_callbacks(client, city, plants, is_phone=False, only=None, unit="F"):
 
 
 def open_tab(client, path="/", **opened):
-    """The page and the plan the server builds for an address."""
+    """The page and the plan the server builds for an address. A plan with one bed that
+    hasn't been named comes back the way version 4 saved it, as most tests give it."""
     outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data"), ("counts-reset", "data"), ("unit-store", "data")]
     reply = client.post("/_dash-update-component", json={
         "output": f"..{'...'.join('.'.join(o) for o in outputs)}..",
@@ -85,8 +86,13 @@ def open_tab(client, path="/", **opened):
     })
     assert reply.status_code == 200
     made = reply.get_json()["response"]
-    return made["page"]["children"], {name: made.get(store, {}).get("data") for name, store in [
-        ("city", "city-store"), ("plants", "selected-plants-store"), ("bed", "bed-store"), ("unit", "unit-store")]}
+    plan = {name: made.get(store, {}).get("data") for name, store in [
+        ("city", "city-store"), ("plants", "selected-plants-store"), ("beds", "bed-store"), ("unit", "unit-store")]}
+    beds = [{key: value for key, value in bed.items() if key != "id"} for bed in plan.pop("beds") or []]
+    if len(beds) == 1 and beds[0]["name"] == "Bed 1":
+        del beds[0]["name"]
+        return made["page"]["children"], {**plan, "bed": beds[0]}
+    return made["page"]["children"], {**plan, "beds": beds}
 
 
 def tab(client, path="/"):
@@ -157,8 +163,8 @@ def test_every_callback_works(client, city, is_phone):
     results = run_callbacks(client, city, ["Tomato", "Broccoli"], is_phone)
     assert str(THIS_YEAR) in text_of(results["page.children"])
     empty = [name for name, value in results.items()
-             if value in (None, [], {}, "") and name not in ("starter-note.children", "plant-grid.selectedRows", "plant-grid.filterModel",
-                                                             "selected-plants-store.data", "bed-left-out.children", "bed-loose.children", "bed-trellis.children")]
+             if value in (None, [], {}, "") and name not in ("link-note.children", "copy-link.style", "plant-grid.selectedRows", "plant-grid.filterModel",
+                                                             "selected-plants-store.data")]
     assert empty == []
 
 
@@ -271,7 +277,9 @@ def test_design_rules():
         named = re.findall(r"""(?:color|background|border[a-z-]*|fill|stroke)["']?\s*[:=]\s*["']?[^;"'{}]*?\b(white|black|red|green|blue|gr[ae]y|hsla?|oklch)\b(?!-)""", text)
         assert named == (["black"] if name == "year.py" else []), f"{named} in {name}"
     css = code[ROOT / "dashboard" / "assets" / "almanac.css"]
-    assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
+    # The hatching on paths and squares kept empty is hard lines, the one use CSS has no other word for
+    hatching = re.findall(r"^\.(?:path|keep) \{ background: repeating-linear-gradient\(-?45deg, var\(--muted\) 0 1px, transparent 1px \d+px\); \}$", css, re.M)
+    assert len(hatching) == 2 == css.count("-gradient(") and not re.search(r"box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
     assert sizes and min(sizes) >= 12
 
@@ -380,10 +388,10 @@ PLANT_IDS = pd.read_csv(ROOT / "data" / "plants.csv").set_index("common_name")["
 def test_link_is_short_and_readable():
     from dashboard.saved_plan import to_link
     plan = {"unit": "F", "city": "Hood River", "plants": ["Garlic", "Tomato"],
-            "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2, "Basil": 5}}}
+            "beds": [{"name": "Bed 1", "width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2, "Basil": 5}}]}
     tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
-    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=4"
-    plan["bed"]["mode"] = "up"
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=5"
+    plan["beds"][0]["mode"] = "up"
     assert "&bed=4x8&grow=up&n=" in to_link(plan, PLANT_IDS)
 
 
@@ -393,7 +401,8 @@ def test_link_brings_the_plan_back(client, city, plants, mode):
     from dashboard.saved_plan import to_link
     plan = {"unit": "F", "city": city, "plants": plants, "bed": {"width": 20, "length": 40, "mode": mode, "counts": {"Tomato": 0}}}
     saved = {"unit": "F", "city": "Bend", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "mode": "out", "counts": {"Kale": 9}}}
-    assert open_tab(client, query=to_link(plan, PLANT_IDS), saved=saved)[1] == plan
+    link = to_link({**plan, "beds": [{"name": "Bed 1", **plan["bed"]}]}, PLANT_IDS)
+    assert open_tab(client, query=link, saved=saved)[1] == plan
 
 
 @pytest.mark.parametrize("query, expected", [
@@ -429,12 +438,16 @@ def test_blocked_storage_is_admitted(client):
 
 
 # ── Planner ───────────────────────────────────────────────────────────────────
+def draw_plan(beds, picked=(), is_phone=False):
+    """(each bed's parts, the sentence about them all)"""
+    from dashboard.callbacks.planner import draw_beds
+    beds = [{"id": str(n), "name": f"Bed {n}", "width": 4, "length": 8, "mode": "out", "counts": {}, **bed} for n, bed in enumerate(beds, 1)]
+    drawn, summary = draw_beds(beds, list(picked), is_phone, "Portland")
+    return [{**drawn[bed["id"]], "bed": [part.to_plotly_json() for part in drawn[bed["id"]]["bed"]]} for bed in beds], summary
+
+
 def draw(picked=(), width=4, length=8, counts=None, is_phone=False, mode="out", **bed):
-    from dashboard.callbacks.planner import draw_bed
-    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters", "style", "loose", "auto_style"]
-    result = dict(zip(keys, draw_bed({"width": width, "length": length, "mode": mode, "counts": counts or {}, **bed},
-                                     list(picked), is_phone, "Portland")))
-    return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
+    return draw_plan([{"width": width, "length": length, "mode": mode, "counts": counts or {}, **bed}], picked, is_phone)[0][0]
 
 
 def labels(drawn):
@@ -443,7 +456,7 @@ def labels(drawn):
 
 def test_planner_draws_the_design(client):
     bed = draw(["Basil", "Lettuce", "Pepper", "Tomato"], counts={"Basil": 4, "Lettuce": 6, "Pepper": 2, "Tomato": 2})
-    assert (bed["squares"], bed["fit"], bed["class"]) == ("32 squares", "Your picks fit, with 19 squares free.", "fits")
+    assert (bed["squares"], bed["fit"], bed["class"]) == ("32 squares", "Your picks fit, with 19 squares free.", "bed-fit fits")
     assert (bed["free"], bed["left_out"]) == ("19", "")
     assert labels(bed) == ["Tomato"] * 2 + ["Pepper"] * 2 + ["Basil 4", "Lettuce 4", "Lettuce 2"]
     assert "2 tomatoes, 2 peppers, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
@@ -461,7 +474,7 @@ def test_planner_draws_the_design(client):
 ])
 def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits):
     bed = draw(picked, width, length, counts)
-    assert (bed["fit"], bed["class"]) == (fit, "fits" if fits else "over")
+    assert (bed["fit"], bed["class"]) == (fit, "bed-fit fits" if fits else "bed-fit over")
     assert bool(bed["left_out"]) != fits
 
 
@@ -469,7 +482,7 @@ def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits
 def test_the_starter_plants_fit_the_starter_bed(client, mode, free):
     """The first thing a newcomer sees should be a bed that works."""
     drawn = draw(mode=mode)
-    assert (drawn["class"], drawn["free"]) == ("fits", str(free))
+    assert (drawn["class"], drawn["free"]) == ("bed-fit fits", str(free))
     assert drawn["starters"].startswith("2 more of the starter plants don't fit") and draw(["Tomato"])["starters"] == ""
 
 
@@ -510,8 +523,8 @@ def test_grow_up_says_which_limit_was_reached(client, picked, width, length, cou
 
 def test_the_bed_stays_beside_a_long_list(client):
     """tests/test_phone.py scrolls a real page. This is the height it works from."""
-    assert draw()["style"] == {"--tall": "490px"}
-    assert draw(width=20, length=20)["style"] == {"--tall": "850px"}
+    assert draw()["style"] == {"--tall": "530px"}
+    assert draw(width=20, length=20)["style"] == {"--tall": "890px"}
 
 
 def test_corn_starts_as_a_block(client):
@@ -545,23 +558,26 @@ def test_places_are_saved_and_shared():
     from dashboard.saved_plan import clean, from_link, to_link
     ids, cities = {"Tomato": 1, "Basil": 2}, ["Bend", "Portland"]
     moved = {"width": 4, "length": 8, "mode": "out", "counts": {}, "arrange": "size", "at": {"Tomato": [[0, 4, 2], [2, 0, 2]]}}
+    def bed_of(plan):
+        bed, = clean(plan, cities, ids)["beds"]
+        return bed
+
     plan = clean({"version": 4, "city": "Bend", "plants": ["Tomato", "Basil"], "bed": moved}, cities, ids)
-    assert plan["bed"]["at"] == moved["at"] and plan["bed"]["arrange"] == "size"
+    assert plan["beds"] == [{"name": "Bed 1", **moved}]
     link = to_link(plan, ids)
     assert "by=size" in link and "at=1:0.4.2,1:2.0.2" in link
-    opened = clean(from_link(link, cities, ids), cities, ids)
-    assert opened["bed"] == plan["bed"]
+    assert bed_of(from_link(link, cities, ids)) == plan["beds"][0]
     # Older links and plans have no places, and a damaged one is dropped
-    old = clean(from_link("?city=bend&plants=1&bed=4x8&v=3", cities, ids), cities, ids)["bed"]
+    old = bed_of(from_link("?city=bend&plants=1&bed=4x8&v=3", cities, ids))
     assert "at" not in old and "arrange" not in old
     for bad in ["at=1:a.b.c", "at=1:0.4", "at=9:0.0.1", "at=1:-1.0.1", "at=1:99.0.1", "at=:::", "by=nonsense"]:
-        assert not {"at", "arrange"} & set(clean(from_link(f"?plants=1&v=4&{bad}", cities, ids), cities, ids)["bed"]), bad
+        assert not {"at", "arrange"} & set(bed_of(from_link(f"?plants=1&v=4&{bad}", cities, ids))), bad
     for bad in ["x", [1], {"Tomato": 3}, {"Tomato": [[1, 2]]}, {"Tomato": [[None, 1, 1]]}, {"Nope": [[0, 0, 1]]}]:
-        assert "at" not in clean({"version": 4, "bed": {**moved, "at": bad}}, cities, ids)["bed"], bad
+        assert "at" not in bed_of({"version": 4, "bed": {**moved, "at": bad}}), bad
     # A long link can't make the server lay out thousands of places, or the same one twice
     many = {name: [[r, c, 1] for r in range(20) for c in range(40)] for name in ids}
-    assert sum(map(len, clean({"version": 4, "bed": {**moved, "at": many}}, cities, ids)["bed"]["at"].values())) == 100
-    assert clean({"version": 4, "bed": {**moved, "at": {"Basil": [[1, 1, 1]] * 9}}}, cities, ids)["bed"]["at"] == {"Basil": [[1, 1, 1]]}
+    assert sum(map(len, bed_of({"version": 4, "bed": {**moved, "at": many}})["at"].values())) == 100
+    assert bed_of({"version": 4, "bed": {**moved, "at": {"Basil": [[1, 1, 1]] * 9}}})["at"] == {"Basil": [[1, 1, 1]]}
 
 
 def test_no_room_is_never_said_of_a_plant_in_the_bed(client):
@@ -598,11 +614,108 @@ def test_large_beds_say_what_is_in_unlabeled_squares(client):
 
 def test_planner_lists_the_plants(client):
     page = open_tab(client, "/planner", saved={"version": 2, "plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
-    row, = find(page, "bed-rows")["children"]
+    row, = find(page, {"type": "bed-rows", "bed": "1"})["children"]
     assert "'value': 3" in str(row)
     options = find(page, "add-plant")["options"]
     assert "Tomato" not in options and "Basil" in options
-    assert len(find(tab(client, "/planner"), "bed-rows")["children"]) == 18
+    assert len(find(tab(client, "/planner"), {"type": "bed-rows", "bed": "1"})["children"]) == 18
+
+
+# ── Several beds ──────────────────────────────────────────────────────────────
+def test_the_summary_covers_every_bed(client):
+    """Bed 1 has the picks no other bed has, and the ones it shares."""
+    beds = [{"path": [[0, 3], [1, 3]], "plants": ["Tomato"]}, {"width": 3, "length": 3, "mode": "up", "plants": ["Basil", "Tomato"], "keep": [[2, 2]]}, {}]
+    (first, second, third), summary = draw_plan(beds, ["Basil", "Kale", "Tomato"])
+    assert summary == "3 beds, 73 squares, 63 free, 2 path squares, 1 square kept empty."
+    assert labels(first) == ["Tomato", "Kale"] and labels(second) == ["Tomato", "Basil 4"] and labels(third) == []
+    assert first["fit"].endswith("2 path squares.") and second["fit"].endswith("1 square kept empty.")
+    assert "trellis" in second["trellis"] and first["trellis"] == "" and third["fit"] == "Nothing is in the bed yet."
+    assert draw_plan([{}])[1] == "1 bed, 32 squares, none free."
+
+
+def test_marks_outside_a_smaller_bed_are_left_out_with_a_note(client):
+    path = [[row, 7] for row in range(4)]
+    assert draw(["Kale"], path=path)["loose"] == ""
+    assert draw(["Kale"], length=7, path=path)["loose"] == "4 marked squares are outside the bed at this size, so they were left out."
+    from dashboard.saved_plan import clean
+    assert "path" not in clean({"version": 5, "beds": [{"width": 4, "length": 7, "path": path}]}, ["Bend"], PLANT_IDS)["beds"][0]
+
+
+def test_marked_squares_are_described(client):
+    squares = [part for part in draw(["Kale"], path=[[0, 1]], keep=[[3, 7]])["bed"][1]["props"]["children"] if part.className.startswith("square")]
+    said = {part.className: part.to_plotly_json()["props"]["aria-label"] for part in squares}
+    assert said["square marked path"] == "Row 1 from the north, column 2, path. Press Enter to clear it."
+    assert said["square marked keep"] == "Row 4 from the north, column 8, kept empty. Press Enter to clear it."
+    assert [part.tabIndex for part in squares].count(0) == 1, "the Tab key should stop once, not at every square"
+
+
+def test_water_groups(client):
+    drawn = draw(["Bush Bean", "Carrot", "Lettuce"], arrange="water")
+    assert [p.children[0].children + p.children[1] for p in drawn["groups"]] == ["High water lettuce", "Medium water carrot", "Low water bush bean"]
+    assert "mixes plants" in str(drawn["mixed"]) and "/guides/watering-drip-sprinklers-hand" in str(drawn["mixed"])
+    assert "South, water on this side" in str(drawn["bed"])
+    # A plant with a count of 0 isn't in the bed
+    assert draw(["Bush Bean", "Carrot", "Lettuce"], counts={"Lettuce": 0})["mixed"] == ""
+    assert "The water is on the east side." in str(draw(["Lettuce"], arrange="water", water="east")["bed"])
+
+
+def test_water_groups_count_only_what_was_planted(client):
+    drawn = draw(["Lettuce", "Pumpkin", "Tomato"], 1, 2)
+    assert "too small for" in drawn["fit"] and drawn["mixed"] == "" and len(drawn["groups"]) == 1
+
+
+def test_it_says_when_plants_cannot_be_grouped(client):
+    picks = ["Blueberry", "Fern", "Oakleaf Lettuce", "Rhubarb", "Spinach", "Tatsoi", "Zucchini"]
+    drawn = draw(picks, arrange="water")
+    assert drawn["class"] == "bed-fit fits" and "arranged another way" in drawn["loose"]
+    assert draw(picks)["loose"] == "" == draw(["Lettuce", "Tomato"], arrange="water")["loose"]
+
+
+def test_every_plant_has_a_water_group():
+    con = duckdb.connect(str(ROOT / "data" / "weather.db"), read_only=True)
+    assert con.execute("SELECT COUNT(*) FROM plants LEFT JOIN plant_water USING (plant_id) WHERE water_need IS NULL").fetchone()[0] == 0
+    con.close()
+
+
+MANY = [
+    {"name": "Bed 1", "width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}, "path": [[0, 3], [0, 4], [1, 3]], "keep": [[2, 2]], "plants": ["Tomato"]},
+    {"name": "Herbs & more", "width": 3, "length": 3, "mode": "up", "counts": {}, "arrange": "water", "water": "east", "at": {"Basil": [[0, 0, 1]]}, "plants": ["Basil", "Tomato"]},
+    {"name": "Bed 3", "width": 1, "length": 40, "mode": "free", "counts": {}},
+]
+
+
+def test_several_beds_are_saved_and_shared(client):
+    from dashboard.saved_plan import to_link
+    saved = {"version": 5, "unit": "F", "city": "Bend", "plants": ["Basil", "Kale", "Tomato"], "beds": MANY}
+    plan = open_tab(client, "/planner", saved=saved)[1]
+    assert plan == {key: value for key, value in saved.items() if key != "version"}
+    link = to_link(plan, PLANT_IDS)
+    assert "path=0.3-4,1.3&keep=2.2&bed2=3x3&name2=Herbs%20%26%20more" in link and "by2=water&water2=east" in link
+    assert open_tab(client, "/planner", query=link)[1] == plan
+
+
+@pytest.mark.parametrize("beds", [None, "x", [], [None, 3], [{"name": 7, "path": "x", "keep": [[1], ["a", "b"], None], "plants": [3], "water": "up"}]])
+def test_unusable_beds_fall_back(client, beds):
+    assert open_tab(client, saved={"version": 5, "beds": beds})[1]["bed"] == {"width": 4, "length": 8, "mode": "out", "counts": {}}
+
+
+def test_a_crafted_plan_is_cut_to_size():
+    from dashboard.saved_plan import MAX_NAME, MOST_BEDS, clean, from_link
+    link = "?v=5&plants=1&bed=20x40" + "".join(f"&bed{n}=20x40&path{n}=" + ",".join(f"{r}.0-99999" for r in range(500)) for n in range(2, 60))
+    beds = clean(from_link(link, ["Bend"], PLANT_IDS), ["Bend"], PLANT_IDS)["beds"]
+    assert len(beds) == MOST_BEDS and all(len(bed.get("path", [])) <= 800 for bed in beds)
+    assert len(clean({"beds": [{"name": "n" * 500}]}, ["Bend"], PLANT_IDS)["beds"][0]["name"]) == MAX_NAME
+
+
+def test_a_link_too_long_to_open_is_not_offered(client):
+    from dashboard.callbacks.open_page import link_to_plan
+    scattered = [[r, c] for r in range(20) for c in range(40) if (r + c) % 2]
+    beds = [{"name": f"Bed {n}", "width": 20, "length": 40, "mode": "out", "counts": {}, "path": scattered} for n in (1, 2)]
+    opened = {"address": "https://example.org/planner"}
+    link, note, style = link_to_plan("Bend", ["Tomato"], beds, "F", opened)
+    assert link == "" and "too long for a link" in note and "still saved in this browser" in note and style == {"display": "none"}
+    link, note, style = link_to_plan("Bend", ["Tomato"], [{**beds[0], "path": []}], "F", opened)
+    assert link.startswith("https://example.org/planner?city=bend") and note == "" and style == {}
 
 
 # ── Briefing ──────────────────────────────────────────────────────────────────
@@ -1041,7 +1154,7 @@ def test_unit_is_saved_and_shared(client):
         assert open_tab(client, saved=old)[1]["unit"] == "F"
     plan = clean({"city": "Bend", "unit": "C"}, CITIES, PLANT_IDS)
     link = to_link(plan, PLANT_IDS)
-    assert "&t=c&v=4" in link and clean(from_link(link, CITIES, PLANT_IDS), CITIES, PLANT_IDS) == plan
+    assert "&t=c&v=5" in link and clean(from_link(link, CITIES, PLANT_IDS), CITIES, PLANT_IDS) == plan
     # A link decides for itself, and an old one is in °F
     assert open_tab(client, saved={"unit": "F"}, query=link)[1]["unit"] == "C"
     page, opened = open_tab(client, saved={"unit": "C"}, query="?city=bend&bed=4x8&v=2")

@@ -7,7 +7,7 @@ from dash import callback, clientside_callback, Input, no_update, Output, State
 from dashboard import helpers
 from dashboard.guides import guides
 from dashboard.layout import guide_page, guides_page, notices, planner_page, week_page
-from dashboard.saved_plan import VERSION, clean, counts_are_squares, from_link, to_link
+from dashboard.saved_plan import MAX_LINK, VERSION, clean, counts_are_squares, from_link, to_link
 from dashboard.units import fill
 
 # The server can't see the address, the screen or what's saved, so the browser reports
@@ -30,7 +30,7 @@ clientside_callback(
         const guide = /^\\/guides(\\/|$)/.test(location.pathname);
         window.addEventListener("pageshow", e => { if (e.persisted && !guide) location.reload(); });
         // Not when only the theme or the unit changed: page.py shows those without a reload
-        const plan = text => { const {city, plants, bed} = window.gardenTheme.read(text); return JSON.stringify([city, plants, bed]); };
+        const plan = text => { const {city, plants, beds, bed} = window.gardenTheme.read(text); return JSON.stringify([city, plants, beds, bed]); };
         if (!guide) window.addEventListener("storage", e => {
             if (e.key === "garden-plan" && plan(e.oldValue) !== plan(e.newValue)) location.reload();
         });
@@ -103,8 +103,8 @@ def open_page(opened, is_phone):
 
     def without_starting_counts(plan):
         # The page leaves these out too. If they came in, opening it would look like a change.
-        counts = plan["bed"]["counts"]
-        plan["bed"]["counts"] = {name: n for name, n in counts.items() if n != spaces[name]["start"]}
+        for bed in plan["beds"]:
+            bed["counts"] = {name: n for name, n in bed["counts"].items() if n != spaces[name]["start"]}
         return plan
 
     # A link wins over what's saved
@@ -115,11 +115,13 @@ def open_page(opened, is_phone):
     replaced = {**plan, "unit": saved["unit"]} != saved and {**saved, "unit": "F"} != clean(None, cities, plant_ids)
     reset = counts_are_squares(linked or opened.get("saved"), plant_ids)
     can_save = opened.get("canSave", True)
+    # Each bed's id only lasts while the page is open: its place can change, and this can't
+    plan["beds"] = [{"id": str(number), **bed} for number, bed in enumerate(plan["beds"], 1)]
     if path == "/planner":
         page = planner_page(plan, spaces, notices(replaced, reset), can_save)
     else:
         page = week_page(states, plants, plan, is_phone, notices(replaced, reset), can_save)
-    return page, plan["city"], plan["plants"], plan["bed"], reset, plan["unit"]
+    return page, plan["city"], plan["plants"], plan["beds"], reset, plan["unit"]
 
 
 # ── Save ──────────────────────────────────────────────────────────────────────
@@ -131,11 +133,12 @@ def open_page(opened, is_phone):
 # This writes storage itself because Dash's local Store did exactly that: it keeps its own
 # copy, and puts it back when the page redraws.
 clientside_callback(
-    """function(city, plants, bed, opened, reset, unit) {
-        if (!(city && plants && bed)) return;
+    """function(city, plants, stored, opened, reset, unit) {
+        if (!(city && plants && stored)) return;
+        const beds = stored.map(({id, ...bed}) => bed);
         unit = window.gardenUnit.picked || unit;
         window.gardenUnit.show(unit);  // a link can bring its own
-        const plan = {version: %d, city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
+        const plan = {version: %d, city: city, plants: plants, beds: beds}, text = JSON.stringify(plan);
         if (window.gardenPlan === undefined && !opened.query && !reset) window.gardenPlan = text;
         if (window.gardenPlan === text) return;
         window.gardenPlan = text;
@@ -161,17 +164,23 @@ clientside_callback(
 
 @callback(
     Output("copy-link", "content"),
+    Output("link-note", "children"),
+    Output("copy-link", "style"),
     Input("city-store", "data"),
     Input("selected-plants-store", "data"),
     Input("bed-store", "data"),
     Input("unit-store", "data"),
     State("opened", "data"),
 )
-def link_to_plan(city, plants, bed, unit, opened):
+def link_to_plan(city, plants, beds, unit, opened):
     con = helpers.get_con()
     plant_ids = dict(con.execute("SELECT common_name, plant_id FROM plants").fetchall())
     con.close()
-    return opened["address"] + to_link({"city": city, "plants": plants, "bed": bed, "unit": unit}, plant_ids)
+    link = opened["address"] + to_link({"city": city, "plants": plants, "beds": beds, "unit": unit}, plant_ids)
+    if len(link) > MAX_LINK:
+        return "", (f"This plan is too long for a link: {len(link):,} characters, and the most that opens reliably is {MAX_LINK:,}. "
+                    "It's still saved in this browser. Fewer marked squares or moved plants would shorten it."), {"display": "none"}
+    return link, "", {}
 
 
 # Tells the keyboard and screen readers that the copy control is a button
@@ -191,7 +200,7 @@ clientside_callback(
 # Reloading with nothing saved is the surest way back to a fresh page
 clientside_callback(
     """function(clicks) {
-        if (clicks && confirm("Clear your city, plants, bed, colors and temperature unit from this browser?")) {
+        if (clicks && confirm("Clear your city, plants, beds, colors and temperature unit from this browser?")) {
             try { localStorage.removeItem("garden-plan"); } catch (e) {}
             location.reload();
         }

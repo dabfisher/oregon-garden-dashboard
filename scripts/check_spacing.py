@@ -1,5 +1,5 @@
 # check_spacing.py
-# Checks data/plant_spacing.csv and prints a summary. Fails if anything is wrong.
+# Checks data/plant_spacing.csv and data/plant_water.csv, and prints a summary. Fails if anything is wrong.
 #   python scripts/check_spacing.py
 
 import sys
@@ -9,6 +9,7 @@ import pandas as pd
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 CONFIDENCE = ["sourced", "derived", "estimated"]
+WATER_NEEDS = ["low", "medium", "high"]
 
 
 def count_from_inches(in_row, between_rows=None):
@@ -21,19 +22,50 @@ def count_from_inches(in_row, between_rows=None):
     return 144 / in_row ** 2
 
 
-def problems(spacing, plants):
-    """Everything wrong with the spacing table, as sentences."""
-    found = []
-
+def checker(table, found):
+    """A function that adds a sentence to found, naming the plants in the bad rows."""
     def check(bad, what):
         if bad.any():
-            found.append(f"{what}: plant_id {', '.join(str(i) for i in spacing.loc[bad, 'plant_id'])}")
+            found.append(f"{what}: plant_id {', '.join(str(i) for i in table.loc[bad, 'plant_id'])}")
+    return check
 
+
+def source_problems(table, plants, name):
+    """What's wrong with the plants listed and where their numbers came from. The same rules for both tables."""
+    found = []
+    check = checker(table, found)
     ids = set(plants["plant_id"])
-    if missing := sorted(ids - set(spacing["plant_id"])):
-        found.append(f"no spacing row: plant_id {', '.join(map(str, missing))}")
-    check(~spacing["plant_id"].isin(ids), "not in plants.csv")
-    check(spacing["plant_id"].duplicated(), "listed twice")
+    if missing := sorted(ids - set(table["plant_id"])):
+        found.append(f"no {name} row: plant_id {', '.join(map(str, missing))}")
+    check(~table["plant_id"].isin(ids), "not in plants.csv")
+    check(table["plant_id"].duplicated(), "listed twice")
+
+    sourced = table["confidence"] != "estimated"
+    check(~table["confidence"].isin(CONFIDENCE), "unknown confidence")
+    check(sourced & ~table["source_url"].str.startswith("https://", na=False), "no source_url")
+    check(sourced & table["source"].isna(), "no source name")
+    check(~sourced & table["source_url"].notna(), "estimated, but names a source")
+    check(table["notes"].isna(), "no note")
+
+    # Each source has one address, so a link pasted beside the wrong name shows up
+    links = {}
+    for names, urls in table.loc[table["source_url"].notna(), ["source", "source_url"]].fillna("").values:
+        for source, url in zip(names.split("; "), urls.split("; "), strict=False):
+            links.setdefault(source, set()).add(url)
+    return found + [f"{source} has {len(urls)} addresses" for source, urls in links.items() if len(urls) > 1]
+
+
+def water_problems(water, plants):
+    """Everything wrong with the water table, as sentences."""
+    found = source_problems(water, plants, "water")
+    checker(water, found)(~water["water_need"].isin(WATER_NEEDS), "water_need isn't low, medium or high")
+    return found
+
+
+def problems(spacing, plants):
+    """Everything wrong with the spacing table, as sentences."""
+    found = source_problems(spacing, plants, "spacing")
+    check = checker(spacing, found)
 
     ground, vertical = spacing["ground_per_sq_ft"], spacing["vertical_per_sq_ft"]
     # 0.02 is one plant in 50 squares; 16 is the most a square foot chart plants
@@ -42,20 +74,6 @@ def problems(spacing, plants):
     check(vertical < ground, "takes more room on a trellis than on the ground")
     for column in ["in_row_in", "between_rows_in"]:
         check(spacing[column].notna() & ~spacing[column].between(1, 144), f"{column} is outside 1 to 144 inches")
-
-    sourced = spacing["confidence"] != "estimated"
-    check(~spacing["confidence"].isin(CONFIDENCE), "unknown confidence")
-    check(sourced & ~spacing["source_url"].str.startswith("https://", na=False), "no source_url")
-    check(sourced & spacing["source"].isna(), "no source name")
-    check(~sourced & spacing["source_url"].notna(), "estimated, but names a source")
-    check(spacing["notes"].isna(), "no note")
-
-    # Each source has one address, so a link pasted beside the wrong name shows up
-    links = {}
-    for names, urls in spacing.loc[spacing["source_url"].notna(), ["source", "source_url"]].fillna("").values:
-        for name, url in zip(names.split("; "), urls.split("; "), strict=False):
-            links.setdefault(name, set()).add(url)
-    found += [f"{name} has {len(urls)} addresses" for name, urls in links.items() if len(urls) > 1]
 
     # A derived count must match its inches, either as rows or as plants spaced evenly
     def matches(row):
@@ -81,7 +99,13 @@ if __name__ == "__main__":
     if found := problems(spacing, plants):
         sys.exit("plant_spacing.csv has problems:\n  " + "\n  ".join(found))
 
-    print(f"{len(spacing)} plants, no problems")
+    water = pd.read_csv(DATA / "plant_water.csv")
+    if found := water_problems(water, plants):
+        sys.exit("plant_water.csv has problems:\n  " + "\n  ".join(found))
+
+    print("Water needs: " + ", ".join(f"{(water['water_need'] == need).sum()} {need}" for need in WATER_NEEDS))
+    print("  " + ", ".join(f"{(water['confidence'] == c).sum()} {c}" for c in CONFIDENCE))
+    print(f"\nSpacing: {len(spacing)} plants, no problems")
     counts = spacing["confidence"].value_counts()
     print("  " + ", ".join(f"{counts.get(c, 0)} {c}" for c in CONFIDENCE))
     print(f"  {spacing['vertical_per_sq_ft'].notna().sum()} have a count for a trellis, stake or cage")

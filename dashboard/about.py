@@ -44,8 +44,8 @@ BODY = f"""
 
 <section>
 <h2>The planner</h2>
-<p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. A square holds several small plants, such as 16 carrots, and a big plant takes several squares. Part of a square counts as a whole one.</p>
-<p>You can arrange a bed by height, by size or by planting time. To move a plant yourself, tap it and then an empty square, or use Enter and the arrow keys. It stays put, and the rest fill in around it.</p>
+<p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. A plan can have several beds, each with its own size, plants and way of growing, and any empty square can be marked as a path or kept empty. A square holds several small plants, such as 16 carrots, and a big plant takes several squares. Part of a square counts as a whole one.</p>
+<p>You can arrange a bed by height, by size, by planting time or by water need, which puts the thirstiest plants nearest the side your water comes from. <a href="https://github.com/dabfisher/oregon-garden-dashboard/blob/main/docs/WATER.md">The water notes</a> say how each plant was sorted into low, medium or high. To move a plant yourself, tap it and then an empty square, or use Enter and the arrow keys. It stays put, and the rest fill in around it.</p>
 <p>It has three modes. <strong>Grow out</strong> gives each plant the room it needs with no support, so vines sprawl. <strong>Grow up, on a trellis</strong> puts climbers such as cucumbers, pole beans and tomatoes along the north edge, where they take less room and shade the rest less. When the trellis is full, the page says so. <strong>Grow up, free-standing</strong> gives them the same tight spacing on their own stakes or cages, anywhere in the bed. Everything else keeps the same spacing. Corn always goes in a block of at least 4 squares, because wind pollinates it.</p>
 <p>The spacing comes from university Extension charts and guides where I could find one, and from the plant's size where I couldn't. <a href="{SPACING}">The spacing notes</a> list every source and the numbers I trust least. The drawing is one layout that works, not the only one.</p>
 </section>
@@ -58,8 +58,8 @@ BODY = f"""
 <li>In Kuna, most lettuce and 13 other cool-weather crops get only a fall window, because the rules say summer heat arrives too soon. University of Idaho Extension plants lettuce in spring too, from mid-April to mid-May. Looseleaf lettuce is the one kind that gets a spring window here.</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
-<li>The planner only looks at space and height, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
-<li>Your city, plants and bed are saved only in the browser you used. Some browsers, Safari among them, can clear that if you don't visit for a while. The copied link is the safe copy.</li>
+<li>The planner only looks at space, height, planting time and water need, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
+<li>Your city, plants and beds are saved only in the browser you used. Some browsers, Safari among them, can clear that if you don't visit for a while. The copied link is the safe copy.</li>
 <li>"Sow again" assumes you first sowed on the day the window opened.</li>
 </ul>
 </section>

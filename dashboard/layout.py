@@ -9,9 +9,10 @@ from dash import dcc, html
 from plotly.io.json import to_json_plotly
 
 from dashboard import helpers
-from dashboard.almanac import bed_plants, long_day
+from dashboard.almanac import bed_plants, in_beds, long_day
 from dashboard.guides import GROUPS, guides, planned
-from dashboard.saved_plan import MAX_COUNT, MAX_LENGTH, MAX_WIDTH
+from dashboard.planner import EDGES
+from dashboard.saved_plan import MAX_COUNT, MAX_LENGTH, MAX_NAME, MAX_WIDTH
 from dashboard.theme import COLORS
 from dashboard.units import fill
 
@@ -19,7 +20,7 @@ STATES = {"OR": "Oregon", "ID": "Idaho"}  # in menu order
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
 TABS = [("This week", "/"), ("Planner", "/planner"), ("Guides", "/guides"), ("How this works", "/about")]  # about.py uses these too
 THEMES = ["Auto", "Light", "Dark"]
-ARRANGE_BY = {"height": "Height: tall to the north", "size": "Size: biggest first", "time": "Planting time: together"}
+ARRANGE_BY = {"height": "Height: tall to the north", "size": "Size: biggest first", "time": "Planting time: together", "water": "Water need: wettest by the water"}
 UNIT_NAMES = {"F": "Fahrenheit", "C": "Celsius"}
 
 GRID_THEME = f"""themeQuartz.withParams({{
@@ -195,10 +196,11 @@ footer = html.Footer([
 
 def save_section(can_save):
     return html.Section([
-        html.P(["Saved in this browser: your city, plants, bed and temperature unit. " if can_save else
+        html.P(["Saved in this browser: your city, plants, beds and temperature unit. " if can_save else
                 "This browser isn't letting the page save. ",
                 html.Span("To keep them anywhere else, copy the link: it holds the whole plan." if can_save else
                           "To keep your plan, copy the link: it holds all of it.", className="quiet")]),
+        html.P(id="link-note", className="caption over", role="status"),
         html.Div([
             # open_page.py makes this work from the keyboard
             dcc.Clipboard(id="copy-link", children="Copy link to this plan", copied_children="Link copied", className="text-link"),
@@ -234,27 +236,98 @@ def week_page(states, plants, plan, is_phone, notice, can_save):
     ]
 
 
-def feet_input(id, label, value, most):
+def feet_input(kind, uid, label, value, most):
     return html.Label([
         html.Span(label, className="hidden"),
-        dcc.Input(id=id, type="number", value=value, min=1, max=most, step=1, className="feet"),
+        dcc.Input(id={"type": kind, "bed": uid}, type="number", value=value, min=1, max=most, step=1, className=f"feet {kind}"),
     ])
 
 
-def bed_row(name, count):
+def bed_row(uid, name, count):
     return html.Li([
         html.Span(name, className="bed-plant"),
         html.Label([
             html.Span(f"How many {name}", className="hidden"),
-            dcc.Input(id={"type": "count", "plant": name}, type="number", value=count, min=0, max=MAX_COUNT, step=1, className="count"),
-            html.Span(id={"type": "each", "plant": name}),
+            dcc.Input(id={"type": "count", "bed": uid, "plant": name}, type="number", value=count, min=0, max=MAX_COUNT, step=1, className="count"),
+            html.Span(id={"type": "each", "bed": uid, "plant": name}),
         ]),
-        html.Span(id={"type": "total", "plant": name}, className="total"),
+        html.Span(id={"type": "total", "bed": uid, "plant": name}, className="total"),
     ])
 
 
+def bed_section(bed, names, spaces, alone):
+    """One bed. bed["id"] is its number on this page, and isn't saved.
+    callbacks/planner.py and assets/beds.js fill in the rest."""
+    uid = bed["id"]
+
+    def part(kind):
+        return {"type": kind, "bed": uid}
+
+    return html.Section([
+        html.Div([
+            html.H2(html.Label([html.Span("Name of this bed", className="hidden"),
+                                dcc.Input(id=part("bed-name"), type="text", value=bed["name"], maxLength=MAX_NAME, placeholder="Name this bed", className="bed-name", autoComplete="off")])),
+            html.Button("Remove", id=part("remove"), type="button", className="text-link quiet", title="Takes this bed out of the plan",
+                        style={"display": "none"} if alone else {}, **{"data-do": "remove"}),
+        ], className="bed-head"),
+        html.P([
+            feet_input("bed-width", uid, "Width in feet", bed["width"], MAX_WIDTH), " by ",
+            feet_input("bed-length", uid, "Length in feet", bed["length"], MAX_LENGTH),
+            " feet holds ", html.Span(id=part("bed-squares"), className="bed-squares"), ". ", html.Span(id=part("bed-fit"), role="status", className="bed-fit"),
+        ], className="intro"),
+        html.P(id=part("bed-help"), className="caption bed-help", role="alert"),
+        dcc.RadioItems(
+            id=part("spacing"), value=bed["mode"], className="spacing grow",
+            options=[{"label": "Grow out: no supports", "value": "out"},
+                     {"label": "Grow up: on a trellis", "value": "up"},
+                     {"label": "Grow up: free-standing", "value": "free"}],
+        ),
+        html.Div([
+            html.Span("Arrange by"),
+            dcc.RadioItems(id=part("arrange"), value=bed.get("arrange", "height"), className="arrange-by", options=[
+                {"label": label, "value": value} for value, label in ARRANGE_BY.items()]),
+            html.Button("Auto arrange", id=part("auto-arrange"), type="button", className="text-link auto-arrange", title="Puts back every block you moved", **{"data-do": "auto"}),
+        ], className="spacing arrange", role="group", **{"aria-label": "Arrange by"}),
+        html.Div([
+            html.Span("Water comes from the"),
+            dcc.RadioItems(id=part("water"), value=bed.get("water", EDGES[0]), className="arrange-by water-edge",
+                           options=[{"label": edge.capitalize(), "value": edge} for edge in EDGES]),
+        ], id=part("water-edge"), className="spacing arrange", role="group", style={"display": "none"}, **{"aria-label": "The side the water comes from"}),
+        html.Div([
+            html.Div([
+                html.P(id=part("bed-status"), className="bed-status", role="status"),
+                html.Div(id=part("bed"), className="bed"),
+                html.Div([
+                    html.Span("Tap an empty square to make it"),
+                    dcc.RadioItems(id=part("mark-as"), value="path", className="arrange-by mark-as",
+                                   options=[{"label": "a path", "value": "path"}, {"label": "kept empty", "value": "keep"}]),
+                ], className="spacing arrange", role="group", **{"aria-label": "What tapping an empty square does"}),
+                html.P(id=part("bed-loose"), className="caption over bed-loose"),
+                html.P(id=part("bed-left-out"), className="caption over bed-left-out"),
+                html.P(id=part("bed-trellis"), className="caption bed-trellis"),
+            ], id=part("bed-side"), className="bed-side"),
+            html.Div([
+                html.H3("In this bed"),
+                html.Ol([bed_row(uid, name, bed["counts"].get(name, spaces[name]["start"])) for name in names], id=part("bed-rows"), className="bed-rows"),
+                html.P(id=part("count-help"), className="caption over count-help", role="alert"),
+                html.Div(["Free", html.Span(id=part("bed-free"), className="total")], className="bed-free"),
+                html.Div(id=part("bed-groups"), className="bed-groups"),
+                html.P(id=part("bed-mixed"), className="caption bed-mixed"),
+                html.P(id=part("starter-note"), className="caption starter-note"),
+            ]),
+        ], className="bed-plan"),
+    ], className="section one-bed", **{"data-bed": uid})
+
+
 def planner_page(plan, spaces, notice, can_save):
-    bed, shown = plan["bed"], bed_plants(plan["plants"])
+    beds, names = plan["beds"], in_beds(plan["plants"], plan["beds"])
+    # For adding a bed, a row or a choice in the browser. "%COUNT#" becomes a number.
+    empty = {"id": "%BED%", "name": "%NAME%", "width": 4, "length": 8, "mode": "out", "counts": {}}
+    templates = {
+        "bed": bed_section(empty, [], spaces, False), "row": bed_row("%BED%", "%PLANT%", "%COUNT#"),
+        "ask": html.Span("Add %PLANT% to:"),
+        "choice": html.Button("%NAME%", type="button", className="text-link", **{"data-do": "add-to", "data-bed": "%BED%", "data-plant": "%PLANT%"}),
+    }
     return [
         masthead("Planner"),
         notice,
@@ -262,24 +335,14 @@ def planner_page(plan, spaces, notice, can_save):
             html.Section([
                 html.Div([
                     html.H1("Plan a bed"),
-                    html.P([
-                        "A bed ", feet_input("bed-width", "Width in feet", bed["width"], MAX_WIDTH),
-                        " by ", feet_input("bed-length", "Length in feet", bed["length"], MAX_LENGTH),
-                        " feet holds ", html.Span(id="bed-squares"), ". ", html.Span(id="bed-fit", role="status"),
-                    ], className="intro"),
-                    html.P(id="bed-help", className="caption", role="alert"),
-                    dcc.RadioItems(
-                        id="spacing", value=bed["mode"], className="spacing",
-                        options=[{"label": "Grow out: no supports", "value": "out"},
-                                 {"label": "Grow up: on a trellis", "value": "up"},
-                                 {"label": "Grow up: free-standing", "value": "free"}],
-                    ),
+                    html.P(id="plan-summary", className="intro", role="status"),
                     html.Div([
-                        html.Span("Arrange by", id="arrange-label"),
-                        dcc.RadioItems(id="arrange", value=bed.get("arrange", "height"), options=[
-                            {"label": label, "value": value} for value, label in ARRANGE_BY.items()]),
-                        html.Button("Auto arrange", id="auto-arrange", className="text-link", title="Puts back every block you moved"),
-                    ], className="spacing arrange", role="group", **{"aria-labelledby": "arrange-label"}),
+                        dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[p for p in spaces if not all(p in inside for inside in names)],
+                                     searchable=True, className="add-plant"),
+                        html.Div(id="add-ask", className="add-ask", role="group", **{"aria-label": "Which bed?", "aria-live": "polite"}),
+                    ], className="add-to-plan"),
+                    html.P(["Plants come from your picks on ", html.A("This week", href="/"), " and start in the first bed. Change a count to see what fits, "
+                            "or set it to 0 to leave a plant out. The last number is the squares it takes."], className="caption"),
                 ]),
                 html.Aside([
                     html.Strong("How the squares work"),
@@ -287,34 +350,26 @@ def planner_page(plan, spaces, notice, can_save):
                            "Tall plants shade the rest least along the north edge."),
                     html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once. "
                            "Corn takes at least 4 squares in a block, so the wind can pollinate it."),
-                    html.P(id="bed-trellis"),
-                    html.P("To move a plant, tap it, then tap an empty square. The rest fill in around it. Auto arrange undoes your moves."),
+                    html.P("To move a plant, tap it, then tap an empty square. The rest fill in around it. Auto arrange undoes your moves. "
+                           "Tap an empty square on its own to mark it, and again to clear it."),
                     html.P(["New to this? ", html.A("Raised beds or in the ground?", href="/guides/raised-beds-vs-in-ground"), " covers which to build, and how wide and deep."]),
                 ], className="note"),
             ], className="lead with-note"),
-            html.Section([
-                html.Div([html.P(id="bed-status", className="bed-status", role="status"), html.Div(id="bed"), html.P(id="bed-loose", className="caption over"),
-                          html.P(id="bed-left-out", className="caption over")], id="bed-side", className="bed-side"),
-                html.Div([
-                    html.H2("In this bed"),
-                    html.Ol([bed_row(name, bed["counts"].get(name, spaces[name]["start"])) for name in shown], id="bed-rows", className="bed-rows"),
-                    html.P(id="count-help", className="caption over", role="alert"),
-                    html.Div(["Free", html.Span(id="bed-free", className="total")], className="bed-free"),
-                    html.P(id="starter-note", className="caption"),
-                    dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[name for name in spaces if name not in shown],
-                                 searchable=True, className="add-plant"),
-                    html.P(["Plants come from your picks on ", html.A("This week", href="/"), ". Change a count to see what fits, "
-                            "or set it to 0 to leave a plant out. The last number is the squares it takes."], className="caption"),
-                ]),
-            ], className="section bed-plan"),
+            html.Div([bed_section(bed, inside, spaces, len(beds) == 1) for bed, inside in zip(beds, names)], id="beds"),
+            html.Div([
+                html.Button("Add a bed", type="button", id="add-bed", className="text-link", **{"data-do": "add-bed"}),
+                html.Span([html.Span(id="beds-said", role="status", tabIndex=-1), " ",
+                           html.Button("Undo", type="button", id="undo-remove", className="text-link", style={"display": "none"}, **{"data-do": "undo"})]),
+            ], className="add-bed"),
             save_section(can_save),
         ]),
         footer,
-        # For adding a row in the browser: see callbacks/planner.py
         dcc.Store(id="plant-spaces", data=spaces),
         dcc.Store(id="starter-plants", data=bed_plants([])),
-        dcc.Store(id="bed-moved"),  # the last move: see assets/move.js
-        dcc.Store(id="empty-row", data=json.loads(to_json_plotly(bed_row("%PLANT%", "%COUNT%")))),
+        dcc.Store(id="drawings"),  # what the server drew, by bed
+        dcc.Store(id="bed-asked"),  # the last tap or key: see assets/move.js
+        dcc.Store(id="bed-removed"),  # for Undo
+        dcc.Store(id="templates", data=json.loads(to_json_plotly(templates))),
     ]
 
 

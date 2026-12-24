@@ -17,6 +17,7 @@ CSV_HISTORICAL  = os.path.join(_ROOT, "data", "temp_soil_historical.csv")
 CSV_SUN         = os.path.join(_ROOT, "data", "sun_times.csv")
 CSV_PLANTS      = os.path.join(_ROOT, "data", "plants.csv")
 CSV_SPACING     = os.path.join(_ROOT, "data", "plant_spacing.csv")
+CSV_WATER       = os.path.join(_ROOT, "data", "plant_water.csv")
 CSV_CITIES      = os.path.join(_ROOT, "data", "cities.csv")
 
 # Build for today, or for a date given on the command line:
@@ -76,6 +77,13 @@ con.execute(f"""
 con.execute(f"""
     CREATE OR REPLACE TABLE plant_spacing AS
     SELECT * FROM read_csv_auto('{CSV_SPACING}')
+""")
+
+# ── Plant water needs ─────────────────────────────────────────────────────────
+# Low, medium or high, with sources: see docs/WATER.md.
+con.execute(f"""
+    CREATE OR REPLACE TABLE plant_water AS
+    SELECT * FROM read_csv_auto('{CSV_WATER}')
 """)
 
 # ── 6-week weather (forecast + recent history) ────────────────────────────────
@@ -410,7 +418,7 @@ con.close()
 # ── Verify ────────────────────────────────────────────────────────────────────
 con2 = duckdb.connect(DB_PATH, read_only=True)
 for table in ['cities', 'six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
-              'frost_dates', 'fall_freezes', 'planting_windows', 'plants', 'plant_spacing']:
+              'frost_dates', 'fall_freezes', 'planting_windows', 'plants', 'plant_spacing', 'plant_water']:
     n = con2.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     print(f"  {table}: {n} rows")
 con2.close()

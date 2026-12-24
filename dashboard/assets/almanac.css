@@ -180,8 +180,27 @@ body .dash-dropdown-option:has(.menu-heading) { cursor: default; padding-top: 10
 .dash-input-container.feet:focus-within, .dash-input-container.count:focus-within { border-bottom-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
 .feet input.dash-input-element, .count input.dash-input-element { padding: 0; font: inherit; color: inherit; text-align: center; font-variant-numeric: tabular-nums lining-nums; }
 .feet .dash-input-stepper { display: none; }
+/* One bed after another */
+.one-bed + .one-bed { padding-top: 40px; border-top: 1px solid var(--rule); }
+.bed-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+.bed-head .text-link { font: 13px/1.5 var(--sans); }
+.bed-head h2 { flex: 1; min-width: 0; max-width: 420px; }
+.bed-head h2 label { display: block; }
+.dash-input-container.bed-name { width: 100%; height: auto; background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; color: var(--ink); }
+.dash-input-container.bed-name:focus-within { border-bottom-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
+.bed-name input.dash-input-element { padding: 0; font: inherit; color: inherit; }
+.one-bed .intro { margin-top: 14px; }
+.one-bed .bed-plan { margin-top: 24px; }
+.bed-groups { margin-top: 14px; font: 13px/1.5 var(--sans); color: var(--muted); }
+.bed-groups strong { color: var(--ink); }
+.bed-groups p { margin-top: 4px; }
+.add-to-plan { max-width: 420px; margin-bottom: 14px; }
+.add-ask { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 14px/1.5 var(--sans); }
+.add-ask:not(:empty) { margin-top: 12px; }
+.add-bed { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); font: 14px/1.5 var(--sans); }
+#beds-said:focus { outline: none; }
 .fits { color: var(--muted); }
-#bed-help:not(:empty) { margin-top: 8px; color: var(--ink); }
+.bed-help:not(:empty) { margin-top: 8px; color: var(--ink); }
 .spacing { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 22px; font: 14px/1.4 var(--sans); }
 .spacing label { display: flex; align-items: center; gap: 8px; }
 .spacing input { accent-color: var(--ink); }
@@ -191,6 +210,13 @@ body .dash-dropdown-option:has(.menu-heading) { cursor: default; padding-top: 10
 .bed-grid + .bed-edge { margin: 8px 0 0; }
 .bed-edge .north { font-weight: 600; color: var(--ink); }
 .bed-grid { display: grid; width: 100%; border: 1.5px solid var(--ink); }
+/* Squares kept clear: hatched one way for a path, the other way and wider for one kept empty */
+.path { background: repeating-linear-gradient(45deg, var(--muted) 0 1px, transparent 1px 6px); }
+.keep { background: repeating-linear-gradient(-45deg, var(--muted) 0 1px, transparent 1px 11px); }
+.swatch { display: inline-block; width: 16px; height: 16px; margin-right: 6px; border: 1px solid var(--rule); vertical-align: -3px; }
+.bed-marks .swatch:not(:first-child) { margin-left: 16px; }
+.square { cursor: pointer; }
+.square:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; }
 .square { border-right: 1px solid var(--rule-light); border-bottom: 1px solid var(--rule-light); }
 .block { display: flex; align-items: center; justify-content: center; margin: 1px; overflow: hidden; border: 1.5px solid var(--outside); background: var(--outside-tint);
     font: 13px/1.2 var(--sans); text-align: center; }
@@ -209,7 +235,7 @@ button.block { width: auto; min-width: 0; padding: 0; border-radius: 0; color: v
 .bed-status { min-height: 21px; margin-bottom: 8px; font: 14px/1.5 var(--sans); }
 .arrange { align-items: center; margin-top: 10px; }
 .arrange > span { color: var(--muted); }
-#arrange { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.arrange-by { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .trellis { align-self: start; height: 4px; margin-top: -4px; background: var(--ink); pointer-events: none; }
 .bed-grid.small .block { margin: 0; padding: 0; border-width: 1px; font-size: 12px; }
 .bed-plan .caption { margin-top: 12px; }

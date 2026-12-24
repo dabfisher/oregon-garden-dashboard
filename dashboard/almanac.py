@@ -44,6 +44,15 @@ def bed_plants(picked):
     return picked or sorted(set(COMMON_PLANTS) - set(NOT_IN_FIRST_BED))
 
 
+def in_beds(picked, beds):
+    """The plants in each bed. The first has every picked plant that no other bed has, plus
+    any it shares. assets/beds.js works this out the same way."""
+    if not picked:
+        return [bed_plants([]) if number == 0 else [] for number in range(len(beds))]
+    elsewhere = {p for bed in beds[1:] for p in bed.get("plants", [])}
+    return [[p for p in picked if p in bed.get("plants", []) or (number == 0 and p not in elsewhere)] for number, bed in enumerate(beds)]
+
+
 def in_prose(name):
     return " ".join(w if w in PROPER_WORDS else w.lower() for w in name.split())
 
