@@ -127,7 +127,9 @@ def frame():
                         const themes = [saved().theme, other.documentElement.dataset.theme, page.documentElement.dataset.theme];
                         // A page opened from scratch must start in the saved theme
                         document.getElementById("about").onload = () => {
-                            themes.push(inside("about").documentElement.dataset.theme);
+                            // The choice too: on a device set to dark, Auto looks the same
+                            const {theme, choice} = inside("about").documentElement.dataset;
+                            themes.push(theme, choice);
                             inside("f").querySelector("[data-pick-theme=light]").click();
                             wait(() => drawn()[1] !== dark[1], () => send(dark, about, themes));
                         };
@@ -209,7 +211,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         assert len(page["added"]) == 21 and page["added"][-1] == "Dahlia"
         assert page["help"].endswith("Garlic is still 9.")
         assert page["squares"] == "48 squares"
-        assert page["theme"] == ["dark"] * 4, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
+        assert page["theme"] == ["dark"] * 5, "the theme wasn't saved, shown, passed on to another open tab, or kept after a reload"
 
         def rgb(color):
             return f"rgb({', '.join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))})"
