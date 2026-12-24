@@ -355,3 +355,27 @@ def test_celsius(address, browser):
     assert page.evaluate("document.documentElement.dataset.unit") == "C"
     context.close()
     assert errors == []
+
+
+def test_celsius_clicked_while_the_page_opens(address, browser):
+    """On a slow connection the reply, built from the old plan, used to undo the click."""
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    page.goto(f"{address}/about")
+    page.evaluate("""localStorage.setItem("garden-plan", JSON.stringify({version: 3, city: "Bend", plants: ["Tomato"],
+        bed: {width: 4, length: 8, mode: "out", counts: {}}}))""")
+
+    def slowly(route):
+        if "opened.data" in (route.request.post_data or ""):
+            time.sleep(1.5)
+        route.continue_()
+
+    page.route("**/_dash-update-component", slowly)
+    page.goto(f"{address}/planner")
+    page.get_by_role("button", name="Celsius").click()
+    assert page.locator(".block").count() == 0, "the page had already opened, so this proves nothing"
+    page.wait_for_selector(".block")
+    page.locator("#bed-width").fill("5")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).bed.width === 5")
+    assert page.evaluate("[JSON.parse(localStorage.getItem('garden-plan')).unit, document.documentElement.dataset.unit]") == ["C", "C"]
+    context.close()

@@ -57,6 +57,7 @@ window.gardenTheme = (() => {
         change(choice) {
             const before = unit.choice;
             unit.show(choice);
+            unit.picked = unit.choice;  // clicked while the page is opening, this beats the saved plan
             if (before !== unit.choice && window.dash_clientside?.set_props) dash_clientside.set_props("unit-store", {data: unit.choice});
         },
         mark() {

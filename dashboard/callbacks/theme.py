@@ -19,9 +19,14 @@ clientside_callback(
     Input("theme", "data"),
 )
 
-# The buttons arrive after the page's script has run
+# The buttons arrive after the page's script has run. A unit clicked before that is sent on.
 clientside_callback(
-    "function(id) { window.gardenTheme.mark(); window.gardenUnit.mark(); return window.dash_clientside.no_update; }",
+    """function(id) {
+        window.gardenTheme.mark();
+        window.gardenUnit.mark();
+        if (window.gardenUnit.picked) window.dash_clientside.set_props("unit-store", {data: window.gardenUnit.picked});
+        return window.dash_clientside.no_update;
+    }""",
     Output("theme-control", "title"),
     Input("theme-control", "id"),
 )

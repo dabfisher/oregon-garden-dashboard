@@ -132,6 +132,7 @@ def open_page(opened, is_phone):
 clientside_callback(
     """function(city, plants, bed, opened, reset, unit) {
         if (!(city && plants && bed)) return;
+        unit = window.gardenUnit.picked || unit;
         window.gardenUnit.show(unit);  // a link can bring its own
         const plan = {version: %d, city: city, plants: plants, bed: bed}, text = JSON.stringify(plan);
         if (window.gardenPlan === undefined && !opened.query && !reset) window.gardenPlan = text;
