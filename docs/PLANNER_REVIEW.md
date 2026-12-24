@@ -245,3 +245,21 @@ It laid out about 67,000 random beds and found no overlaps, lost plants or wrong
 A reviewer found one more colored word, "Soil" in the temperature chart's tooltip. It's fixed, and a test checks the tooltips.
 
 To check: open This week in Astoria, then Bend, in both themes. Only links and text buttons should be underlined, and no words should be blue, green or ochre.
+
+# Celsius
+
+°F · °C sits beside the colors at the top of every page. It changes every temperature on the site, is saved with the plan, and travels in a shared link. The data and the planting rules stay in °F.
+
+## 5-minute check
+1. On This week, click **°C**. The soil label in the year, the ten days and the temperature chart all change. Hover the chart: it says °C too.
+2. Reload, then open How this works. Both stay in °C. The soil line there says 7°C to 16°C.
+3. Export the plant dates. The CSV has a Temperature Unit column.
+4. Copy the plan's link and open it in a private window. It opens in °C.
+5. Click **°F** to go back. Try it on a phone: °F · °C sits beside the name.
+
+Pictures in °C: This week ([desktop](images/celsius/week-desktop.png), [phone](images/celsius/week-phone.png)) and Planner ([desktop](images/celsius/planner-desktop.png), [phone](images/celsius/planner-phone.png)).
+
+## Good to know
+- **°C is worked out from the whole °F number,** so 0°C is always 32°F and both units agree about which nights freeze. A shown °C can be up to about 0.7 off the exact value.
+- **The two guides have no temperatures yet.** New ones write `{temp:50F}`, and a test fails on a plain "50°F".
+- **There are no Field notes** in this project, so nothing there was converted.
