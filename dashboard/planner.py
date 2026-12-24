@@ -2,6 +2,7 @@
 # Lays plants out in a bed of 1-foot squares. No Dash code.
 # Rows run from north to south (the bed's width), columns along its length.
 
+import itertools
 import math
 
 # Blocks for plants that need more than one square, smallest first: (feet along the bed, feet deep)
@@ -59,16 +60,23 @@ def block_shapes(squares):
         yield side, side
 
 
-def plan_bed(width, length, wanted):
-    """wanted is [(name, space, needs_support, count)], and a count is plants, not squares.
+def plan_bed(width, length, wanted, fixed=None, arrange="height"):
+    """wanted is [(name, space, needs_support, count, when)], and a count is plants, not
+    squares. when is the day of the year it goes outside, and can be left off.
 
-    Plants on a trellis go along the north edge, where they shade the bed least.
+    fixed is {name: [[row, col, across], ...]}: blocks someone moved, by their north-west
+    corner and how far they reach along the bed. They go down first, and the rest fill in
+    around them. One that's off the edge or on top of another goes back to being placed
+    here, and its name is in the plan's "loose".
+
+    arrange is height (tall to the north), size (biggest first) or time (what goes in
+    first sits together). By height, plants on a trellis go along the north edge, where they shade the bed least.
     Then tall plants, for the same reason, and then bigger blocks before smaller
     ones, because small ones fit in the gaps. Each block takes the first free place,
     reading from the north-west corner.
 
     That can leave out a plant there is room for. If so, this tries turning the blocks,
-    filling from the west end, and then ignoring height, and keeps the fullest layout.
+    filling from the west end, and then the other orders, and keeps the fullest layout.
     """
     def height(plant):
         return 0 if plant[0] in TALL else 1 if plant[2] or plant[1].get("supported") else 2
@@ -76,23 +84,32 @@ def plan_bed(width, length, wanted):
     def size(plant):
         return plant[1]["across"] * plant[1]["deep"] * plant[1].get("together", 1)
 
+    def when(plant):
+        return plant[4] if len(plant) > 4 and plant[4] is not None else 999
+
+    fixed = fixed or {}
     tall_first = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], height(plant), -size(plant)))
     big_first = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], -size(plant), height(plant)))
-    over = max(0, sum(squares_for(space, count) for _, space, _, count in wanted) - width * length)
-    plan = fill(width, length, tall_first)
+    first_in = sorted(wanted, key=lambda plant: (not plant[1]["trellis"], when(plant), height(plant), -size(plant)))
+    orders = {"height": [tall_first, big_first], "size": [big_first, tall_first], "time": [first_in, tall_first, big_first]}[arrange]
+    over = max(0, sum(squares_for(plant[1], plant[3]) for plant in wanted) - width * length)
+    plan = fill(width, length, orders[0], fixed)
     if plan["left_out"]:
-        orders = [tall_first] if over else [tall_first, big_first]
-        others = [fill(width, length, order, by_column, turned)
+        orders = orders[:1] if over else orders
+        others = [fill(width, length, order, fixed, by_column, turned)
                   for order in orders for by_column in (False, True) for turned in (False, True)]
         plan = min([plan, *others], key=lambda p: (bool(p["left_out"]), p["free"]))
     return {**plan, "over": over}
 
 
-def fill(width, length, order, by_column=False, turned=False):
+def fill(width, length, order, fixed, by_column=False, turned=False):
     """Places plants in this order, row by row from the north or column by column from the
-    west. turned tries a block's long side along the bed first."""
+    west. turned tries a block's long side along the bed first. Blocks with the same
+    "group" move as one: only corn has more than one block in a group."""
     taken = [[False] * length for _ in range(width)]
-    blocks, left_out = [], []
+    blocks, left_out, loose = [], [], []
+    left_over = {}  # plants still to place, once the fixed blocks are down
+    groups = itertools.count()
     # Places only ever fill up, so each shape can carry on from its last place
     resume = {}
 
@@ -133,23 +150,76 @@ def fill(width, length, order, by_column=False, turned=False):
                 return cells
         return []
 
-    for name, space, _, count in order:
+    def add(name, plants, row, col, across, deep, trellis, group, by_hand):
+        blocks.append({"name": name, "plants": plants, "row": row, "col": col, "across": across, "deep": deep,
+                       "trellis": trellis, "group": group, "fixed": by_hand})
+
+    def add_together(name, left, per, cells, by_hand=False):
+        """Plants these cells with corn, and says how many went in."""
+        group, plants = next(groups), min(left, len(cells) * per)
+        if plants < len(cells):  # fewer plants than squares, so the block is drawn as one
+            add(name, plants, *cells[0], 2, 2, False, group, by_hand)
+        else:
+            # Full squares, unless there are too few plants to fill the smallest block
+            sparse = plants <= per * (len(cells) - 1)
+            for i, (row, col) in enumerate(cells):
+                n = plants // len(cells) + (i < plants % len(cells)) if sparse else min(per, plants - i * per)
+                add(name, n, row, col, 1, 1, False, group, by_hand)
+        return plants
+
+    def take(cells):
+        """Marks the cells, or says no if any is off the edge or already taken."""
+        if not all(r < width and c < length and not taken[r][c] for r, c in cells):
+            return False
+        for r, c in cells:
+            taken[r][c] = True
+        return True
+
+    def cells_of(row, col, across, squares):
+        return [(row + i // across, col + i % across) for i in range(squares)]
+
+    def fix(name, space, left, row, col, wide):
+        """Puts one block where someone moved it, and says how many plants went in: 0 if it no longer fits.
+        It keeps its shape if it can. After a change of count or mode it may need another."""
+        per, across, deep = space["per"], space["across"], space["deep"]
         if space.get("together", 1) > 1:
-            left, per = count, space["per"]
+            needed = max(math.ceil(left / per), BLOCK)
+            for squares in range(needed, BLOCK - 1, -1):
+                if 0 < needed - squares < BLOCK:
+                    continue  # the rest would be too few to pollinate
+                for a, _ in sorted(block_shapes(squares), key=lambda shape: shape[0] != wide):
+                    if take(cells := cells_of(row, col, a, squares)):
+                        return add_together(name, left, per, cells, True)
+            return 0
+        if space["trellis"] and row:
+            return 0
+        shapes = [(across, deep)] if space["trellis"] else [(across, deep), (deep, across)]
+        for a, d in sorted(shapes, key=lambda shape: shape[0] != wide):
+            if take(cells_of(row, col, a, a * d)):
+                add(name, min(left, per), row, col, a, d, space["trellis"], next(groups), True)
+                return min(left, per)
+        return 0
+
+    # Corn last: it can change shape, and mustn't grow over another fixed block
+    for name, space, _, count, *_ in sorted(order, key=lambda plant: plant[1].get("together", 1)):
+        left = count
+        for spot in fixed.get(name, []):
+            if left:  # a lower count needs fewer blocks
+                planted = fix(name, space, left, *spot)
+                left -= planted
+                if not planted:
+                    loose.append(name)
+        left_over[name] = left
+
+    for name, space, _, count, *_ in order:
+        left = left_over[name]
+        if space.get("together", 1) > 1:
+            per = space["per"]
             while left and (left == count or left > per * (BLOCK - 1)):
                 cells = place_together(max(math.ceil(left / per), BLOCK))
                 if not cells:
                     break
-                plants = min(left, len(cells) * per)
-                if plants < len(cells):  # fewer plants than squares, so the block is drawn as one
-                    blocks.append({"name": name, "plants": plants, "row": cells[0][0], "col": cells[0][1], "across": 2, "deep": 2, "trellis": False})
-                else:
-                    # Full squares, unless there are too few plants to fill the smallest block
-                    sparse = plants <= per * (len(cells) - 1)
-                    for i, (row, col) in enumerate(cells):
-                        n = plants // len(cells) + (i < plants % len(cells)) if sparse else min(per, plants - i * per)
-                        blocks.append({"name": name, "plants": n, "row": row, "col": col, "across": 1, "deep": 1, "trellis": False})
-                left -= plants
+                left -= add_together(name, left, per, cells)
             if left:
                 too_big = min(width, length) < 2
                 reason = (f"needs a block at least 2 by 2 feet to pollinate, and the bed is {width} by {length}" if too_big else
@@ -158,13 +228,11 @@ def fill(width, length, order, by_column=False, turned=False):
             continue
         across, deep, trellis = space["across"], space["deep"], space["trellis"]
         shapes = [(across, deep)] if across == deep or trellis else [(across, deep), (deep, across)][::-1 if turned else 1]
-        left = count
         while left:
             for shape in shapes:
                 if spot := place(*shape, trellis):
                     plants = min(left, space["per"])
-                    blocks.append({"name": name, "plants": plants, "row": spot[0], "col": spot[1],
-                                   "across": shape[0], "deep": shape[1], "trellis": trellis})
+                    add(name, plants, *spot, *shape, trellis, next(groups), False)
                     left -= plants
                     break
             else:
@@ -177,4 +245,4 @@ def fill(width, length, order, by_column=False, turned=False):
                 break
 
     used = sum(b["across"] * b["deep"] for b in blocks)
-    return {"blocks": blocks, "left_out": left_out, "free": width * length - used}
+    return {"blocks": blocks, "left_out": left_out, "free": width * length - used, "loose": sorted(set(loose))}
