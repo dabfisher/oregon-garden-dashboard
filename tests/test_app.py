@@ -738,6 +738,31 @@ def test_weather_has_numbers(client):
     assert "Rain, last" in text_of(results["rain.children"])
 
 
+@pytest.mark.parametrize("city", CITIES)
+def test_freeze_note_is_true(client, city):
+    """The note's dates and "9 years out of 10" hold against the years themselves,
+    and the year band shades from the same fall date."""
+    import duckdb
+    con = duckdb.connect("data/weather.db", read_only=True)
+    safe, spring, fall = con.execute("""
+        SELECT late_spring_frost, avg_last_freeze_10yr, avg_first_freeze FROM frost_dates WHERE city = ?""", [city]).fetchone()
+    springs = con.execute("""
+        SELECT COALESCE(MAX(DAYOFYEAR(date)) FILTER (MONTH(date) <= 6 AND temp_min <= 32), 1)
+        FROM temp_soil_historical WHERE city = ? AND YEAR(date) < ? GROUP BY YEAR(date)
+        HAVING MAX(date) = MAKE_DATE(YEAR(date), 12, 31) ORDER BY YEAR(date) DESC LIMIT 30""", [city, safe.year]).fetchall()
+    con.close()
+    passed = sum(last <= safe.timetuple().tm_yday for last, in springs)
+    assert len(springs) == 30 and 26 <= passed <= 28
+
+    results = run_callbacks(client, city, [])
+    note = text_of(results["frost-note.children"])
+    for words in (f"Over the last 30 years, {city}'s last spring freeze came by {safe:%B} {safe.day} in 9 years out of 10.",
+                  f"The average date over the last 10 years is {spring:%B} {spring.day}, but",
+                  f"The first fall freeze averages {fall:%B} {fall.day}, also over 30 years."):
+        assert words in note
+    assert f"{fall:%b} {fall.day}" in text_of(results["year.children"])
+
+
 def test_only_freezing_lows_are_blue(client):
     seen = set()
     for city in CITIES:

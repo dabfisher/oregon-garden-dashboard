@@ -92,7 +92,7 @@ def update_year(city, selected_plants):
         SELECT date, avg_shallow_soil_temp FROM daily_data WHERE city = ? ORDER BY date
     """, [city]).fetchall()
     safe, fall = con.execute("""
-        SELECT late_spring_frost, avg_first_freeze_10yr FROM frost_dates WHERE city = ?
+        SELECT late_spring_frost, avg_first_freeze FROM frost_dates WHERE city = ?
     """, [city]).fetchone()
     con.close()
 

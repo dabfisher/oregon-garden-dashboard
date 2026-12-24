@@ -13,6 +13,8 @@
 - Plans were saved without a version, so when a count changed from squares to plants, old plans quietly meant something else. Now each has a version, old counts are reset, and the page says so once.
 - The selected option was frost blue because Dash colors its own controls. Listing every element by its drawn color found eight more.
 
+**Freeze note:** the safe date and the fall average use the last 30 years. The spring average uses 10, because `model.py` has no 30-year one, and the note says so. The briefing and the year band now use the 30-year fall date too. In Astoria, 14 of 30 falls had no freeze by December 31; the model counts those as December 31.
+
 **Decision needed:** none.
 
 **Risks:** a link made between the spacing change and this one, growing out with its own counts, looks the same as an old one, so its counts are reset too. 76 of 284 spacings are estimates. No gardener has reviewed the spacing or the planting rules.

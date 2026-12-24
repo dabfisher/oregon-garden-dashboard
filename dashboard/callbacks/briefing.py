@@ -24,7 +24,7 @@ def update_briefing(city, selected_plants):
     con = helpers.get_con()
     plan = week_plan(con, city, plants_shown(selected_plants), today)
     average, safe, fall = con.execute("""
-        SELECT avg_last_freeze_10yr, late_spring_frost, avg_first_freeze_10yr
+        SELECT avg_last_freeze_10yr, late_spring_frost, avg_first_freeze
         FROM frost_dates WHERE city = ?
     """, [city]).fetchone()
     week = helpers.week_rain(con, city, monday)
@@ -48,10 +48,12 @@ def update_briefing(city, selected_plants):
         first += [html.Span(text, className="frost" if about_frost else None), " "]
     note = [
         html.Strong(f"Why {long_day(safe)}"),
-        html.P(f"In 9 of 10 years, the last spring freeze in {city} has passed by {long_day(safe)}, "
-               "going by the last 30 years."),
-        html.P(f"The average over the last 10 years, {long_day(average)}, is earlier, "
-               "but about half of springs freeze after an average date."),
-        html.P(f"The first fall freeze averages {long_day(fall)} (last 10 years)."),
+        # "By", not "before": in some years the last freeze falls on the date itself
+        html.P(f"Over the last 30 years, {city}'s last spring freeze came by {long_day(safe)} "
+               "in 9 years out of 10."),
+        # model.py only has a 10-year average for spring, so this sentence names its period
+        html.P(f"The average date over the last 10 years is {long_day(average)}, but about half of "
+               "springs freeze after an average, so planting on it is a coin flip."),
+        html.P(f"The first fall freeze averages {long_day(fall)}, also over 30 years."),
     ]
     return [html.P(first), html.P(watering_sentence(week, monday, fallen, coming))], note

@@ -48,7 +48,7 @@ Change this file and `model.py` together.
 - **It matches OSU better.** OSU gives June 1 for Bend (also a 90% date) and about May 1 for Medford. Our 10-year averages were May 9 and April 3.
 - **30 years, not 10:** a 1-in-10 date from only 10 years depends on a single year.
 - **Fall uses two dates.** Frost-tender (Warm Season) crops use the early date. Cool-season crops survive a light frost, so they use the average, as OSU's formula does.
-- **The margin note at the top of the page shows the same safer date**, next to 10-year averages for spring and fall. The year band shades frost up to the safer spring date and from the 10-year fall average. Frost-tender plants wait for the safer date, not the average. The planting rules use the 30-year fall average, so it can differ from the page's by a few days.
+- **The margin note at the top of the page shows the same safer date**, next to a 10-year average for spring and a 30-year average for fall. The year band shades frost up to the safer spring date and from the 30-year fall average. Frost-tender plants wait for the safer date, not the average. The planting rules use the 30-year fall average, so it can differ from the page's by a few days.
 
 ## Rules
 
