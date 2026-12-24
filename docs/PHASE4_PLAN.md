@@ -36,7 +36,7 @@ The app reads only the marts. Today it also reads `plants` directly, so the mart
 - Keep the pytest checks that still apply, such as the ingest tests.
 
 ## Scale
-Expand from 6 cities to about 40 PNW cities, using `data/cities.csv`. That is about 50 MB of history, too big to commit as CSVs, which is one reason for the warehouse. The Oregon-only bounds in `tests/test_cities.py` will need widening.
+Expand from 8 cities to about 40 PNW cities, using `data/cities.csv`. That is about 50 MB of history, too big to commit as CSVs, which is one reason for the warehouse. Each new state needs its bounds in `tests/test_cities.py` and its name in `dashboard/layout.py`.
 
 ## After Phase 4
 Orchestration (Airflow or Dagster) replaces the scheduler inside `app.py`.

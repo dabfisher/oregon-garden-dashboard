@@ -142,6 +142,29 @@ def test_every_plant_and_city_has_a_row(built):
     assert missing == []
 
 
+def test_starter_plants_in_every_city(built):
+    """The 20 plants a visitor sees first. Each needs dates in every city, or a plain
+    reason why not. Only Astoria lacks any, and OSU calls those two marginal there."""
+    from dashboard.almanac import COMMON_PLANTS
+    con, _ = built
+    found = con.execute("""
+        SELECT w.city, p.common_name, BOOL_OR(w.status = 'ok' AND w.outdoor_start IS NOT NULL), ANY_VALUE(w.status)
+        FROM planting_windows w JOIN plants p USING (plant_id)
+        WHERE list_contains(?, p.common_name) GROUP BY ALL
+    """, [COMMON_PLANTS]).fetchall()
+    assert len(found) == CITIES * len(COMMON_PLANTS)
+    assert {(city, plant, status) for city, plant, ok, status in found if not ok} == {
+        ("Astoria", plant, "marginal: choose early varieties and protect") for plant in ("Tomato", "Pepper")}
+
+
+def test_kuna_keeps_mountain_time(built):
+    """Boise's clocks say about 8:10 at sunrise on December 21. Pacific time would say 7:10."""
+    con, _ = built
+    hour = scalar(con, """SELECT HOUR(sunrise) + MINUTE(sunrise) / 60 FROM daily_data
+                          WHERE city = 'Kuna' AND MONTH(date) = 12 AND DAY(date) = 21""")
+    assert 8 < hour < 8.5
+
+
 def test_windows_run_forwards(built):
     """Start indoors, then plant outside, then stop. A backwards window draws
     a bar in the wrong place."""

@@ -162,6 +162,21 @@ def test_every_callback_works(client, city, is_phone):
     assert empty == []
 
 
+@pytest.mark.parametrize("path", ["/", "/planner", "/guides", GUIDE])
+@pytest.mark.parametrize("city", CITIES)
+def test_every_tab_opens_for_every_city(client, city, path):
+    """From a saved plan and from a link, the city must come back as it was."""
+    saved = {"version": 4, "city": city, "plants": ["Tomato"], "bed": {}}
+    link = f"?city={city.lower().replace(' ', '-')}&plants=1&v=4"
+    for opened in ({"saved": saved}, {"query": link}):
+        page, plan = open_tab(client, path, **opened)
+        assert len(text_of(page)) > 500
+        if not path.startswith("/guides"):  # a guide doesn't load the plan
+            assert plan["city"] == city and plan["plants"] == ["Tomato"]
+    if path == "/":
+        assert find(page, "city-dropdown")["value"] == city
+
+
 def test_nothing_says_kuna_is_in_oregon(client):
     """The site's name stays "Oregon", and so do the credits. Nothing else on Kuna's page may."""
     results = run_callbacks(client, "Kuna", [])
