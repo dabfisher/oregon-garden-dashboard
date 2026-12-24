@@ -177,6 +177,15 @@ def test_every_tab_opens_for_every_city(client, city, path):
         assert find(page, "city-dropdown")["value"] == city
 
 
+@pytest.mark.parametrize("city", CITIES)
+def test_soil_line_stays_in_the_year_chart(client, city):
+    """Kuna's soil is hotter than any Oregon city's, and its line ran off the top."""
+    from urllib.parse import unquote
+    year = unquote(str(run_callbacks(client, city, [], only="year.children")["year.children"]))
+    heights = [float(point.split()[1]) for point in re.search(r'd="M([^"]+)"', year)[1].split(" L")]
+    assert len(heights) > 70 and min(heights) > 1 and max(heights) < 99
+
+
 def test_nothing_says_kuna_is_in_oregon(client):
     """The site's name stays "Oregon", and so do the credits. Nothing else on Kuna's page may."""
     results = run_callbacks(client, "Kuna", [])
