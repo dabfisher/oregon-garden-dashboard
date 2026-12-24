@@ -34,8 +34,8 @@ def label(fig, x, y, text, color, above=True):
 # plot made it look as if the lines crossing meant something.
 @callback(
     Output("sun-today", "children"),
-    Output("daylight-chart", "figure"),
-    Output("temperature-chart", "figure"),
+    Output("daylight-figure", "data"),
+    Output("temperature-figure", "data"),
     Input("city-dropdown", "value"),
     Input("is-phone", "data"),
 )

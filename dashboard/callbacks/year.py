@@ -9,7 +9,6 @@ from dash import callback, html, Input, Output
 from dashboard import helpers
 from dashboard.almanac import capitalize, plants_shown
 from dashboard.planting_status import day, load_plants
-from dashboard.theme import COLORS
 
 MOST_ROWS = 20  # the rest fold away, so the picker below stays within reach
 SOIL_LOW, SOIL_HIGH = 28, 84  # the same scale in every city, so they can be compared
@@ -30,7 +29,8 @@ def pattern_note(plant, windows):
 
 def soil_curve(soil):
     """The curve as an image: Dash has no drawing elements of its own. It
-    stretches to fit, and the line keeps its thickness."""
+    stretches to fit, and the line keeps its thickness. The CSS uses it as a
+    mask over the soil color, because an image can't read the page's colors."""
     temps = [t for _, t in soil]
     points = []
     for i in [*range(0, len(soil), 5), len(soil) - 1]:
@@ -38,9 +38,9 @@ def soil_curve(soil):
         points.append(f"{i} {(SOIL_HIGH - sum(nearby) / len(nearby)) / (SOIL_HIGH - SOIL_LOW) * 100:.1f}")
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365 100" preserveAspectRatio="none">'
-        f'<path d="M{" L".join(points)}" fill="none" stroke="{COLORS["soil"]}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
+        f'<path d="M{" L".join(points)}" fill="none" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
     )
-    return "data:image/svg+xml," + quote(svg)
+    return f"url('data:image/svg+xml,{quote(svg)}')"
 
 
 def plant_bars(windows, at):
@@ -112,9 +112,9 @@ def update_year(city, selected_plants):
         # Inside the shading where it fits (Bend), so on a phone the labels don't collide
         html.Div(day(fall), className="frost-date", style=(
             {"left": f"{at(fall):.2f}%"} if at(fall) < 80 else {"right": f"{100 - at(fall):.2f}%"})),
-        html.Img(src=soil_curve(soil), alt=(
+        html.Div(className="soil-curve", style={"maskImage": soil_curve(soil), "WebkitMaskImage": soil_curve(soil)}, role="img", **{"aria-label": (
             f"Average soil temperature through the year: lowest {min(t for _, t in soil):.0f}°F, "
-            f"highest {peak:.0f}°F in {warmest:%B}")),
+            f"highest {peak:.0f}°F in {warmest:%B}")}),
         html.Div(f"soil {peak:.0f}°F", className="soil-peak", style={
             "left": f"{at(warmest):.2f}%", "top": f"{(SOIL_HIGH - peak) / (SOIL_HIGH - SOIL_LOW) * 100:.0f}%"}),
     ], className="band")

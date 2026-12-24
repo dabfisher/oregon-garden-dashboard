@@ -137,7 +137,8 @@ def test_callback_ids_exist(client):
     """Dash can't check these at startup, because each tab is built when it's opened."""
     page = str(client.get("/_dash-layout").get_json()) + str(tab(client)) + str(tab(client, "/planner"))
     for callback in client.get("/_dash-dependencies").get_json():
-        outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...")]
+        # Saving the plan has no output, and Dash makes up a name for it
+        outputs = [{"id": o.rsplit(".", 1)[0]} for o in callback["output"].strip(".").split("...") if "." in o]
         for item in outputs + callback["inputs"] + callback["state"]:
             if item["id"].startswith("{"):
                 continue  # one per plant in the bed, made by another callback
@@ -158,46 +159,85 @@ def test_every_callback_works(client, city, is_phone):
 
 
 def test_small_text_is_readable():
-    """4.5 to 1 is the accessibility standard (WCAG AA) for small text."""
-    from dashboard.theme import COLORS
+    """4.5 to 1 is the accessibility standard (WCAG AA) for small text. Each text
+    color is checked on every background it's used on, in both themes."""
+    from dashboard import theme
+
+    def rgb(color, behind=None):
+        if color.startswith("#"):
+            return [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+        *tint, alpha = [float(n) for n in re.findall(r"[\d.]+", color)]  # a see-through tint over the page
+        return [t * alpha + b * (1 - alpha) for t, b in zip(tint, behind)]
 
     def luminance(color):
-        parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in (c / 255 for c in color)]
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
-    for text in ["ink", "muted", "frost", "soil-text", "outside"]:
-        light, dark = luminance(COLORS["ground"]), luminance(COLORS[text])
-        assert (light + 0.05) / (dark + 0.05) >= 4.5, text
+    used_on = {
+        "ground": ["ink", "muted", "frost", "soil-text", "outside"],
+        "rule-light": ["ink", "muted", "frost"],  # a row or menu line under the pointer
+        "outside-tint": ["ink", "muted"],  # the bed's blocks, and picked rows
+        "frost-tint": ["frost"],  # freeze dates inside the shading
+    }
+    css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
+    assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == set(used_on["ground"]), "a new text color needs a check here"
+    backgrounds = set(re.findall(r"background: var\(--([a-z-]+)\)", css))
+    assert backgrounds <= set(used_on) | {"soil", "frost", "outside"}, "bars and dots hold no text; anything new needs a check here"
+    for name, colors in [("light", theme.LIGHT), ("dark", theme.DARK)]:
+        for background, texts in used_on.items():
+            behind = rgb(colors[background], rgb(colors["ground"]))
+            for text in texts:
+                low, high = sorted([luminance(behind), luminance(rgb(colors[text]))])
+                assert (high + 0.05) / (low + 0.05) >= 4.5, f"{text} on {background}, {name}"
+
+
+def test_both_themes_have_every_color():
+    from dashboard.theme import COLORS, DARK, LIGHT
+    assert LIGHT.keys() == DARK.keys() == COLORS.keys()
+    css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
+    assert set(re.findall(r"var\(--([a-z-]+)\)", css)) <= {*LIGHT, "serif", "sans", "names"}
+
+
+@pytest.mark.parametrize("path", ["/", "/planner", "/about"])
+def test_theme_is_set_before_the_page_is_drawn(client, path):
+    html = client.get(path).get_data(as_text=True)
+    head = html[:html.index("<body")]
+    assert "root.dataset.theme" in head and ":root[data-theme=dark]" in head
+    assert head.index("<style>:root") < head.index("almanac.css")
 
 
 def test_design_rules():
     """The look in CLAUDE.md: no emoji, shadows, gradients or other fonts, no
     colors outside theme.py, and nothing under 12px."""
-    from dashboard.theme import COLORS
-    code = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "dashboard").rglob("*") if p.suffix in (".py", ".css")}
-    for name, text in code.items():
+    code = {p: p.read_text(encoding="utf-8") for p in (ROOT / "dashboard").rglob("*") if p.suffix in (".py", ".css")}
+    for path, text in code.items():
+        name = path.name
         assert not re.search("[\U0001F000-\U0001FAFF\u2600-\u27BF]", text), f"emoji in {name}"
-        colors = set(re.findall(r"#[0-9A-Fa-f]{6}\b", text)) - set(COLORS.values())
-        assert not colors, f"{colors} in {name} should come from theme.py"
-    css = code["almanac.css"]
+        if path.parent.name != "dashboard" or name != "theme.py":
+            colors = re.findall(r"#[0-9A-Fa-f]{3,8}\b(?![\w-])|rgba?\(", re.sub(r"#\d+\b", "", text))
+            assert not colors, f"{colors} in {name} should come from theme.py"
+        # Named colors too. The soil curve's black is a mask, so it's never seen.
+        named = re.findall(r"""(?:color|background|border[a-z-]*|fill|stroke)["']?\s*[:=]\s*["']?[^;"'{}]*?\b(white|black|red|green|blue|gr[ae]y|hsla?|oklch)\b(?!-)""", text)
+        assert named == (["black"] if name == "year.py" else []), f"{named} in {name}"
+    css = code[ROOT / "dashboard" / "assets" / "almanac.css"]
     assert not re.search(r"-gradient\(|box-shadow: (?!none)", css)
     sizes = [int(size) for size in re.findall(r"(?:font-size: |font: (?:\d+ )?)(\d+)px", css)]
     assert sizes and min(sizes) >= 12
 
 
 def test_can_be_added_to_a_home_screen(client):
-    from dashboard.theme import COLORS
+    from dashboard.theme import DARK, LIGHT
     for path in ["/", "/planner", "/about"]:
         assert 'rel="manifest" href="/assets/manifest.json"' in client.get(path).get_data(as_text=True)
     manifest = client.get("/assets/manifest.json").get_json()
-    assert manifest["start_url"] == "/" and manifest["theme_color"] == COLORS["ground"]
+    assert manifest["start_url"] == "/" and manifest["theme_color"] == LIGHT["ground"]
     for icon in manifest["icons"]:
         png = client.get(icon["src"]).data
         size = int.from_bytes(png[16:20], "big")  # a PNG keeps its width here
         assert png.startswith(b"\x89PNG") and icon["sizes"] == f"{size}x{size}"
-    svg = client.get("/assets/icon.svg").get_data(as_text=True)
-    assert set(re.findall(r"#[0-9A-F]{6}", svg)) <= set(COLORS.values())
+    for file, colors in [("icon.svg", LIGHT), ("icon-dark.svg", DARK)]:
+        svg = client.get(f"/assets/{file}").get_data(as_text=True)
+        assert set(re.findall(r'(?:fill|stroke)="([^"]+)"', svg)) <= {*colors.values(), "none"}
 
 
 # ── Saving ────────────────────────────────────────────────────────────────────
@@ -655,8 +695,8 @@ def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
 def test_charts_label_their_lines(client):
     """There's no legend, so a line without its label means nothing."""
     results = run_callbacks(client, "Portland", [])
-    for chart, lines in [("daylight-chart", 4), ("temperature-chart", 3)]:
-        figure = results[f"{chart}.figure"]
+    for chart, lines in [("daylight-figure", 4), ("temperature-figure", 3)]:
+        figure = results[f"{chart}.data"]
         labels = {note["text"] for note in figure["layout"]["annotations"]}
         assert len(figure["data"]) == lines
         assert {trace["name"] for trace in figure["data"]} <= labels

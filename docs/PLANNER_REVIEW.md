@@ -153,3 +153,41 @@ It laid out 6,000 random beds in both modes and found no overlaps, lost plants o
 - "This bed is too small" also appeared when only the trellis was too short.
 - Opening a page could save the plan again if a saved count matched the plant's starting count.
 - The speed test now covers Grow up, and two claims in this review were wrong.
+
+---
+
+# Dark mode: review
+
+Pull request 3 of 3, 2026-12-23. The light theme's colors are the same as before; phone tabs are 1px smaller, to fit the theme beside them.
+
+| | Desktop | Phone |
+|---|---|---|
+| This week | [picture](images/dark/week-dark-desktop.png) | [picture](images/dark/week-dark-phone.png) |
+| Planner, Grow up | [picture](images/dark/planner-dark-desktop.png) | [picture](images/dark/planner-dark-phone.png) |
+
+## Check it in 5 minutes
+1. Run the app. The page matches your device, and "Auto" is underlined at the top right.
+2. Click "Dark". Everything changes at once: scroll to the plant picker and the two charts at the bottom.
+3. Reload. It stays dark, with no white flash. "How this works" and the Planner are dark too.
+4. Open a second tab and click "Light" there. The first tab follows without reloading.
+5. Click "Auto", then switch your device between light and dark. The page follows.
+
+## How it works
+- **Colors are written once,** in `theme.py`, as a light and a dark set of CSS variables. A test fails if the Python or CSS uses any other color. The home screen file and the icons have to hold their own copies, which are checked too.
+- **No flash:** a short script at the top of the page reads the saved choice before anything is drawn.
+- **Contrast:** a test checks each text color on the backgrounds it's used on, in both themes. That list is kept by hand, so a new pairing has to be added to it. I also measured all the text on the open pages in Edge, and nothing was under 4.5 to 1.
+- **A shared link doesn't carry the theme.** It's saved with your plan, but the person opening a link keeps their own.
+
+## A bug this turned up
+The new browser test failed because a second open tab put an old plan back over a newer one. Dash's own saving component keeps a copy and rewrites it when the page redraws. The page now writes the plan itself, and only when it changes: 6 of 6 runs lost work before, 0 of 6 after. The live site still has the bug until this is merged, though it should be rarer there.
+
+## Limits
+- **The home screen icon stays light.** Phones copy it when the site is added, and a website can't change it later. The browser tab's icon does switch.
+- **On phones narrower than 360px** the theme moves to its own line.
+- **Printing in dark mode** would print a dark page, if the browser prints backgrounds.
+
+## What the reviewer found
+Dark mode worked in every part of the page it tried. Fixed:
+- If the saved plan was corrupted, an old tab could still win over a newer one.
+- On tablets, the theme dropped to a line of its own.
+- The tests missed several deliberate breaks, such as charts that didn't switch, a saved theme ignored on load, and named colors. They now check the colors actually drawn, and I repeated those three breaks to confirm they fail.
