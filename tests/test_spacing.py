@@ -47,13 +47,30 @@ def test_a_missing_plant_is_caught():
 @pytest.mark.parametrize("name, ground, vertical", [
     ("Carrot", 16, None), ("Lettuce", 4, None), ("Bush Bean", 9, None), ("Broccoli", 1, None),
     ("Cabbage", 1, None), ("Jalapeno", 1, None), ("Potato", 1, None), ("Garlic", 9, None), ("Radish", 16, None), ("Pea", 9, 9),
-    ("Tomato", 0.33, 1), ("Cucumber", 0.444, 1), ("Pole Bean", 0.444, 8), ("Pumpkin", 0.042, None),
+    ("Tomato", 0.33, 1), ("Cucumber", 0.444, 2), ("Pole Bean", 0.444, 8), ("Pumpkin", 0.042, None),
 ])
 def test_well_known_counts(name, ground, vertical):
     """Read from the charts by hand, so a shifted row or column can't slip in."""
     row = SPACING.set_index("plant_id").loc[PLANTS.set_index("common_name").loc[name, "plant_id"]]
     assert row["ground_per_sq_ft"] == ground
     assert pd.isna(row["vertical_per_sq_ft"]) if vertical is None else row["vertical_per_sq_ft"] == vertical
+
+
+def test_trellis_counts_match_their_sources():
+    """Read from each cited chart by hand. On wires, a berry or grape takes its row length by 1 foot."""
+    by_name = SPACING.merge(PLANTS[["plant_id", "common_name"]]).set_index("common_name")
+    climbers = by_name[by_name["vertical_per_sq_ft"].notna() & (by_name["confidence"] != "estimated")]
+    wires = climbers[climbers["notes"].str.contains("On wires|trellised hedgerow")]
+    assert len(wires) == 7
+    assert (wires["vertical_per_sq_ft"] - 12 / wires["in_row_in"]).abs().max() < 0.001
+    charts = {
+        2: ["Cucumber", "Sweet Pea"], 8: ["Pole Bean"], 9: ["Pea", "Snap Pea", "Snow Pea", "Shelling Pea"],
+        1: ["Tomato", "Cherry Tomato", "Roma Tomato", "Heirloom Tomato"],
+        0.5: ["Winter Squash", "Acorn Squash", "Butternut Squash", "Delicata Squash", "Spaghetti Squash", "Kabocha Squash",
+              "Watermelon", "Cantaloupe", "Honeydew"],
+    }
+    expected = {name: count for count, names in charts.items() for name in names}
+    assert climbers.drop(wires.index)["vertical_per_sq_ft"].to_dict() == expected
 
 
 def test_vines_on_the_ground_match_the_published_rows():

@@ -393,8 +393,8 @@ def test_free_standing_lifts_the_trellis_limit(client):
     (["Marionberry"], 20, 3, {}, "The trellis is too short for marionberry. 60 squares are free in the rest of the bed."),
     (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "2 of 3 tomatoes fit on the trellis; 1 doesn't. The bed is also over by 2 squares."),
     (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "4 of 5 tomatoes fit on the trellis; 1 doesn't."),
-    (["Cucumber", "Tomato"], 4, 1, {"Cucumber": 2, "Tomato": 1},
-     "1 of 2 cucumbers fits on the trellis; 1 doesn't. The trellis is full, with no room for tomato. 3 squares are free in the rest of the bed."),
+    (["Cucumber", "Tomato"], 4, 1, {"Cucumber": 3, "Tomato": 1},
+     "2 of 3 cucumbers fit on the trellis; 1 doesn't. The trellis is full, with no room for tomato. 3 squares are free in the rest of the bed."),
 ])
 def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
     assert draw(picked, width, length, counts, mode="up")["fit"] == fit
