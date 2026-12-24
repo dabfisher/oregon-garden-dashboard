@@ -57,7 +57,7 @@ def update_rain(city):
 
     return [
         html.H3(title),
-        html.P(caption, className="caption"),
+        html.P([caption, " ", html.A("Drip, sprinklers or by hand?", href="/guides/watering-drip-sprinklers-hand")], className="caption"),
         html.Div([
             html.Div(className="one-inch", style={"bottom": f"{scale:.0f}px"}),
             *[html.Div([

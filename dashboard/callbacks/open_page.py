@@ -192,3 +192,20 @@ clientside_callback(
     Output("guide-title", "data"),
     Input("guide-title", "data"),
 )
+
+# A guide links to the rain at /#rain. The server fills the page in after the browser has
+# looked for that spot, so go there again until everything above it is in place.
+clientside_callback(
+    """function(...sections) {
+        if (location.hash === "#rain" && !window.rainShown) {
+            window.rainShown = sections.every(Boolean);
+            requestAnimationFrame(() => document.getElementById("rain").scrollIntoView());
+        }
+        return window.dash_clientside.no_update;
+    }""",
+    Output("rain", "title"),
+    Input("rain", "children"),
+    Input("briefing", "children"),
+    Input("six-weeks", "children"),
+    Input("year", "children"),
+)

@@ -258,6 +258,7 @@ def planner_page(plan, spaces, notice, can_save):
                     html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once. "
                            "Corn takes at least 4 squares in a block, so the wind can pollinate it."),
                     html.P(id="bed-trellis"),
+                    html.P(["New to this? ", html.A("Raised beds or in the ground?", href="/guides/raised-beds-vs-in-ground"), " covers which to build, and how wide and deep."]),
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([
