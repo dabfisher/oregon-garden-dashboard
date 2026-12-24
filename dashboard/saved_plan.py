@@ -9,7 +9,7 @@ from dashboard.almanac import plants_shown
 
 DEFAULT_CITY = "Portland"
 MAX_WIDTH, MAX_LENGTH = 20, 40  # feet
-MAX_COUNT = 99
+MAX_COUNT = 999
 
 
 def whole(value, low, high):
@@ -35,15 +35,16 @@ def clean(saved, cities, plant_ids):
         "bed": {
             "width": whole(bed.get("width"), 1, MAX_WIDTH) or 4,
             "length": whole(bed.get("length"), 1, MAX_LENGTH) or 8,
-            # One is the default, so it isn't kept
-            "counts": {name: n for name, n in counts.items() if n not in (None, 1)},
+            "mode": bed["mode"] if bed.get("mode") in ("up", "free") else "out",
+            # The browser leaves out a count that is still the plant's starting one
+            "counts": {name: n for name, n in counts.items() if n is not None},
         },
     }
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
-# ?city=bend&plants=1,2,14&bed=4x8&n=1:2,2:2
-# Plants are plant_ids from plants.csv. n is how many of each; one is left out.
+# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2
+# Plants are plant_ids from plants.csv. n is how many of each, unless it's the plant's starting count.
 def slug(city):
     return city.lower().replace(" ", "-")
 
@@ -55,6 +56,8 @@ def to_link(plan, plant_ids):
         parts.append(f"plants={','.join(str(i) for i in sorted(plant_ids[p] for p in plan['plants']))}")
     bed = plan["bed"]
     parts.append(f"bed={bed['width']}x{bed['length']}")
+    if bed["mode"] != "out":
+        parts.append(f"grow={bed['mode']}")
     shown = plants_shown(plan["plants"])
     counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
     if counts:
@@ -71,7 +74,7 @@ def from_link(query, cities, plant_ids):
     plan = {
         "city": {slug(c): c for c in cities}.get(given.get("city", "").lower()),
         "plants": [names[i] for i in given.get("plants", "").split(",") if i in names],
-        "bed": {"width": width, "length": length,
+        "bed": {"width": width, "length": length, "mode": given.get("grow", "").lower(),
                 "counts": {names[i]: n for i, n in counts.items() if i in names}},
     }
     # ?utm_source=... or a mangled link shouldn't wipe what's saved

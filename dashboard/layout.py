@@ -10,7 +10,7 @@ from plotly.io.json import to_json_plotly
 
 from dashboard import helpers
 from dashboard.almanac import bed_plants
-from dashboard.saved_plan import MAX_LENGTH, MAX_WIDTH
+from dashboard.saved_plan import MAX_COUNT, MAX_LENGTH, MAX_WIDTH
 from dashboard.theme import COLORS
 
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
@@ -201,19 +201,19 @@ def feet_input(id, label, value, most):
     ])
 
 
-def bed_row(name, squares, count):
+def bed_row(name, count):
     return html.Li([
         html.Span(name, className="bed-plant"),
         html.Label([
             html.Span(f"How many {name}", className="hidden"),
-            dcc.Input(id={"type": "count", "plant": name, "squares": squares}, type="number", value=count, min=0, max=99, step=1, className="count"),
-            f"× {squares} sq ft",
+            dcc.Input(id={"type": "count", "plant": name}, type="number", value=count, min=0, max=MAX_COUNT, step=1, className="count"),
+            html.Span(id={"type": "each", "plant": name}),
         ]),
         html.Span(id={"type": "total", "plant": name}, className="total"),
     ])
 
 
-def planner_page(plan, squares, replaced, can_save):
+def planner_page(plan, spaces, replaced, can_save):
     bed, shown = plan["bed"], bed_plants(plan["plants"])
     return [
         masthead("Planner"),
@@ -229,39 +229,40 @@ def planner_page(plan, squares, replaced, can_save):
                     ], className="intro"),
                     html.P(id="bed-help", className="caption", role="alert"),
                     dcc.RadioItems(
-                        id="spacing", value="recommended", className="spacing",
-                        options=[{"label": "Recommended spacing", "value": "recommended"},
-                                 {"label": "Grow up: vertical square foot (next)", "value": "vertical", "disabled": True}],
+                        id="spacing", value=bed["mode"], className="spacing",
+                        options=[{"label": "Grow out: no supports", "value": "out"},
+                                 {"label": "Grow up: on a trellis", "value": "up"},
+                                 {"label": "Grow up: free-standing", "value": "free"}],
                     ),
                 ]),
                 html.Aside([
                     html.Strong("How the squares work"),
-                    html.P("Each square is one foot. A plant takes the space its spacing needs: a tomato 4 squares, a pepper 2, lettuce 1. "
+                    html.P("Each square is one foot. It holds one or more small plants, such as 16 carrots or 4 lettuces. A big plant takes several squares. "
                            "Tall plants go toward the north edge when they fit there, so they shade the rest less."),
-                    html.P("One square is the least a plant can take. Small crops such as carrots and radishes fit several to a square, "
-                           "so count squares for those."),
+                    html.P("Counts are plants, and part of a square takes a whole one. Each plant starts with enough to fill its space once."),
+                    html.P(id="bed-trellis"),
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([
                 html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")]),
                 html.Div([
                     html.H2("In this bed"),
-                    html.Ol([bed_row(name, squares[name], bed["counts"].get(name, 1)) for name in shown], id="bed-rows", className="bed-rows"),
+                    html.Ol([bed_row(name, bed["counts"].get(name, spaces[name]["start"])) for name in shown], id="bed-rows", className="bed-rows"),
                     html.P(id="count-help", className="caption over", role="alert"),
                     html.Div(["Free", html.Span(id="bed-free", className="total")], className="bed-free"),
-                    dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[name for name in squares if name not in shown],
+                    dcc.Dropdown(id="add-plant", placeholder="Add a plant", options=[name for name in spaces if name not in shown],
                                  searchable=True, className="add-plant"),
                     html.P(["Plants come from your picks on ", html.A("This week", href="/"), ". Change a count to see what fits, "
-                            "or set it to 0 to leave a plant out."], className="caption"),
+                            "or set it to 0 to leave a plant out. The last number is the squares it takes."], className="caption"),
                 ]),
             ], className="section bed-plan"),
             save_section(can_save),
         ]),
         footer,
         # For adding a row in the browser: see callbacks/planner.py
-        dcc.Store(id="plant-squares", data=squares),
+        dcc.Store(id="plant-spaces", data=spaces),
         dcc.Store(id="starter-plants", data=bed_plants([])),
-        dcc.Store(id="empty-row", data=json.loads(to_json_plotly(bed_row("%PLANT%", "%SQUARES%", 1)))),
+        dcc.Store(id="empty-row", data=json.loads(to_json_plotly(bed_row("%PLANT%", "%COUNT%")))),
     ]
 
 
