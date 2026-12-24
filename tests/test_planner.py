@@ -197,6 +197,16 @@ def test_a_little_corn_still_takes_four_squares():
     assert [squares_for(CORN[1], n) for n in (0, 1, 16, 17)] == [0, 4, 4, 5]
 
 
+def test_corn_fills_any_bed_it_is_alone_in():
+    """A square bed once refused the last few: 28 corn in 3 by 3 feet."""
+    for width in range(2, 9):
+        for length in range(2, 9):
+            for squares in range(4, width * length + 1):
+                rows = -(-squares // length)
+                plan = bed(width, length, (CORN, squares * 4))
+                assert rows < 2 or plan["left_out"] == [], (width, length, squares)
+
+
 def test_corn_says_why_it_cannot_be_planted():
     plan = bed(1, 20, (CORN, 16))
     assert plan["left_out"][0]["reason"] == "needs a block at least 2 by 2 feet to pollinate, and the bed is 1 by 20"

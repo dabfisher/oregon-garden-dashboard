@@ -181,7 +181,7 @@ def fit_sentence(plan, who):
         if p["name"] in planted:
             said.append(f"{some(p)} fit{'s' if planted[p['name']] == 1 else ''} on the trellis; {p['count']} do{'es' if p['count'] == 1 else ''}n't.")
     if none := [p for p in on_trellis if p["name"] not in planted]:
-        said.append(f"The trellis is full, with {room(none)}.")
+        said.append(f"There's no room left on the trellis for {name_list([p['name'] for p in none], 3)}.")
     if too_big := left(False, True):
         said.append(f"This bed is too small for {name_list([p['name'] for p in too_big], 3)}.")
     if no_room := left(False, False):

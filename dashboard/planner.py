@@ -53,6 +53,10 @@ def block_shapes(squares):
         long = math.ceil(squares / short)
         yield long, short
         yield short, long
+    # Last, a square with a few places empty: 7 squares of corn fill a 3 by 3 bed no other way
+    side = math.isqrt(squares - 1) + 1
+    if side * (side - 1) < squares < side * side:
+        yield side, side
 
 
 def plan_bed(width, length, wanted):
@@ -120,7 +124,7 @@ def fill(width, length, order, by_column=False, turned=False):
         for n in range(squares, BLOCK - 1, -1):
             shapes = [s for s in block_shapes(n) if most.get(s[1], 0) >= s[0]]
             if shapes:
-                across, deep = shapes[-1 if turned and len(shapes) == 2 else 0]
+                across, deep = shapes[1 if turned and len(shapes) > 1 else 0]
                 spots = (divmod(spot, width)[::-1] if by_column else divmod(spot, length) for spot in range(width * length))
                 row, col = next((r, c) for r, c in spots if r + deep <= width and widest[deep][r][c] >= across)
                 cells = [(row + i // across, col + i % across) for i in range(n)]

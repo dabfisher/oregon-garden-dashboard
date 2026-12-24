@@ -7,7 +7,7 @@
 
 **Starter bed:** corn now takes 4 squares, so all 20 starters need 34 and a 4 by 8 bed has 32. The Planner starts with 18, which fit exactly. Garlic and spinach wait, and the page says so. This week still uses all 20.
 
-**Tested:** 398 checks pass, 2 skipped by design. The browser tests ran in Chromium, Firefox and WebKit. **WebKit is Safari's engine, not a real phone:** nobody has checked an actual iPhone or Android yet.
+**Tested:** 399 checks pass, 2 skipped by design. The browser tests ran in Chromium, Firefox and WebKit. **WebKit is Safari's engine, not a real phone:** nobody has checked an actual iPhone or Android yet.
 
 **Fixes worth an interview story**
 - Plans were saved without a version, so when a count changed from squares to plants, old plans quietly meant something else. Now each has a version, old counts are reset, and the page says so once.

@@ -16,11 +16,13 @@ MAX_COUNT = 999
 VERSION = 2
 
 
-def counts_are_squares(saved):
-    """Whether this plan has counts from version 1. For a few hours plans were saved without a
+def counts_are_squares(saved, plant_ids):
+    """Whether this plan has counts from version 1, for plants that still exist. For a few hours plans were saved without a
     version though their counts were plants: those have a mode, which version 1 didn't."""
     bed = saved.get("bed") if isinstance(saved, dict) else None
-    return isinstance(bed, dict) and bool(bed.get("counts")) and saved.get("version") is None and "mode" not in bed
+    if not isinstance(bed, dict) or not isinstance(bed.get("counts"), dict):
+        return False
+    return bool(bed["counts"].keys() & plant_ids.keys()) and str(saved.get("version") or 1) == "1" and "mode" not in bed
 
 
 def whole(value, low, high):
@@ -39,7 +41,7 @@ def clean(saved, cities, plant_ids):
     saved = saved if isinstance(saved, dict) else {}
     plants = saved.get("plants") if isinstance(saved.get("plants"), list) else []
     bed = saved.get("bed") if isinstance(saved.get("bed"), dict) else {}
-    counts = bed.get("counts") if isinstance(bed.get("counts"), dict) and not counts_are_squares(saved) else {}
+    counts = bed.get("counts") if isinstance(bed.get("counts"), dict) and not counts_are_squares(saved, plant_ids) else {}
     counts = {name: whole(n, 0, MAX_COUNT) for name, n in counts.items() if name in plant_ids}
     return {
         "city": saved.get("city") if saved.get("city") in list(cities) else DEFAULT_CITY,

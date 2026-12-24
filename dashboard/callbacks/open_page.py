@@ -90,7 +90,7 @@ def open_page(opened, is_phone):
     linked = from_link(opened.get("query"), cities, plant_ids)
     plan = without_starting_counts(clean(linked, cities, plant_ids)) if linked else saved
     replaced = plan != saved and saved != clean(None, cities, plant_ids)
-    reset = counts_are_squares(linked or opened.get("saved"))
+    reset = counts_are_squares(linked or opened.get("saved"), plant_ids)
     can_save = opened.get("canSave", True)
     if opened["path"].rstrip("/") == "/planner":
         page = planner_page(plan, spaces, notices(replaced, reset), can_save)

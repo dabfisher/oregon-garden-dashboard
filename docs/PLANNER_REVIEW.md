@@ -130,6 +130,8 @@ Pull request 2 of 3, 2026-12-23. The planner now uses the sourced spacing, and "
 
 ## Check it in 5 minutes
 1. Run the app and open `/planner`. The 20 starter plants fit, with 1 square free. Before, they were over by 15.
+*Since the Polish changes below, step 1 shows 18 starter plants, step 2 has 6 squares free, and the trellis line is ink.*
+
 2. Click "Grow up: on a trellis". Cucumber, tomato and pea move to the north row under a green line, and 7 squares are free. The counts don't change.
 3. Change carrots to 40. They take 3 squares, marked 16, 16 and 8.
 4. Set carrots back to 16 and tomato to 10. The page says the trellis is full. Click "Grow up: free-standing": all 10 fit, and the green line goes.
@@ -217,7 +219,7 @@ One pull request, 2026-12-23: seven fixes to the live site.
 ## What changed
 1. **Messages** count what was planted: "8 of 10 tomatoes fit on the trellis; 2 don't". The same goes for a plant that partly fits elsewhere in the bed.
 2. **Cucumber** is 2 to a square on a trellis, from NC State's chart. The other 33 trellis counts were checked and stay: [SPACING.md](SPACING.md).
-3. **Corn** takes at least 4 squares side by side, as near a square as the bed allows. So does any plant whose note in `plant_spacing.csv` says "so it pollinates".
+3. **Corn** takes at least 4 squares side by side, in a block at least 2 deep and close to square. So does any plant whose note in `plant_spacing.csv` says "so it pollinates".
 4. **Blue** is only for frost and freezing nights. Focus rings, hovers, rain bars, the watering date and the chart's "Low" line were blue too, and are ink or gray now. **Green** is only for plants, so the trellis line and the picker's checkboxes are ink.
 5. **The bed stays in view** beside the list on wide screens. A bed taller than the window rests on its bottom edge, so its south rows can be seen.
 6. **Saved plans and links have a version.** Older counts are reset, once, with a note.
@@ -228,3 +230,10 @@ One pull request, 2026-12-23: seven fixes to the live site.
 - **"Your picks fit" is still green.** It's about plants, and your planner brief asked for it.
 - **Links made earlier today,** after the spacing change but before this, can't be told from older ones if they grow out and have their own counts. Those counts are reset too.
 - **The starter bed leaves out garlic and spinach.** I chose them because they share the least of the season with the rest.
+
+## What the reviewer found
+It laid out about 67,000 random beds and found no overlaps, lost plants or wrong totals. Fixed:
+- **Corn was refused squares it could have had,** in square beds: 28 corn in a 3 by 3 bed planted only 24. It now fills any bed it's alone in, and a test tries every size up to 8 by 8.
+- "The trellis is full" could be said with a foot still free. It now says there's no room left on it for that plant.
+- The note about counts could appear when the only counts were for plants that no longer exist.
+- Two lines in this document were out of date or overstated.

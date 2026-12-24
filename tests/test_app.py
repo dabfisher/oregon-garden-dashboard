@@ -288,7 +288,7 @@ def test_counts_saved_as_squares_are_reset(client, path):
     assert plan == {**old, "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
     assert RESET in text_of(page)
     # Not when there was nothing to reset, or the counts were already plants
-    for bed in ({**old["bed"], "counts": {}}, {**old["bed"], "mode": "out"}):
+    for bed in ({**old["bed"], "counts": {}}, {**old["bed"], "counts": {"Triffid": 3}}, {**old["bed"], "counts": [3]}, {**old["bed"], "mode": "out"}):
         assert RESET not in text_of(open_tab(client, path, saved={**old, "bed": bed})[0])
     page, plan = open_tab(client, path, saved={**old, "version": 2})
     assert plan["bed"]["counts"] == {"Carrot": 3, "Tomato": 2} and RESET not in text_of(page)
@@ -436,7 +436,7 @@ def test_free_standing_lifts_the_trellis_limit(client):
     (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "2 of 3 tomatoes fit on the trellis; 1 doesn't. The bed is also over by 2 squares."),
     (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "4 of 5 tomatoes fit on the trellis; 1 doesn't."),
     (["Cucumber", "Tomato"], 4, 1, {"Cucumber": 3, "Tomato": 1},
-     "2 of 3 cucumbers fit on the trellis; 1 doesn't. The trellis is full, with no room for tomato. 3 squares are free in the rest of the bed."),
+     "2 of 3 cucumbers fit on the trellis; 1 doesn't. There's no room left on the trellis for tomato. 3 squares are free in the rest of the bed."),
 ])
 def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
     assert draw(picked, width, length, counts, mode="up")["fit"] == fit
@@ -462,7 +462,7 @@ def test_no_room_is_never_said_of_a_plant_in_the_bed(client):
         for width, length in [(1, 6), (3, 3), (4, 8), (10, 12)]:
             drawn = draw(sorted(PLANT_IDS), width, length, mode=mode)
             planted = {b.title.split(",")[0].lower() for b in drawn["bed"][1]["props"]["children"] if b.className == "block"}
-            for said in re.findall(r"no room for ([^.]*)", drawn["fit"].lower()):
+            for said in re.findall(r"no room (?:for|left on the trellis for) ([^.]*)", drawn["fit"].lower()):
                 named = re.split(r", | and ", said.split(" and room for only")[0])
                 assert not planted & set(named), drawn["fit"]
 
