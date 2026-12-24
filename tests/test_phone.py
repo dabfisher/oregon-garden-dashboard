@@ -39,7 +39,7 @@ from dashboard.app import app
 @app.server.route("/phone-frame")
 def frame():
     return """<script>
-    localStorage.setItem("garden-plan", JSON.stringify({city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
+    localStorage.setItem("garden-plan", JSON.stringify({version: 2, city: "Bend", plants: ["Brussels Sprouts", "Tomato"],
         bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 2}}}));
     const saved = () => JSON.parse(localStorage.getItem("garden-plan"));
     </script>
@@ -202,7 +202,7 @@ def test_page_fits_and_reads_on_a_phone(tmp_path, app_folder):
         # Chrome on Linux rounds the column widths up by 1px
         assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
 
-        plan = {"city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
+        plan = {"version": 2, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
         assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
         assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
         assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"

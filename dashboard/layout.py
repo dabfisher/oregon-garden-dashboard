@@ -182,15 +182,20 @@ def save_section(can_save):
     ], className="section save")
 
 
-def link_notice(replaced):
-    return html.P("This plan came from a link. It replaced the one saved in this browser.",
-                  className="caption link-notice", role="status") if replaced else None
+def notices(replaced, reset):
+    """One line for each thing that happened to the plan as it opened."""
+    said = []
+    if replaced:
+        said.append("This plan came from a link. It replaced the one saved in this browser.")
+    if reset:
+        said.append("Plant spacing has changed since this plan was saved, so each count was reset to fill its space once.")
+    return html.Div([html.P(line, className="caption link-notice") for line in said], role="status") if said else None
 
 
-def week_page(cities, plants, plan, is_phone, replaced, can_save):
+def week_page(cities, plants, plan, is_phone, notice, can_save):
     return [
         masthead("This week"),
-        link_notice(replaced),
+        notice,
         html.Main([
             lead(cities, plan["city"]),
             html.Section(id="six-weeks", className="section"),
@@ -223,11 +228,11 @@ def bed_row(name, count):
     ])
 
 
-def planner_page(plan, spaces, replaced, can_save):
+def planner_page(plan, spaces, notice, can_save):
     bed, shown = plan["bed"], bed_plants(plan["plants"])
     return [
         masthead("Planner"),
-        link_notice(replaced),
+        notice,
         html.Main([
             html.Section([
                 html.Div([
@@ -294,5 +299,6 @@ def layout():
         dcc.Store(id="city-store"),
         dcc.Store(id="selected-plants-store"),
         dcc.Store(id="bed-store"),
+        dcc.Store(id="counts-reset"),
         html.Div(opening_page(), id="page", className="page"),
     ])

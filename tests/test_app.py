@@ -71,7 +71,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
 
 def open_tab(client, path="/", **opened):
     """The page and the plan the server builds for an address."""
-    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data")]
+    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data"), ("counts-reset", "data")]
     reply = client.post("/_dash-update-component", json={
         "output": f"..{'...'.join('.'.join(o) for o in outputs)}..",
         "outputs": [{"id": id, "property": prop} for id, prop in outputs],
@@ -273,8 +273,38 @@ def test_unusable_saved_plan_falls_back(client, saved):
 
 def test_starting_counts_are_not_kept(client):
     """The page drops them, so keeping one would make opening the page look like a change."""
-    saved = {"plants": ["Carrot"], "bed": {"counts": {"Carrot": 16, "Tomato": 3}}}
+    saved = {"version": 2, "plants": ["Carrot"], "bed": {"counts": {"Carrot": 16, "Tomato": 3}}}
     assert open_tab(client, saved=saved)[1]["bed"]["counts"] == {"Tomato": 3}
+
+
+RESET = "each count was reset to fill its space once"
+
+
+@pytest.mark.parametrize("path", ["/", "/planner"])
+def test_counts_saved_as_squares_are_reset(client, path):
+    """Copied from the page as it was before the spacing change, when 3 carrots meant 3 squares."""
+    old = {"city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Carrot": 3, "Tomato": 2}}}
+    page, plan = open_tab(client, path, saved=old)
+    assert plan == {**old, "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
+    assert RESET in text_of(page)
+    # Not when there was nothing to reset, or the counts were already plants
+    for bed in ({**old["bed"], "counts": {}}, {**old["bed"], "mode": "out"}):
+        assert RESET not in text_of(open_tab(client, path, saved={**old, "bed": bed})[0])
+    page, plan = open_tab(client, path, saved={**old, "version": 2})
+    assert plan["bed"]["counts"] == {"Carrot": 3, "Tomato": 2} and RESET not in text_of(page)
+
+
+@pytest.mark.parametrize("path", ["/", "/planner"])
+def test_counts_in_an_old_link_are_reset(client, path):
+    carrot, tomato = PLANT_IDS["Carrot"], PLANT_IDS["Tomato"]
+    old = f"?city=bend&plants={tomato},{carrot}&bed=3x10&n={tomato}:2,{carrot}:3"
+    page, plan = open_tab(client, path, query=old)
+    assert plan == {"city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
+    assert RESET in text_of(page)
+    # Links with a way of growing came after the change, and so did links with a version
+    for new in (old + "&grow=up", old + "&v=2"):
+        page, plan = open_tab(client, path, query=new)
+        assert plan["bed"]["counts"] == {"Carrot": 3, "Tomato": 2} and RESET not in text_of(page)
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
@@ -286,7 +316,7 @@ def test_link_is_short_and_readable():
     plan = {"city": "Hood River", "plants": ["Garlic", "Tomato"],
             "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2, "Basil": 5}}}
     tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
-    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2"
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=2"
     plan["bed"]["mode"] = "up"
     assert "&bed=4x8&grow=up&n=" in to_link(plan, PLANT_IDS)
 
@@ -459,7 +489,7 @@ def test_large_beds_say_what_is_in_unlabeled_squares(client):
 
 
 def test_planner_lists_the_plants(client):
-    page = open_tab(client, "/planner", saved={"plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
+    page = open_tab(client, "/planner", saved={"version": 2, "plants": ["Tomato"], "bed": {"counts": {"Tomato": 3}}})[0]
     row, = find(page, "bed-rows")["children"]
     assert "'value': 3" in str(row)
     options = find(page, "add-plant")["options"]

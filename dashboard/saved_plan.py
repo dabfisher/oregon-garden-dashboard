@@ -11,6 +11,17 @@ DEFAULT_CITY = "Portland"
 MAX_WIDTH, MAX_LENGTH = 20, 40  # feet
 MAX_COUNT = 999
 
+# Saved with every plan and link. Raise it when old plans need changing to make sense.
+# 1 (never written down): a count was how many squares. 2: a count is how many plants.
+VERSION = 2
+
+
+def counts_are_squares(saved):
+    """Whether this plan has counts from version 1. For a few hours plans were saved without a
+    version though their counts were plants: those have a mode, which version 1 didn't."""
+    bed = saved.get("bed") if isinstance(saved, dict) else None
+    return isinstance(bed, dict) and bool(bed.get("counts")) and saved.get("version") is None and "mode" not in bed
+
 
 def whole(value, low, high):
     """value as a whole number from low to high, or None."""
@@ -23,11 +34,12 @@ def whole(value, low, high):
 
 def clean(saved, cities, plant_ids):
     """A complete plan from whatever was saved. Anything unusable falls back to its default.
+    Version 1 counts are dropped, so each plant goes back to its starting count.
     plant_ids is {name: plant_id} for every plant there is."""
     saved = saved if isinstance(saved, dict) else {}
     plants = saved.get("plants") if isinstance(saved.get("plants"), list) else []
     bed = saved.get("bed") if isinstance(saved.get("bed"), dict) else {}
-    counts = bed.get("counts") if isinstance(bed.get("counts"), dict) else {}
+    counts = bed.get("counts") if isinstance(bed.get("counts"), dict) and not counts_are_squares(saved) else {}
     counts = {name: whole(n, 0, MAX_COUNT) for name, n in counts.items() if name in plant_ids}
     return {
         "city": saved.get("city") if saved.get("city") in list(cities) else DEFAULT_CITY,
@@ -43,7 +55,7 @@ def clean(saved, cities, plant_ids):
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
-# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2
+# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2&v=2
 # Plants are plant_ids from plants.csv. n is how many of each, unless it's the plant's starting count.
 def slug(city):
     return city.lower().replace(" ", "-")
@@ -62,11 +74,13 @@ def to_link(plan, plant_ids):
     counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
     if counts:
         parts.append(f"n={','.join(f'{i}:{n}' for i, n in counts)}")
+    parts.append(f"v={VERSION}")
     return "?" + "&".join(parts)
 
 
 def from_link(query, cities, plant_ids):
-    """The plan in a link, or None if the address doesn't hold one. Unknown ids are dropped."""
+    """What a link says, for clean() to check, or None if the address doesn't hold a plan.
+    Unknown ids are dropped."""
     given = {key: values[0] for key, values in parse_qs((query or "").lstrip("?")).items()}
     names = {str(i): name for name, i in plant_ids.items()}
     width, _, length = given.get("bed", "").partition("x")
@@ -74,10 +88,12 @@ def from_link(query, cities, plant_ids):
     plan = {
         "city": {slug(c): c for c in cities}.get(given.get("city", "").lower()),
         "plants": [names[i] for i in given.get("plants", "").split(",") if i in names],
-        "bed": {"width": width, "length": length, "mode": given.get("grow", "").lower(),
-                "counts": {names[i]: n for i, n in counts.items() if i in names}},
+        "bed": {"width": width, "length": length, "counts": {names[i]: n for i, n in counts.items() if i in names}},
+        "version": given.get("v"),
     }
+    if "grow" in given:
+        plan["bed"]["mode"] = given["grow"].lower()
     # ?utm_source=... or a mangled link shouldn't wipe what's saved
     is_plan = plan["city"] or plan["plants"] or plan["bed"]["counts"] or (
         whole(width, 1, MAX_WIDTH) and whole(length, 1, MAX_LENGTH))
-    return clean(plan, cities, plant_ids) if is_plan else None
+    return plan if is_plan else None
