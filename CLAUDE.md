@@ -27,7 +27,7 @@ python scripts/ingest_forecast.py   # live forecast; overwrites tracked data/wea
 python scripts/model.py             # builds data/weather.db from the CSVs
 python dashboard/app.py             # http://127.0.0.1:8050
 ```
-**Tests:** `pip install -r requirements-dev.txt`, then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
+**Tests:** `pip install -r requirements-dev.txt` and `python -m playwright install firefox webkit` (once), then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
 
 ## Folder map
 - `scripts/ingest_forecast.py`: Open-Meteo, 30 past days + 10 forecast days. Also rebuilds the weather and irrigation tables.
@@ -36,7 +36,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/model.py`: all DuckDB models.
 - `scripts/check_spacing.py`: checks `data/plant_spacing.csv` and prints a summary.
 - `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell, and the script that sets light or dark before anything is drawn. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
-- `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
+- `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. Raise its `VERSION` when what's saved changes meaning. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`. No Dash code.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
 - `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
@@ -45,7 +45,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_spacing.py`: checks on `data/plant_spacing.csv`, and that bad rows are caught.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone, and the design rules below hold. No network.
-- `tests/test_phone.py`: opens each tab 375px wide in the installed Edge or Chrome; nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab.
+- `tests/test_phone.py`: opens each tab 375px wide in Chromium (the installed Chrome or Edge), Firefox and WebKit (Safari's engine); nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab, and that the bed stays in view on a desktop. It isn't a real phone.
 - `tests/test_planner.py`: the bed layout for made-up plants and beds.
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.

@@ -19,6 +19,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
+      # Chrome is already on the machine. WebKit is what Safari is built on.
+      - run: python -m playwright install --with-deps firefox webkit
       # Uses the tracked CSVs. The ingest scripts are never run here, so a
       # weather API outage can't fail the build.
       - run: python scripts/model.py
