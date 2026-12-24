@@ -59,7 +59,7 @@ These need Phase 5's accounts first.
 ## Parking lot
 Ideas and known issues that aren't scheduled.
 - **More cities (Boise, Logan, Lehi):** add with Phase 4's expansion.
-- **Spring lettuce in Kuna:** the rules give five of six lettuces and 13 other crops only a fall window there, but University of Idaho Extension plants lettuce in spring. See the Kuna spot check in `PLANTING_RULES.md`.
+- **Add plants from inside each bed:** "Add a plant" is only at the top of the Planner, a long scroll from Bed 2 on a phone. Danny is using it first to see what would work better (2026-12-24).
 - **Full metric option (mm, cm, m²):** only temperatures switch today. Rain stays in inches and beds in feet.
 - **Get your own plan back:** opening a shared link replaces the saved plan. Keep the old one and offer "Go back to my own plan".
 - **Planting data gaps:** add minimum soil temperature and frost hardiness to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.

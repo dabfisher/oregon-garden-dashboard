@@ -120,9 +120,10 @@ def frame():
                     reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().beds[0], added: saved().plants, help: inside("planner").querySelector(".count-help").textContent, squares: inside("planner").querySelector(".bed-squares").textContent}; };
                 // Then back to light, which redraws the charts without a reload
                 setTimeout(() => {
-                    const from = Date.now(), wait = (done, next) => {
-                        const timer = setInterval(() => {
-                            if (!done() && Date.now() - from < 12000) return;
+                    // Each wait gets its own time: a busy computer can take a while to reload five pages
+                    const wait = (done, next) => {
+                        const from = Date.now(), timer = setInterval(() => {
+                            if (!done() && Date.now() - from < 30000) return;
                             clearInterval(timer);
                             next();
                         }, 100);
@@ -136,8 +137,11 @@ def frame():
                             // The choice too: on a device set to dark, Auto looks the same
                             const {theme, choice} = inside("about").documentElement.dataset;
                             themes.push(theme, choice);
-                            inside("f").querySelector("[data-pick-theme=light]").click();
-                            wait(() => drawn()[1] !== dark[1], () => send(dark, about, themes));
+                            const light = () => inside("f").querySelector("[data-pick-theme=light]");
+                            wait(() => light() && drawn()[1], () => {
+                                light().click();
+                                wait(() => drawn()[1] !== dark[1], () => send(dark, about, themes));
+                            });
                         };
                         page.location.reload();
                     });

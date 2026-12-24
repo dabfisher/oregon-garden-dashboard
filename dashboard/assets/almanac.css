@@ -96,6 +96,7 @@ body .dash-dropdown-option:has(.menu-heading) { cursor: default; padding-top: 10
 .key i { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: middle; }
 .key-indoors { border: 1.5px solid var(--ink); }
 .key-outside { background: var(--outside); }
+.key .key-outside-risky { border: 1.5px solid var(--outside); background: var(--outside-tint); }
 .key-frost { background: var(--frost-tint); }
 .key .key-soil { height: 0; border-top: 2px solid var(--soil); }
 .year-plot { --names: 148px; position: relative; margin-top: 40px; }
@@ -118,6 +119,7 @@ body .dash-dropdown-option:has(.menu-heading) { cursor: default; padding-top: 10
 .bar { position: absolute; top: 18px; height: 10px; }
 .bar.indoors { border: 1.5px solid var(--ink); }
 .bar.outside { background: var(--outside); }
+.bar.outside-risky { border: 1.5px solid var(--outside); background: var(--outside-tint); }
 .bar::before { content: ""; position: absolute; inset: -14px 0; } /* easier to tap */
 .bar:hover::after, .bar:focus::after { content: attr(data-tip); position: absolute; z-index: 3; bottom: 18px; left: 0;
     width: max-content; max-width: 260px; padding: 2px 6px; background: var(--ground); border-bottom: 1px solid var(--ink);

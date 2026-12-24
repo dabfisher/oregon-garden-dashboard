@@ -316,6 +316,7 @@ con.execute("""
             p.city,
             p.plant_id,
             MIN(CASE WHEN c.high > p.max_viable_temp_f THEN c.date END)  AS heat_starts,
+            MIN(CASE WHEN c.high > p.max_viable_temp_f + 5 THEN c.date END) AS risky_heat_starts,
             MAX(CASE WHEN c.high > p.max_viable_temp_f THEN c.date END)  AS heat_ends,
             MAX(CASE WHEN c.high >= p.ideal_temp_min_f THEN c.date END)  AS last_warm_day,
             MIN(CASE WHEN MONTH(c.date) >= 9 AND c.soil <= 55 THEN c.date END) AS soil_cools,
@@ -330,6 +331,7 @@ con.execute("""
             p.*,
             f.outdoor_start,
             l.heat_starts,
+            l.risky_heat_starts,
             l.heat_ends,
             l.soil_cools,
             l.soil_cold,
@@ -356,31 +358,34 @@ con.execute("""
     ),
     windows AS (
         SELECT city, plant_id, days_indoors, repeat_every_weeks,
-               'Main' AS window_type, outdoor_start, last_good_day AS last_planting_date
+               'Main' AS window_type, outdoor_start, last_good_day AS last_planting_date,
+               CAST(NULL AS DATE) AS last_safe_day
         FROM fall_start
         WHERE NOT planted_in_fall
           AND planting_pattern IN ('one_window', 'repeat_sowing', 'bulb')
         UNION ALL
         SELECT city, plant_id, days_indoors, repeat_every_weeks,
                'Spring', outdoor_start,
+               -- Up to 5 degrees past the plant's limit is allowed, but marked risky
+               LEAST(COALESCE(risky_heat_starts - days_to_maturity, fall_opens - 1), fall_opens - 1),
                LEAST(COALESCE(heat_starts - days_to_maturity, fall_opens - 1), fall_opens - 1)
         FROM fall_start
         WHERE planting_pattern = 'spring_and_fall'
         UNION ALL
         SELECT city, plant_id, days_indoors, repeat_every_weeks,
-               'Fall', fall_opens, last_good_day
+               'Fall', fall_opens, last_good_day, NULL
         FROM fall_start
         WHERE planting_pattern = 'spring_and_fall'
         UNION ALL
         SELECT city, plant_id, days_indoors, repeat_every_weeks,
                'Fall', soil_cools,
                LEAST(COALESCE(soil_cold, MAKE_DATE(YEAR(getvariable('build_date')), 12, 15)),
-                     MAKE_DATE(YEAR(getvariable('build_date')), 12, 15))
+                     MAKE_DATE(YEAR(getvariable('build_date')), 12, 15)), NULL
         FROM fall_start
         WHERE planted_in_fall
         UNION ALL
         SELECT city, plant_id, days_indoors, repeat_every_weeks,
-               'Spring', outdoor_start, outdoor_start + 55
+               'Spring', outdoor_start, outdoor_start + 55, NULL
         FROM fall_start
         WHERE planting_pattern = 'perennial'
     ),
@@ -392,6 +397,9 @@ con.execute("""
             CASE WHEN days_indoors > 0 THEN outdoor_start - days_indoors END AS indoor_start,
             outdoor_start,
             last_planting_date,
+            -- The first day that risks maturing in the heat; the first day outside if all of it does
+            CASE WHEN last_safe_day < last_planting_date
+                 THEN GREATEST(outdoor_start, last_safe_day + 1) END AS risky_from,
             CAST(repeat_every_weeks AS INTEGER) AS repeat_every_weeks,
             'ok' AS status
         FROM windows
@@ -401,7 +409,7 @@ con.execute("""
     UNION ALL
     -- OSU lists some warm crops for the coast that our numbers rule out there,
     -- so say "marginal" instead of contradicting it. Astoria is our only coast city.
-    SELECT city, plant_id, 'None', NULL, NULL, NULL, NULL,
+    SELECT city, plant_id, 'None', NULL, NULL, NULL, NULL, NULL,
            CASE WHEN city = 'Astoria' AND osu_coast_warm_crop
                 THEN 'marginal: choose early varieties and protect'
                 ELSE 'season too short or cool' END

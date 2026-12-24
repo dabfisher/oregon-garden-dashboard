@@ -26,6 +26,21 @@ def outside_label(plant):
     return "Sow outside" if plant["direct_sow"] else "Transplant outside"
 
 
+def deadline(window, today):
+    """'May 25', or 'May 9, or by May 25 at risk of heat' where the last days are a gamble."""
+    last, risky = window["last_planting_date"], window.get("risky_from")
+    if not risky:
+        return day(last)
+    if max(today, window["outdoor_start"]) >= risky:
+        return f"{day(last)}, at risk of heat"
+    return f"{day(risky - timedelta(days=1))}, or by {day(last)} at risk of heat"
+
+
+def at_risk(windows, today):
+    """Planted today, would it mature in days that are a little too hot for it?"""
+    return any(w.get("risky_from") and w["risky_from"] <= today <= w["last_planting_date"] for w in windows)
+
+
 def plant_actions(plant, windows, today):
     """[(status, reason), ...] for one plant. The first is its main status.
 
@@ -51,7 +66,7 @@ def plant_actions(plant, windows, today):
             elif every and today >= start + timedelta(weeks=every):
                 outside.append((SOW_AGAIN, f"Every {every} weeks until {day(last)}"))
             else:
-                outside.append((label, f"By {day(last)}"))
+                outside.append((label, f"By {deadline(w, today)}"))
         elif today < start:
             # Seeds started after this wouldn't be ready by the last planting date
             if indoor and indoor <= today <= last - (start - indoor):
@@ -106,7 +121,7 @@ def load_plants(con, city, names):
         SELECT p.common_name, p.plant_family, p.planting_pattern, p.direct_sow,
                p.weeks_indoor_before_transplant, p.min_viable_temp_f,
                p.attracts_bees, p.attracts_butterflies, p.attracts_hummingbirds,
-               w.window_type, w.indoor_start, w.outdoor_start, w.last_planting_date,
+               w.window_type, w.indoor_start, w.outdoor_start, w.last_planting_date, w.risky_from,
                w.repeat_every_weeks, w.status
         FROM plants p
         JOIN planting_windows w USING (plant_id)
