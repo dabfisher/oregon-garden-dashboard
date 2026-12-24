@@ -36,26 +36,12 @@ def update_rain(city):
     today = helpers.today()
     monday = today - timedelta(days=today.weekday())
     con = helpers.get_con()
-    # Only full weeks: a part week always looks dry, so it would say "water"
-    # whatever the weather. This week counts, because the forecast completes it.
-    # The start date keeps an old saved forecast from posing as recent weeks.
-    weeks = con.execute("""
-        SELECT DATE_TRUNC('week', w.date)::DATE AS week_start,
-               ANY_VALUE(i.total_rainfall), ANY_VALUE(i.irrigation_status)
-        FROM six_weeks_weather w
-        JOIN irrigation_tracker i
-          ON i.city = w.city AND i.week_start = DATE_TRUNC('week', w.date)
-        WHERE w.city = ? AND w.date >= ?
-        GROUP BY 1
-        HAVING COUNT(w.precipitation) = 7 AND MIN(w.date) <= ?
-        ORDER BY 1
-    """, [city, monday - timedelta(weeks=4), today]).fetchall()
+    weeks = helpers.rain_weeks(con, city, today)
     con.close()
 
     if not weeks:
         return [html.H3("Rain"), html.P("There's no recent rain data right now.", className="caption")]
 
-    # The forecast keeps 30 past days, so late in the week only four are complete
     title = f"Rain, last {number_word(len(weeks)).lower()} weeks" if len(weeks) > 1 else "Rain, this week"
     caption = "The dashed line is 1 inch, about what a garden needs each week in the growing season. "
     labels = [watering_label(status, start.month, rain) for start, rain, status in weeks]

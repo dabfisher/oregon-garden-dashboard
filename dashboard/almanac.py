@@ -187,16 +187,18 @@ def watering(week, monday):
             f"Rain covers {rain:.1f} of the 1 inch a garden needs this week, including the forecast.")
 
 
-def watering_sentence(week, monday, fallen, coming):
-    """fallen is (inches, first date) up to yesterday; coming is inches over the next
-    ten days. Either is None when some of those days have no data."""
+def watering_sentence(week, monday, total, coming):
+    """total is (inches, first Monday, how many weeks), the same weeks as the rain chart;
+    coming is (inches, last date) after this week. Either is None when days are missing."""
     what, why = watering(week, monday)
     if monday.month not in WINTER_MONTHS:
         return f"{what}. {why}" if week[1] < 7 else f"{what}: {why[0].lower()}{why[1:]}"
-    if fallen is None:
+    if total is None:
         return "No watering: winter rain covers it."
-    more = f", and the next ten days bring about {coming:.1f} more" if coming and round(coming, 1) > 0 else ""
-    return f"No watering: {fallen[0]:.1f} inches of rain have fallen since {long_day(fallen[1])}{more}."
+    rain, start, weeks = total
+    since = f"the {number_word(weeks).lower()} weeks since {long_day(start)}" if weeks > 1 else "the week"
+    more = f". About {coming[0]:.1f} more should fall by {long_day(coming[1])}" if coming and round(coming[0], 1) > 0 else ""
+    return f"No watering: {rain:.1f} inches of rain in {since}, counting this week's forecast{more}."
 
 
 # ── The next six weeks ────────────────────────────────────────────────────────

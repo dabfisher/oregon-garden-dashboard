@@ -557,9 +557,9 @@ def test_watering_sentence():
     assert watering((0.3, 7), summer)[0] == "Water about 0.7 inches"
     # No data must not read as "no rain"
     assert "no rain data" in watering((None, 0), summer)[1]
-    text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15)), 2.71)
-    assert text == ("No watering: 13.3 inches of rain have fallen since December 15, "
-                    "and the next ten days bring about 2.7 more.")
+    text = watering_sentence((2.4, 7), winter, (13.34, date(2025, 12, 15), 5), (2.71, date(2026, 1, 21)))
+    assert text == ("No watering: 13.3 inches of rain in the five weeks since December 15, "
+                    "counting this week's forecast. About 2.7 more should fall by January 21.")
     assert watering_sentence((2.4, 7), winter, None, None) == "No watering: winter rain covers it."
 
 
@@ -781,7 +781,7 @@ def test_old_forecast_never_poses_as_current(client, monkeypatch):
     results = run_callbacks(client, "Portland", [])
     assert "no recent rain data" in text_of(results["rain.children"])
     assert "no forecast" in text_of(results["ten-days.children"])
-    assert "inches of rain have fallen" not in text_of(results["briefing.children"])
+    assert "inches of rain" not in text_of(results["briefing.children"])
 
 
 def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
@@ -790,7 +790,50 @@ def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
     last = duckdb.connect("data/weather.db", read_only=True).execute("SELECT MAX(date)::DATE FROM six_weeks_weather").fetchone()[0]
     pretend(monkeypatch, last + timedelta(days=5))
     text = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
-    assert "have fallen" not in text and "ten days bring" not in text
+    assert "inches of rain" not in text and "more should fall" not in text
+
+
+def test_briefing_and_rain_chart_cover_the_same_weeks(client, monkeypatch, tmp_path):
+    """The briefing once counted days the chart left out. Each pretend day gets the
+    forecast it would have: 30 past days and 10 to come."""
+    import shutil
+    import duckdb
+    from dashboard import helpers
+    from dashboard.planting_status import day as short_day
+    db = str(tmp_path / "weather.db")
+    shutil.copy("data/weather.db", db)
+    monkeypatch.setattr(helpers, "get_con", lambda: duckdb.connect(db))
+    wednesday = next(d for d in (date(THIS_YEAR, 12, 1) + timedelta(days=n) for n in range(7)) if d.weekday() == 2)
+    # Wednesday, Thursday (the oldest week drops out), Sunday, and Monday (a new week)
+    for today, count, first in [(wednesday, 5, -30), (wednesday + timedelta(days=1), 4, -24),
+                                (wednesday + timedelta(days=4), 4, -27), (wednesday + timedelta(days=5), 5, -28)]:
+        con = duckdb.connect(db)
+        con.execute("DELETE FROM six_weeks_weather")
+        con.execute("DELETE FROM irrigation_tracker")
+        # A different amount each day, so a day too many or too few changes the total
+        con.execute("""INSERT INTO six_weeks_weather BY NAME
+            SELECT 'Portland' AS city, ?::DATE + n::INTEGER AS date, 50 AS temp_max, 40 AS temp_min,
+                   0.1 + 0.013 * (n + 30) AS precipitation FROM range(-30, 10) t(n)""", [today])
+        con.execute("""INSERT INTO irrigation_tracker BY NAME
+            SELECT city, DATE_TRUNC('week', date) AS week_start, SUM(precipitation) AS total_rainfall,
+                   'No irrigation needed' AS irrigation_status FROM six_weeks_weather GROUP BY ALL""")
+        con.close()
+        pretend(monkeypatch, today)
+        monday = today - timedelta(days=today.weekday())
+        start = monday - timedelta(weeks=count - 1)
+        assert start == today + timedelta(days=first)
+        days = [n for n in range(-30, 10) if start <= today + timedelta(days=n) < monday + timedelta(days=7)]
+        total = sum(0.1 + 0.013 * (n + 30) for n in days)
+
+        word = {4: "four", 5: "five"}[count]
+        briefing = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
+        assert f"{total:.1f} inches of rain in the {word} weeks since {start:%B} {start.day}" in briefing, today
+        title, _, bars, labels = run_callbacks(client, "Portland", [], only="rain.children")["rain.children"]
+        assert text_of(title) == f"Rain, last {word} weeks"
+        starts = [text_of(label["props"]["children"][0]) for label in labels["props"]["children"]]
+        assert starts == [short_day(start + timedelta(weeks=n)) for n in range(count)]
+        inches = [float(text_of(bar["props"]["children"][0])) for bar in bars["props"]["children"][1:]]
+        assert abs(sum(inches) - total) <= 0.05 * count + 0.001  # each bar is rounded
 
 
 # ── Sun and soil ──────────────────────────────────────────────────────────────

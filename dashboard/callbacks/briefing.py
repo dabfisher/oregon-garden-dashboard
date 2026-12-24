@@ -28,19 +28,19 @@ def update_briefing(city, selected_plants):
         FROM frost_dates WHERE city = ?
     """, [city]).fetchone()
     week = helpers.week_rain(con, city, monday)
-    fallen = con.execute("""
-        SELECT SUM(precipitation), MIN(date)::DATE, COUNT(*) FROM six_weeks_weather
-        WHERE city = ? AND date >= ? AND date < ? AND precipitation IS NOT NULL
-    """, [city, monday - timedelta(weeks=4), today]).fetchone()
+    weeks = helpers.rain_weeks(con, city, today)
+    # From next Monday, because the weeks above already count this week's forecast
+    next_monday, end = monday + timedelta(days=7), today + timedelta(days=10)
     coming, coming_days = con.execute("""
         SELECT SUM(precipitation), COUNT(precipitation) FROM six_weeks_weather
         WHERE city = ? AND date >= ? AND date < ?
-    """, [city, today, today + timedelta(days=10)]).fetchone()
+    """, [city, next_monday, end]).fetchone()
     con.close()
 
-    # An old saved forecast has days missing, and a total without them would be wrong
-    fallen = fallen[:2] if fallen[2] and fallen[2] == (today - fallen[1]).days else None
-    coming = coming if coming_days == 10 else None
+    # An old saved forecast has weeks or days missing, and a total without them would be wrong
+    complete = weeks and len(weeks) == (next_monday - weeks[0][0]).days // 7
+    total = (sum(rain for _, rain, _ in weeks), weeks[0][0], len(weeks)) if complete else None
+    coming = (coming, end - timedelta(days=1)) if coming_days == (end - next_monday).days else None
 
     sentences = briefing(plan, (safe, fall), today)
     first = []
@@ -56,4 +56,4 @@ def update_briefing(city, selected_plants):
                "springs freeze after an average, so planting on it is a coin flip."),
         html.P(f"The first fall freeze averages {long_day(fall)}, also over 30 years."),
     ]
-    return [html.P(first), html.P(watering_sentence(week, monday, fallen, coming))], note
+    return [html.P(first), html.P(watering_sentence(week, monday, total, coming))], note
