@@ -24,6 +24,7 @@ from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from dashboard.saved_plan import to_link  # noqa: E402
 from dashboard.theme import DARK, LIGHT  # noqa: E402
 
 SERVER = r'''
@@ -95,7 +96,7 @@ def frame():
                 clearInterval(change);
                 const after = saved();
                 // Type a new width in the Planner tab, the way React expects it
-                const width = other.getElementById("bed-width"), view = other.defaultView;
+                const width = other.querySelector("input.bed-width, .bed-width input"), view = other.defaultView;
                 Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, "value").set.call(width, "6");
                 width.dispatchEvent(new view.Event("input", {bubbles: true}));
                 // Add a plant, then change a count straight away. Neither may undo the other.
@@ -106,7 +107,7 @@ def frame():
                     box.dispatchEvent(new view.Event("input", {bubbles: true}));
                 };
                 type("Basil", "9");
-                [...other.querySelectorAll("#spacing input")][1].click();
+                [...other.querySelectorAll(".grow input")][1].click();
                 other.querySelector("[data-pick-theme=dark]").click();
                 // The first tab reloads because the bed changed, so it shows the saved theme from the start
                 const drawn = () => {
@@ -116,7 +117,7 @@ def frame():
                 setTimeout(() => type("Onion", "1500"), 700);  // too many, so it stays 9
                 const send = (dark, about, themes) => { window.result = {
                     ready: Boolean(ready), pages: measured, gridHidden: gridHidden, back: back, after: after,
-                    reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().bed, added: saved().plants, help: inside("planner").getElementById("count-help").textContent, squares: inside("planner").getElementById("bed-squares").textContent}; };
+                    reloaded: reloaded, drawn: dark, about: about, switched: drawn(), theme: themes, bed: saved().beds[0], added: saved().plants, help: inside("planner").querySelector(".count-help").textContent, squares: inside("planner").querySelector(".bed-squares").textContent}; };
                 // Then back to light, which redraws the charts without a reload
                 setTimeout(() => {
                     const from = Date.now(), wait = (done, next) => {
@@ -238,12 +239,13 @@ def test_page_fits_and_reads_on_a_phone(address, browser):
     # Chrome on Linux rounds the column widths up by 1px
     assert 0 <= page["gridHidden"] <= 1, f"{page['gridHidden']}px of the plant picker is cut off"
 
-    plan = {"version": 4, "city": "Bend", "plants": ["Brussels Sprouts", "Tomato"], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}}
-    assert page["back"]["plan"] == plan, "opening the page changed the saved plan"
+    plan = {"city": "Bend", "plants": ["Brussels Sprouts", "Tomato"]}
+    bed = {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2}}
+    assert page["back"]["plan"] == {**plan, "version": 4, "bed": bed}, "opening the page changed the saved plan"
     assert page["back"]["city"].strip() == "Bend" and page["back"]["picked"] == "Picked: Brussels sprouts and tomato."
-    assert page["after"] == {**plan, "plants": []}, "clearing the plants wasn't saved"
+    assert page["after"] == {**plan, "version": 5, "plants": [], "beds": [{"name": "Bed 1", **bed}]}, "clearing the plants wasn't saved"
     assert page["reloaded"], "the second tab kept its old plan"
-    assert page["bed"] == {"width": 6, "length": 8, "mode": "up", "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
+    assert page["bed"] == {"name": "Bed 1", "width": 6, "length": 8, "mode": "up", "counts": {"Tomato": 2, "Basil": 9}}, "a change to the bed was lost"
     assert len(page["added"]) == 19 and page["added"][-1] == "Dahlia"
     assert page["help"].endswith("Onion is still 9.")
     assert page["squares"] == "48 squares"
@@ -270,7 +272,7 @@ def test_planner_on_a_desktop(address, browser):
     count = page.locator(".bed-rows li", has_text="Carrot").locator("input")
     assert count.input_value() == "16"
     assert page.locator(".link-notice").inner_text().endswith("each count was reset to fill its space once.")
-    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 4")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).version === 5")
     page.reload()
     page.wait_for_selector(".block")
     assert page.locator(".link-notice").count() == 0, "the note about the counts is shown once"
@@ -279,7 +281,7 @@ def test_planner_on_a_desktop(address, browser):
     page.wait_for_function("document.querySelector('.block[title=\"Carrot, 8\"]')")
     page.get_by_text("Grow up: on a trellis").click()
     page.wait_for_selector(".trellis")
-    chosen = page.locator("#spacing .selected")
+    chosen = page.locator(".grow .selected")
     look = chosen.evaluate("e => [e.innerText.trim(), getComputedStyle(e).fontWeight, getComputedStyle(e).color, getComputedStyle(document.body).color]")
     assert look[:2] == ["Grow up: on a trellis", "600"] and look[2] == look[3], "the choice should be bold ink"
 
@@ -371,15 +373,15 @@ def test_moving_plants(address, browser):
         city: "Portland", plants: ["Broccoli", "Tomato"], bed: {width: 4, length: 8, mode: "out", counts: {Tomato: 1, Broccoli: 1}}}))""")
     page, errors = context.new_page(), []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    place = "JSON.parse(localStorage.getItem('garden-plan')).bed.at?.Tomato?.map(String).join(' ') ?? ''"
-    tomato, status = page.locator(".block[data-plant=Tomato]"), page.locator("#bed-status")
+    place = "(p => p.beds?.[0] ?? p.bed)(JSON.parse(localStorage.getItem('garden-plan'))).at?.Tomato?.map(String).join(' ') ?? ''"
+    tomato, status = page.locator(".block[data-plant=Tomato]"), page.locator(".bed-status")
 
     def square(row, col):
         return page.locator(f".square[data-row='{row}'][data-col='{col}']")
 
     page.goto(f"{address}/planner")  # an older plan, so nothing has been moved
     tomato.wait_for()
-    assert page.locator(".block.placed").count() == 0 and not page.locator("#auto-arrange").is_visible()
+    assert page.locator(".block.placed").count() == 0 and not page.locator(".auto-arrange").is_visible()
 
     # Tapping the block again, or Escape, leaves it where it was
     for stop in (lambda: tomato.click(), lambda: page.keyboard.press("Escape")):
@@ -439,7 +441,7 @@ def test_moving_plants(address, browser):
     page.wait_for_function(f"({place}) === ''")
     page.wait_for_function("!document.querySelector('.block.placed')")
     assert "back where the planner puts it" in status.inner_text()
-    assert page.evaluate("document.activeElement.closest('#arrange') !== null"), "the focus went with the button"
+    assert page.evaluate("document.activeElement.closest('.arrange-by') !== null"), "the focus went with the button"
 
     # Two moves of one plant, the second before the first is drawn: neither is lost
     page.locator(".bed-rows li", has_text="Tomato").locator("input").fill("2")
@@ -461,13 +463,125 @@ def test_moving_plants(address, browser):
 
     # Changing the bed ends a move, and a full bed says why nothing can move
     tomato.first.click()
-    page.locator("#bed-length").fill("7")
-    page.wait_for_function("document.querySelector('#bed-status').innerText.includes('The bed changed')")
-    page.locator("#bed-width").fill("1")
-    page.locator("#bed-length").fill("1")
+    page.locator(".bed-length input, input.bed-length").fill("7")
+    page.wait_for_function("document.querySelector('.bed-status').innerText.includes('The bed changed')")
+    page.locator(".bed-width input, input.bed-width").fill("1")
+    page.locator(".bed-length input, input.bed-length").fill("1")
     page.wait_for_selector(".bed-grid[data-rows='1'][data-cols='1'] .block")
     page.locator(".block").first.click()
     assert "The bed is full" in status.inner_text()
+    context.close()
+    assert errors == []
+
+
+def test_several_beds(address, browser):
+    """Add and remove a bed, mark squares by tap and key, arrange by water, reload, and a second tab."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_init_script("""if (!localStorage.getItem("garden-plan")) localStorage.setItem("garden-plan", JSON.stringify({version: 4,
+        city: "Portland", plants: ["Bush Bean", "Lettuce"], bed: {width: 3, length: 4, mode: "out", counts: {"Bush Bean": 18}}}))""")
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if "Dash callback" in message.text else None)
+    beds, summary = page.locator(".one-bed"), page.locator("#plan-summary")
+
+    def saved(test):
+        page.wait_for_function(f"(beds => beds && {test})(JSON.parse(localStorage.getItem('garden-plan')).beds)")
+
+    def says(text):
+        page.wait_for_function("text => document.querySelector('#plan-summary')?.innerText === text", arg=text)
+
+    def add(name):
+        page.locator("#add-plant").click()
+        page.keyboard.type(name)
+        page.locator(".dash-dropdown-option").get_by_text(name, exact=True).click()
+
+    page.goto(f"{address}/planner")
+    says("1 bed, 12 squares, 9 free.")
+    assert not beds.get_by_role("button", name="Remove").is_visible(), "the only bed can't be removed"
+    assert beds.locator(".total").first.inner_text() == "2", "the squares each plant takes should show at once"
+
+    page.get_by_role("button", name="Add a bed").click()
+    says("2 beds, 44 squares, 41 free.")
+    add("Dahlia")
+    asked = page.locator("#add-ask")
+    asked.get_by_role("button", name="Bed 2").click()
+    says("2 beds, 44 squares, 40 free.")
+    assert "Dahlia is in Bed 2" in asked.inner_text()
+    assert beds.nth(0).locator(".bed-rows li").count() == 2 and beds.nth(1).locator(".bed-rows li").count() == 1
+    # A plant already in the first bed can go in the second too, and stays in both
+    add("Lettuce")
+    assert asked.get_by_role("button").all_inner_texts() == ["Bed 2"]
+    asked.get_by_role("button", name="Bed 2").click()
+    says("2 beds, 44 squares, 39 free.")
+    second = beds.nth(1)
+    second.locator(".bed-name input, input.bed-name").first.fill("Flowers")
+    second.locator(".bed-length input, input.bed-length").first.fill("6")
+    second.get_by_text("Grow up: free-standing").click()
+    says("2 beds, 36 squares, 31 free.")
+    saved("beds[1].name === 'Flowers' && beds[1].mode === 'free' && beds[0].mode === 'out' && beds[0].length === 4")
+
+    # Mark a square by tap, then the one beside it from the keyboard
+    second.locator(".square[data-row='3'][data-col='3']").click()
+    second.locator(".square.path[data-col='3']").wait_for()
+    page.wait_for_function("document.activeElement.dataset.row === '3' && document.activeElement.dataset.col === '3'")
+    page.keyboard.press("ArrowRight")
+    second.get_by_text("kept empty", exact=True).click()
+    second.locator(".square[data-row='3'][data-col='4']").focus()
+    page.keyboard.press("Enter")
+    second.locator(".square.keep[data-col='4']").wait_for()
+    says("2 beds, 36 squares, 29 free, 1 path square, 1 square kept empty.")
+    assert "will be kept empty" in second.locator(".bed-status").inner_text()
+    # A marked square isn't offered to a plant, and tapping it while moving one does nothing
+    second.locator(".block[data-plant=Dahlia]").click()
+    assert second.locator(".square.path.offer, .square.keep.offer").count() == 0 and second.locator(".offer").count() > 5
+    second.locator(".square.path").click()
+    assert second.locator(".square.path").count() == 1 and second.locator(".moving").count() == 1
+    page.keyboard.press("Escape")
+    # Tapping it again clears it
+    second.locator(".square.keep").click()
+    says("2 beds, 36 squares, 30 free, 1 path square.")
+
+    # By water: lettuce needs the most, and starts by the water in the south
+    first = beds.nth(0)
+    assert "mixes plants" in first.locator(".bed-mixed").inner_text()
+    assert not first.locator(".water-edge").is_visible()
+    first.get_by_text("Water need").click()
+    first.locator(".block[data-plant=Lettuce][data-row='2']").wait_for()
+    first.locator(".water-edge").get_by_text("North").click()
+    first.locator(".block[data-plant=Lettuce][data-row='0']").wait_for()
+    saved("beds[0].arrange === 'water' && beds[0].water === 'north' && beds[1].path.length === 1")
+
+    # Remove it, put it back as it was, and reload
+    second.get_by_role("button", name="Remove").click()
+    says("1 bed, 12 squares, 9 free.")
+    assert "lists it with a count of 0" in page.locator("#beds-said").inner_text()
+    assert first.locator(".bed-rows li").count() == 3
+    page.get_by_role("button", name="Undo").click()
+    says("2 beds, 36 squares, 30 free, 1 path square.")
+    assert first.locator(".bed-rows li").count() == 2 and not page.get_by_role("button", name="Undo").is_visible()
+    saved("beds.length === 2 && beds[1].path.length === 1")
+    page.reload()
+    says("2 beds, 36 squares, 30 free, 1 path square.")
+    assert second.locator(".bed-name input, input.bed-name").first.input_value() == "Flowers"
+    assert page.evaluate("document.documentElement.scrollWidth") <= 1280
+
+    # A second tab has the same beds, and a mark made there comes back here
+    other = context.new_page()
+    other.goto(f"{address}/planner")
+    other.locator(".one-bed").nth(1).locator(".square[data-row='3'][data-col='0']").click()
+    page.wait_for_function("document.querySelector('#plan-summary')?.innerText.includes('2 path squares')", timeout=20000)
+    other.close()
+
+    # The link carries it all to a phone
+    plan = page.evaluate("JSON.parse(localStorage.getItem('garden-plan'))")
+    with open(ROOT / "data" / "plants.csv", encoding="utf-8", newline="") as file:
+        ids = {row["common_name"]: int(row["plant_id"]) for row in csv.DictReader(file)}
+    fresh = browser.new_context(viewport={"width": 375, "height": 812})
+    phone = fresh.new_page()
+    phone.goto(f"{address}/planner{to_link({'unit': 'F', **plan}, ids)}")
+    phone.wait_for_function("document.querySelector('#plan-summary')?.innerText === '2 beds, 36 squares, 29 free, 2 path squares.'")
+    assert phone.evaluate("document.documentElement.scrollWidth") <= 375
+    fresh.close()
     context.close()
     assert errors == []
 
@@ -498,7 +612,7 @@ def test_celsius_clicked_while_the_page_opens(address, browser):
     assert page.locator(".block").count() == 0, "the page had already opened, so this proves nothing"
     held.pop().continue_()
     page.wait_for_selector(".block")
-    page.locator("#bed-width").fill("5")
-    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).bed.width === 5")
+    page.locator(".bed-width input, input.bed-width").fill("5")
+    page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).beds?.[0].width === 5")
     assert page.evaluate("[JSON.parse(localStorage.getItem('garden-plan')).unit, document.documentElement.dataset.unit]") == ["C", "C"]
     context.close()

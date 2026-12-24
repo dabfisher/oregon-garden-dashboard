@@ -65,3 +65,5 @@ The other 33 stay as they were:
 - **Ornamentals vary by type.** One number for iris, lupine or daffodil can't suit every kind.
 - **Georgia's perennial spacing is tight,** because it is meant to fill a flower bed quickly.
 - **No gardener has reviewed this table.**
+
+How much water each plant needs is in its own table: see [WATER.md](WATER.md).

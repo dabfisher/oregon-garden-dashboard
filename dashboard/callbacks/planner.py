@@ -1,179 +1,226 @@
 # planner.py
-# The Planner tab: the list of plants, the drawing of the bed, and what fits
+# The Planner tab: the list of plants, the drawing of each bed, and what fits
 
+import json
 import math
+from functools import lru_cache
 
-from dash import ALL, callback, clientside_callback, html, Input, Output, State
+from dash import ALL, callback, ClientsideFunction, clientside_callback, html, Input, Output, State
 
 from dashboard import helpers
-from dashboard.almanac import COMMON_PLANTS, NOT_IN_FIRST_BED, amount, bed_plants, capitalize, name_list
-from dashboard.planner import plan_bed
+from dashboard.almanac import COMMON_PLANTS, NOT_IN_FIRST_BED, amount, capitalize, in_beds, name_list
+from dashboard.planner import WATER, plan_bed
 
 
 STARTER_NOTE = (f"{len(NOT_IN_FIRST_BED)} more of the starter plants don't fit when all {len(COMMON_PLANTS)} grow without supports in a 4 by 8 bed: "
                 "garlic, which is planted in fall, and spinach, which is over by summer. You can add them here.")
 
 
-# ── Adding a plant ────────────────────────────────────────────────────────────
-# Done in the browser, and only adds one row. When the server rebuilt the list, a
-# count typed while it was working was lost. Before anything is picked, adding one
-# to the starter plants picks them all, so nothing on the screen disappears.
+def every(kind):
+    """This part of every bed."""
+    return {"type": kind, "bed": ALL}
+
+
+EACH_COUNT = {"type": "count", "bed": ALL, "plant": ALL}
+
+
+# ── In the browser ────────────────────────────────────────────────────────────
+# assets/beds.js does these. When the server rebuilt a list, a count typed while it was
+# working was lost, so beds and rows are added and removed without it.
+
+# A plant picked, or a tap or key that assets/move.js put in bed-asked
 clientside_callback(
-    """function(name, picked, options, spaces, row, starters) {
-        const same = window.dash_clientside.no_update;
-        if (!name) return [same, same, same, same];
-        const filled = JSON.stringify(row).replaceAll('"%COUNT%"', spaces[name].start).replaceAll("%PLANT%", name);
-        const list = new window.dash_clientside.Patch().append([], JSON.parse(filled)).build();
-        return [list, [...(picked.length ? picked : starters), name], options.filter(o => o !== name), null];
-    }""",
-    Output("bed-rows", "children"),
+    ClientsideFunction("beds", "change"),
+    Output("beds", "children"),
+    Output("bed-store", "data", allow_duplicate=True),
     Output("selected-plants-store", "data", allow_duplicate=True),
-    Output("add-plant", "options"),
+    Output("bed-removed", "data"),
     Output("add-plant", "value"),
+    Output("add-ask", "children"),
+    Output("beds-said", "children"),
+    Input("bed-asked", "data"),
     Input("add-plant", "value"),
+    State("beds", "children"),
+    State("bed-store", "data"),
     State("selected-plants-store", "data"),
-    State("add-plant", "options"),
     State("plant-spaces", "data"),
-    State("empty-row", "data"),
+    State("templates", "data"),
     State("starter-plants", "data"),
+    State("bed-removed", "data"),
     prevent_initial_call=True,
 )
 
-
-# ── Size and counts ───────────────────────────────────────────────────────────
-# Dash sends nothing for a number out of range, the same as for an empty box, so this
-# looks at the box itself. Empty means none; anything else unusable keeps the last count.
+# Names, sizes, choices and counts
 clientside_callback(
-    """function(width, length, mode, counts, ids, old, spaces) {
-        const whole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
-        const bed = {
-            ...old,  // what it's arranged by, and where moved blocks go
-            width: whole(width, 1, 20) ? width : old.width,
-            length: whole(length, 1, 40) ? length : old.length,
-            mode: mode,
-            counts: {...old.counts},
-        };
-        const kept = [], each = [], totals = [];
-        ids.forEach((id, i) => {
-            const start = spaces[id.plant].start, space = spaces[id.plant][mode];
-            const before = old.counts[id.plant] ?? start, block = space.across * space.deep;
-            let count = counts[i];
-            if (!whole(count, 0, 999)) {
-                const box = document.getElementById(JSON.stringify(id, Object.keys(id).sort()));
-                const empty = !box || (box.value === "" && !box.validity.badInput);
-                count = empty ? 0 : before;
-                if (!empty) kept.push(`${id.plant} is still ${before}.`);
-            }
-            each.push(space.per > 1 ? `${space.per}/sq ft` : `× ${block} sq ft`);
-            totals.push(String(count ? Math.max(Math.ceil(count / space.per), space.together) * block : 0));
-            // The starting count is worked out again each time, so it isn't kept
-            if (count === start) delete bed.counts[id.plant]; else bed.counts[id.plant] = count;
-        });
-        const size = whole(width, 1, 20) && whole(length, 1, 40) ? "" :
-            `A bed can be 1 to 20 feet by 1 to 40 feet, in whole feet. This one is still ${bed.width} by ${bed.length}.`;
-        return [JSON.stringify(bed) === JSON.stringify(old) ? window.dash_clientside.no_update : bed, size,
-                kept.length ? `A count is a whole number from 0 to 999. ${kept.join(" ")}` : "", each, totals];
-    }""",
+    ClientsideFunction("beds", "size"),
     Output("bed-store", "data", allow_duplicate=True),
-    Output("bed-help", "children"),
-    Output("count-help", "children"),
-    Output({"type": "each", "plant": ALL}, "children"),
-    Output({"type": "total", "plant": ALL}, "children"),
-    Input("bed-width", "value"),
-    Input("bed-length", "value"),
-    Input("spacing", "value"),
-    Input({"type": "count", "plant": ALL}, "value"),
-    State({"type": "count", "plant": ALL}, "id"),
+    Output(every("bed-help"), "children"),
+    Output(every("count-help"), "children"),
+    Output(every("water-edge"), "style"),
+    Output({**EACH_COUNT, "type": "each"}, "children"),
+    Output({**EACH_COUNT, "type": "total"}, "children"),
+    Input(every("bed-name"), "value"),
+    Input(every("bed-width"), "value"),
+    Input(every("bed-length"), "value"),
+    Input(every("spacing"), "value"),
+    Input(every("arrange"), "value"),
+    Input(every("water"), "value"),
+    Input(EACH_COUNT, "value"),
+    State(every("bed-width"), "id"),
+    State(EACH_COUNT, "id"),
     State("bed-store", "data"),
     State("plant-spaces", "data"),
     prevent_initial_call=True,
 )
 
-
-# ── Arranging and moving ──────────────────────────────────────────────────────
-# assets/move.js says which block went where: {plant, keep, to}. keep is where that
-# plant's other moved blocks are, without any that no longer fit.
 clientside_callback(
-    """function(moved, by, clicks, old) {
-        const same = window.dash_clientside.no_update;
-        if (!old) return same;
-        const {arrange: _, at: __, ...bed} = old, asked = dash_clientside.callback_context.triggered_id;
-        const at = asked === "auto-arrange" ? {} : {...old.at};
-        if (asked === "bed-moved" && moved) at[moved.plant] = [...moved.keep, moved.to];
-        if (by !== "height") bed.arrange = by;
-        if (Object.keys(at).length) bed.at = at;
-        return JSON.stringify(bed) === JSON.stringify(old) ? same : bed;
-    }""",
-    Output("bed-store", "data", allow_duplicate=True),
-    Input("bed-moved", "data"),
-    Input("arrange", "value"),
-    Input("auto-arrange", "n_clicks"),
+    ClientsideFunction("beds", "options"),
+    Output("add-plant", "options"),
+    Input("drawings", "data"),  # it's on the page, so this waits until the rest is too
     State("bed-store", "data"),
-    prevent_initial_call=True,
+    State("selected-plants-store", "data"),
+    State("plant-spaces", "data"),
+    State("starter-plants", "data"),
+)
+
+clientside_callback(
+    "function(removed) { return removed ? {} : {display: 'none'}; }",
+    Output("undo-remove", "style"),
+    Input("bed-removed", "data"),
+)
+
+clientside_callback(
+    ClientsideFunction("beds", "show"),
+    Output(every("bed-squares"), "children"),
+    Output(every("bed-fit"), "children"),
+    Output(every("bed-fit"), "className"),
+    Output(every("bed"), "children"),
+    Output(every("bed-loose"), "children"),
+    Output(every("bed-left-out"), "children"),
+    Output(every("bed-trellis"), "children"),
+    Output(every("bed-rows"), "className"),
+    Output(every("bed-free"), "children"),
+    Output(every("bed-groups"), "children"),
+    Output(every("bed-mixed"), "children"),
+    Output(every("starter-note"), "children"),
+    Output(every("bed-side"), "style"),
+    Output(every("auto-arrange"), "style"),
+    Input("drawings", "data"),
+    State(every("bed-width"), "id"),
 )
 
 # A new drawing ends any move that was under way, and gives the keyboard its place back
 clientside_callback(
     "function() { window.bedMove?.drawn(); return window.dash_clientside.no_update; }",
-    Output("bed", "title"),
-    Input("bed", "children"),
+    Output("beds", "title"),
+    Input(every("bed"), "children"),
 )
 
 
-# ── The bed ───────────────────────────────────────────────────────────────────
-# Keep ALL out of this callback. With it, a late reply for "1" could land after the
-# one for "12", and the bed showed the wrong count until the next change.
+# ── The beds ──────────────────────────────────────────────────────────────────
+# One reply draws every bed, and beds.js shares it out. Keep ALL out of this callback.
+# With it, a late reply for "1" could land after the one for "12", and the bed showed
+# the wrong count until the next change.
 @callback(
-    Output("bed-squares", "children"),
-    Output("bed-fit", "children"),
-    Output("bed-fit", "className"),
-    Output("bed", "children"),
-    Output("bed-left-out", "children"),
-    Output("bed-free", "children"),
-    Output("bed-rows", "className"),
-    Output("bed-trellis", "children"),
-    Output("starter-note", "children"),
-    Output("bed-side", "style"),
-    Output("bed-loose", "children"),
-    Output("auto-arrange", "style"),
+    Output("drawings", "data"),
+    Output("plan-summary", "children"),
     Input("bed-store", "data"),
     Input("selected-plants-store", "data"),
     State("is-phone", "data"),
     State("city-store", "data"),
 )
-def draw_bed(bed, picked, is_phone, city):
-    names = bed_plants(picked)  # the list's order, for the numbers
+def draw_beds(beds, picked, is_phone, city):
     con = helpers.get_con()
-    spaces = helpers.plant_spaces(con)
-    needs_support = dict(con.execute("SELECT common_name, needs_support FROM plants").fetchall())
-    # When each plant first goes outside here, for arranging by planting time
-    first_out = dict(con.execute("""
-        SELECT common_name, DAYOFYEAR(MIN(outdoor_start)) FROM planting_windows JOIN plants USING (plant_id)
-        WHERE city = ? GROUP BY common_name
-    """, [city]).fetchall())
+    facts = {
+        "spaces": helpers.plant_spaces(con),
+        "needs_support": dict(con.execute("SELECT common_name, needs_support FROM plants").fetchall()),
+        # When each plant first goes outside here, for arranging by planting time
+        "first_out": dict(con.execute("""
+            SELECT common_name, DAYOFYEAR(MIN(outdoor_start)) FROM planting_windows JOIN plants USING (plant_id)
+            WHERE city = ? GROUP BY common_name
+        """, [city]).fetchall()),
+        "water": dict(con.execute("SELECT common_name, water_need FROM plants JOIN plant_water USING (plant_id)").fetchall()),
+    }
     con.close()
-    counts = {name: bed["counts"].get(name, spaces[name]["start"]) for name in names}
-    width, length = bed["width"], bed["length"]
-    plan = plan_bed(width, length, [(name, spaces[name][bed["mode"]], needs_support[name], counts[name], first_out.get(name)) for name in names],
-                    bed.get("at"), bed.get("arrange", "height"))
-    squares = width * length
+    drawn, totals = {}, {"squares": 0, "free": 0, "path": 0, "keep": 0}
+    for number, (bed, names) in enumerate(zip(beds, in_beds(picked, beds))):
+        starters = not picked and number == 0
+        who = f"The {len(names)} starter plants" if starters else "Your picks" if len(beds) == 1 else "These plants"
+        drawn[bed["id"]], counted = draw_bed(bed, names, who, starters, facts, is_phone)
+        for key, n in counted.items():
+            totals[key] += n
+    summary = [count_of(len(beds), "bed"), count_of(totals["squares"], "square"), f"{totals['free'] or 'none'} free", *marks_said(totals)]
+    return drawn, f"{', '.join(summary)}."
 
-    fit, fits = fit_sentence(plan, "Your picks" if picked else f"The {len(names)} starter plants")
-    drawing, numbered = draw(plan, width, length, names, is_phone)
-    return (
-        f"{squares} square{'' if squares == 1 else 's'}",
-        fit, "fits" if fits else "over",
-        drawing,
-        left_out_sentence(plan["left_out"]),
-        str(plan["free"]),
-        "bed-rows numbered" if numbered else "bed-rows",
-        support_sentence(plan, spaces, bed["mode"]),
-        "" if picked else STARTER_NOTE,
+
+@lru_cache(maxsize=64)
+def planned(asked):
+    """plan_bed, remembering the latest beds, so changing one of several doesn't lay out the rest again."""
+    return plan_bed(**json.loads(asked))
+
+
+def draw_bed(bed, names, who, starters, facts, is_phone):
+    """(what fills in each part of this bed: see show in assets/beds.js, its totals)"""
+    spaces, water, width, length = facts["spaces"], facts["water"], bed["width"], bed["length"]
+    counts = {name: bed["counts"].get(name, spaces[name]["start"]) for name in names}
+    marks = {(row, col): kind for kind in ("path", "keep") for row, col in bed.get(kind, []) if row < width and col < length}
+    arrange, edge = bed.get("arrange", "height"), bed.get("water", "south")
+    plan = planned(json.dumps({
+        "width": width, "length": length, "fixed": bed.get("at"), "arrange": arrange, "edge": edge, "marked": list(marks),
+        "wanted": [(name, spaces[name][bed["mode"]], facts["needs_support"][name], counts[name], facts["first_out"].get(name), water[name]) for name in names],
+    }))
+    totals = {"squares": width * length, "free": plan["free"], **{kind: list(marks.values()).count(kind) for kind in ("path", "keep")}}
+
+    fit, fits = fit_sentence(plan, who)
+    said = marks_said(totals)
+    drawing, numbered = draw(plan, width, length, names, is_phone, marks, bed["name"], edge if arrange == "water" else None)
+    lost = sum(len(bed.get(kind, [])) for kind in ("path", "keep")) - len(marks)
+    in_bed = [name for name in names if counts[name]]
+    return {
+        "squares": count_of(width * length, "square"),
+        "fit": f"{fit} {capitalize(' and '.join(said))}." if said else fit,
+        "class": "bed-fit fits" if fits else "bed-fit over",
+        "bed": drawing,
+        "loose": " ".join(filter(None, [loose_sentence(plan["loose"]), lost_sentence(lost)])),
+        "left_out": left_out_sentence(plan["left_out"]),
+        "trellis": support_sentence(plan, spaces, bed["mode"]),
+        "rows_class": "bed-rows numbered" if numbered else "bed-rows",
+        "free": str(plan["free"]),
+        "groups": water_groups(in_bed, water),
+        "mixed": mixed_sentence(in_bed, water),
+        "starters": STARTER_NOTE if starters else "",
         # About how tall the drawing is with its captions, so a deep bed can stay in view: see .bed-side
-        {"--tall": f"{math.ceil(width * square_size(width, length)) + 130}px"},
-        loose_sentence(plan["loose"]),
-        {} if plan["loose"] or any(b["fixed"] for b in plan["blocks"]) else {"display": "none"},
-    )
+        "style": {"--tall": f"{math.ceil(width * square_size(width, length)) + 170}px"},
+        "auto_style": {} if plan["loose"] or any(b["fixed"] for b in plan["blocks"]) else {"display": "none"},
+    }, totals
+
+
+def count_of(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def marks_said(totals):
+    """['2 path squares', '1 square kept empty'], without any there are none of"""
+    return [said for n, said in [(totals["path"], count_of(totals["path"], "path square")),
+                                 (totals["keep"], f"{count_of(totals['keep'], 'square')} kept empty")] if n]
+
+
+def lost_sentence(lost):
+    if not lost:
+        return ""
+    return (f"{count_of(lost, 'marked square')} {'is' if lost == 1 else 'are'} outside the bed at this size, so {'it was' if lost == 1 else 'they were'} dropped.")
+
+
+def water_groups(names, water):
+    groups = [(need, [name for name in names if water[name] == need]) for need in WATER]
+    return [html.P([html.Strong(f"{need.capitalize()} water"), f" {name_list(inside)}"]) for need, inside in groups if inside]
+
+
+def mixed_sentence(names, water):
+    if not {"high", "low"} <= {water[name] for name in names}:
+        return ""
+    return ["This bed mixes plants that need a lot of water with ones that need little. A separate bed or drip zone for each would suit them better: see ",
+            html.A("the watering guide", href="/guides/watering-drip-sprinklers-hand"), "."]
 
 
 def loose_sentence(loose):
@@ -263,9 +310,10 @@ def square_size(width, length):
     return min(90, 720 / length, 900 / width)
 
 
-def draw(plan, width, length, names, is_phone):
+def draw(plan, width, length, names, is_phone, marks, bed_name, water_side):
     """(the drawing, whether it uses numbers). A name that won't fit in its block
-    becomes the plant's number in the list. A square of several plants says how many."""
+    becomes the plant's number in the list. A square of several plants says how many.
+    marks is {(row, col): "path" or "keep"}. water_side is where the water is, if that matters."""
     # The server can't measure text, so these are safe guesses: the narrowest the bed
     # gets on the screen, and about 7px a letter
     square = min((330 if is_phone else 650) / length, 90, 900 / width)
@@ -295,8 +343,17 @@ def draw(plan, width, length, names, is_phone):
 
     taken = {(r, c) for b in plan["blocks"] for r in range(b["row"], b["row"] + b["deep"])
              for c in range(b["col"], b["col"] + b["across"])}
-    free = [html.Div(className="square", style={"gridArea": f"{r + 1} / {c + 1}"}, **{"data-row": r, "data-col": c})
-            for r in range(width) for c in range(length) if (r, c) not in taken]
+    empty = [(r, c) for r in range(width) for c in range(length) if (r, c) not in taken]
+
+    def square_at(r, c):
+        mark = marks.get((r, c))
+        now = {"path": "path. Press Enter to clear it", "keep": "kept empty. Press Enter to clear it", None: "empty. Press Enter to mark it"}[mark]
+        # Only the first is a stop for the Tab key: the arrow keys reach the rest
+        return html.Div(className=f"square marked {mark}" if mark else "square", style={"gridArea": f"{r + 1} / {c + 1}"}, role="button",
+                        tabIndex=0 if (r, c) == empty[0] else -1,
+                        **{"data-row": r, "data-col": c, "aria-label": f"Row {r + 1} from the north, column {c + 1}, {now}."})
+
+    free = [square_at(r, c) for r, c in empty]
     # Corn is several blocks that move as one, so only the first is a stop for the Tab key
     groups = {}
     for b in plan["blocks"]:
@@ -330,17 +387,23 @@ def draw(plan, width, length, names, is_phone):
     for b in plan["blocks"]:
         in_bed[b["name"]] = in_bed.get(b["name"], 0) + b["plants"]
     summary = ", ".join(amount(n, name) for name, n in in_bed.items()) or "nothing planted"
+    marked = "".join(f" {said}." for said in marks_said({kind: list(marks.values()).count(kind) for kind in ("path", "keep")}))
     size = {"maxWidth": f"{math.floor(length * square_size(width, length))}px"}
     drawing = [
-        html.Div([html.Span("North, with a trellis" if trellis else "North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
+        html.Div([html.Span(f"North{', with a trellis' if trellis else ''}{', water on this side' if water_side == 'north' else ''}", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
         html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="group", **{"data-rows": width, "data-cols": length},
-                 **{"aria-label": f"Bed plan, {width} by {length} feet, from the north edge: {summary}.{' A trellis runs along the north edge.' if trellis else ''} {plan['free']} square{'' if plan['free'] == 1 else 's'} free."},
+                 **{"aria-label": f"Plan of {bed_name}, {width} by {length} feet, from the north edge: {summary}.{' A trellis runs along the north edge.' if trellis else ''} {plan['free']} square{'' if plan['free'] == 1 else 's'} free.{marked}"},
                  style={**size, "aspectRatio": f"{length} / {width}", "gridTemplateColumns": f"repeat({length}, minmax(0, 1fr))",
                         "gridTemplateRows": f"repeat({width}, minmax(0, 1fr))"}),
-        html.Div([html.Span("South"), html.Span(f"{width} ft deep")], className="bed-edge", style=size),
+        html.Div([html.Span("South, water on this side" if water_side == "south" else "South"), html.Span(f"{width} ft deep")], className="bed-edge", style=size),
     ]
     if any(b["fixed"] for b in plan["blocks"]):
         drawing.append(html.P([html.I(className="mark"), "Placed by you"], className="caption"))
+    if water_side in ("east", "west"):
+        drawing.append(html.P(f"The water is on the {water_side} side.", className="caption"))
+    if marks:
+        kinds = [("path", "Path"), ("keep", "Kept empty")]
+        drawing.append(html.P([part for kind, words in kinds if kind in marks.values() for part in (html.I(className=f"swatch {kind}"), words)], className="caption bed-marks"))
     if numbered:
         drawing.append(html.P("Numbers match the list.", className="caption"))
     if blank:
