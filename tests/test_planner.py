@@ -29,14 +29,16 @@ BROCCOLI, CARROT = plant("Broccoli", 0.25), plant("Carrot", 16)
 CUCUMBER_UP, MELON_UP = plant("Cucumber", 1, True, trellis=True), plant("Cantaloupe", 0.5, True, trellis=True)
 
 
-def bed(width, length, *plants, fixed=None, arrange="height"):
+def bed(width, length, *plants, fixed=None, arrange="height", **more):
     """Plans a bed, and checks what must always be true."""
-    plan = plan_bed(width, length, [(*plant, count) for plant, count in plants], fixed, arrange)
+    plan = plan_bed(width, length, [(*plant, count) for plant, count in plants], fixed, arrange, **more)
     squares = [(r, c) for b in plan["blocks"]
                for r in range(b["row"], b["row"] + b["deep"]) for c in range(b["col"], b["col"] + b["across"])]
     assert len(squares) == len(set(squares)), "two plants share a square"
     assert all(0 <= r < width and 0 <= c < length for r, c in squares), "a plant is outside the bed"
-    assert plan["free"] == width * length - len(squares)
+    marked = {(r, c) for r, c in more.get("marked", ()) if r < width and c < length}
+    assert not marked & set(squares), "a plant is on a square kept clear"
+    assert plan["free"] == width * length - len(squares) - len(marked)
     planted = sum(b["plants"] for b in plan["blocks"])
     assert planted + sum(p["count"] for p in plan["left_out"]) == sum(count for _, count in plants)
     assert all(b["row"] == 0 and b["deep"] == 1 for b in plan["blocks"] if b["trellis"]), "a trellis away from the north edge"
@@ -379,3 +381,61 @@ def test_a_crafted_link_is_quick():
     started = time.perf_counter()
     bed(20, 40, *plants, fixed=fixed)
     assert time.perf_counter() - started < 5
+
+
+# ── Squares kept clear, and water ─────────────────────────────────────────────
+PATH = [(row, 3) for row in range(4)]  # straight across a 4 by 8 bed
+
+
+@pytest.mark.parametrize("arrange", ["height", "size", "time", "water"])
+def test_marked_squares_are_never_filled(arrange):
+    plan = bed(4, 8, (TOMATO, 2), (LETTUCE, 20), arrange=arrange, marked=PATH)
+    assert not plan["left_out"] and plan["free"] == 0
+    full = bed(4, 8, (LETTUCE, 32), arrange=arrange, marked=PATH)
+    assert full["over"] == 4 and full["left_out"][0]["count"] == 4
+
+
+def test_a_moved_block_cannot_sit_on_a_marked_square():
+    plan = bed(4, 8, (TOMATO, 1), fixed={"Tomato": [[0, 2, 2]]}, marked=PATH)
+    assert plan["loose"] == ["Tomato"] and not plan["left_out"]
+
+
+def test_marks_outside_a_smaller_bed_are_ignored():
+    assert bed(2, 3, (LETTUCE, 6), marked=PATH)["free"] == 0
+
+
+def lines_of(plan, name, along="row"):
+    return {b[along] for b in plan["blocks"] if b["name"] == name}
+
+
+@pytest.mark.parametrize("edge, along, wet, dry", [
+    ("south", "row", {3}, {0}), ("north", "row", {0}, {3}), ("west", "col", {0}, {3}), ("east", "col", {3}, {0})])
+def test_the_wettest_sit_nearest_the_water(edge, along, wet, dry):
+    """Four of each, in a 4 by 4 bed, so each group fills one side."""
+    plants = [(name, space(1), False, 4, None, need) for name, need in [("Bean", "low"), ("Basil", "medium"), ("Beet", "medium"), ("Kale", "high")]]
+    plan = plan_bed(4, 4, plants, arrange="water", edge=edge)
+    assert (lines_of(plan, "Kale", along), lines_of(plan, "Bean", along)) == (wet, dry)
+
+
+def test_a_trellis_stays_north_whatever_the_water():
+    pole, kale = ("Pole Bean", space(1, True), True, 3, None, "low"), ("Kale", space(1), False, 5, None, "high")
+    plan = plan_bed(4, 4, [pole, kale], arrange="water", edge="north")
+    assert lines_of(plan, "Pole Bean") == {0} and not plan["left_out"]
+
+
+def test_two_beds_are_laid_out_on_their_own():
+    """A different size and mode each, from the same plants."""
+    out, up = ((*TOMATO[:1], space_of(PLANTS.set_index("common_name", drop=False).loc["Tomato"])[mode], True, 4) for mode in ("out", "up"))
+    first, second = plan_bed(4, 8, [out]), plan_bed(2, 4, [up])
+    assert first["free"] == 32 - squares_for(out[1], 4) and not first["left_out"]
+    assert second["free"] == 4 and all(b["row"] == 0 for b in second["blocks"])
+
+
+def test_any_marks_and_edge_give_a_sound_bed():
+    random = Random(7)
+    for _ in range(150):
+        width, length = random.randint(1, 8), random.randint(1, 10)
+        marks = [(random.randrange(10), random.randrange(12)) for _ in range(random.randint(0, 12))]
+        plants = [(p, random.randint(0, 12)) for p in random.sample([TOMATO, PEPPER, BASIL, SQUASH, BROCCOLI, CARROT], 3)]
+        bed(width, length, *plants, arrange="water", edge=random.choice(["north", "south", "east", "west"]), marked=marks,
+            fixed={"Tomato": [[random.randrange(8), random.randrange(10), 2]]})
