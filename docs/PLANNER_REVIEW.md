@@ -238,8 +238,10 @@ It laid out about 67,000 random beds and found no overlaps, lost plants or wrong
 - Two lines in this document were out of date or overstated.
 
 ## Added on December 24
-- **No accent color on words,** in light or dark: blue words in a sentence looked like links. The frost phrase is in italics, freezing lows are shaded, and "Your picks fit" is gray. Dark pictures: [This week](images/dark/week-dark-desktop.png) ([phone](images/dark/week-dark-phone.png)) and [Planner](images/dark/planner-dark-desktop.png) ([phone](images/dark/planner-dark-phone.png)).
+- **No accent color on words,** in light or dark: blue words in a sentence looked like links. The frost phrase is in italics, freezing lows are shaded, and "Your picks fit" is gray. Light pictures: Portland ([desktop](images/polish/week-portland-desktop.png), [phone](images/polish/week-portland-phone.png)) and Astoria ([desktop](images/polish/week-astoria-desktop.png), [phone](images/polish/week-astoria-phone.png)). Dark pictures: [This week](images/dark/week-dark-desktop.png) ([phone](images/dark/week-dark-phone.png)) and [Planner](images/dark/planner-dark-desktop.png) ([phone](images/dark/planner-dark-phone.png)).
 - **The fall freeze in Astoria.** 14 of its last 30 falls had no freeze by December 31, so an average date meant little. The page says "about half", and the year has no fall shading there.
 - **Rain and frost notes:** the briefing and the rain chart cover the same five weeks, and the frost note names its periods.
+
+A reviewer found one more colored word, "Soil" in the temperature chart's tooltip. It's fixed, and a test checks the tooltips.
 
 To check: open This week in Astoria, then Bend, in both themes. Only links and text buttons should be underlined, and no words should be blue, green or ochre.

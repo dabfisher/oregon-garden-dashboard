@@ -232,6 +232,15 @@ def test_accent_colors_are_never_on_words():
     assert set(re.findall(r"[ {;]color: var\(--([a-z-]+)\)", css)) == {"ink", "muted"}
 
 
+def test_chart_tooltips_have_no_colored_words(client):
+    """Plotly writes a line's name in the line's color beside its tooltip, unless it's told not to."""
+    charts = [value for name, value in run_callbacks(client, "Portland", []).items() if name.endswith("-figure.data")]
+    assert len(charts) == 2
+    for chart in charts:
+        for line in chart["data"]:
+            assert line["hoverinfo"] == "skip" if "hoverinfo" in line else line["hovertemplate"].endswith("<extra></extra>")
+
+
 def test_blue_is_only_frost_and_green_is_only_plants():
     """Controls once borrowed both, so a selected option looked like a freeze warning."""
     css = (ROOT / "dashboard" / "assets" / "almanac.css").read_text(encoding="utf-8")
@@ -781,7 +790,9 @@ def test_briefing_without_a_fall_freeze_date():
     none = "In about half of the last 30 years, Astoria had no fall freeze before January 1."
     assert frost_sentence(astoria, date(2026, 2, 1))[0] == "Frost stays likely until about March 19."
     assert frost_sentence(astoria, date(2026, 6, 1))[0] == f"Spring frost has usually passed. {none}"
-    assert frost_sentence(astoria, date(2026, 12, 24))[0] == none
+    assert frost_sentence(astoria, date(2026, 11, 30))[0] == none
+    # In December the note beside it still gives the share, and the frost ahead is this winter's
+    assert frost_sentence(astoria, date(2026, 12, 24))[0] == "Frost stays likely until about March 19."
     assert [share_of_years(n, 30) for n in (11, 14, 20, 30)] == ["about a third", "about half", "about two-thirds", "all"]
 
 
