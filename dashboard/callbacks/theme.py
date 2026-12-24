@@ -21,7 +21,7 @@ clientside_callback(
 
 # The buttons arrive after the page's script has run
 clientside_callback(
-    "function(id) { window.gardenTheme.mark(); return window.dash_clientside.no_update; }",
+    "function(id) { window.gardenTheme.mark(); window.gardenUnit.mark(); return window.dash_clientside.no_update; }",
     Output("theme-control", "title"),
     Input("theme-control", "id"),
 )

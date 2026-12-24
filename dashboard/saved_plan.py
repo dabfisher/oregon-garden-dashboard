@@ -13,7 +13,8 @@ MAX_COUNT = 999
 
 # Saved with every plan and link. Raise it when old plans need changing to make sense.
 # 1 (never written down): a count was how many squares. 2: a count is how many plants.
-VERSION = 2
+# 3: added the unit. Older plans have none, so they open in °F.
+VERSION = 3
 
 
 def counts_are_squares(saved, plant_ids):
@@ -45,6 +46,7 @@ def clean(saved, cities, plant_ids):
     counts = {name: whole(n, 0, MAX_COUNT) for name, n in counts.items() if name in plant_ids}
     return {
         "city": saved.get("city") if saved.get("city") in list(cities) else DEFAULT_CITY,
+        "unit": "C" if saved.get("unit") == "C" else "F",
         "plants": sorted({p for p in plants if isinstance(p, str) and p in plant_ids}),
         "bed": {
             "width": whole(bed.get("width"), 1, MAX_WIDTH) or 4,
@@ -57,7 +59,7 @@ def clean(saved, cities, plant_ids):
 
 
 # ── Shared links ──────────────────────────────────────────────────────────────
-# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2&v=2
+# ?city=bend&plants=1,2,14&bed=4x8&grow=up&n=1:2,2:2&t=c&v=3
 # Plants are plant_ids from plants.csv. n is how many of each, unless it's the plant's starting count.
 def slug(city):
     return city.lower().replace(" ", "-")
@@ -76,6 +78,8 @@ def to_link(plan, plant_ids):
     counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
     if counts:
         parts.append(f"n={','.join(f'{i}:{n}' for i, n in counts)}")
+    if plan["unit"] == "C":
+        parts.append("t=c")
     parts.append(f"v={VERSION}")
     return "?" + "&".join(parts)
 
@@ -92,6 +96,7 @@ def from_link(query, cities, plant_ids):
         "plants": [names[i] for i in given.get("plants", "").split(",") if i in names],
         "bed": {"width": width, "length": length, "counts": {names[i]: n for i, n in counts.items() if i in names}},
         "version": given.get("v"),
+        "unit": given.get("t", "").upper(),
     }
     if "grow" in given:
         plan["bed"]["mode"] = given["grow"].lower()

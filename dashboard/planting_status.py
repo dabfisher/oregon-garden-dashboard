@@ -4,6 +4,8 @@
 from datetime import timedelta
 from itertools import groupby
 
+from dashboard.units import temp
+
 START_INDOORS = "Start indoors"
 SOW_AGAIN = "Sow again"
 FOR_FALL = "Plant for fall"
@@ -93,7 +95,7 @@ def frost_warning(plant, forecast):
     so garlic doesn't get a warning for a light frost.
     """
     freeze = first_freeze(plant, forecast)
-    return f"{freeze[1]:.0f}°F forecast {day(freeze[0])}: wait" if freeze else None
+    return f"{temp(freeze[1])} forecast {day(freeze[0])}: wait" if freeze else None
 
 
 def load_plants(con, city, names):

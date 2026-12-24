@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 from dashboard import helpers
 from dashboard.helpers import fmt_time, time_to_decimal
 from dashboard.theme import CHART_LAYOUT, COLORS, SANS
+from dashboard.units import exact, temp
 
 
 def finish(fig, year, today, is_phone, **y_axis):
@@ -38,8 +39,9 @@ def label(fig, x, y, text, color, above=True):
     Output("temperature-figure", "data"),
     Input("city-dropdown", "value"),
     Input("is-phone", "data"),
+    Input("unit-store", "data"),
 )
-def update_sun_and_soil(city, is_phone):
+def update_sun_and_soil(city, is_phone, unit):
     if not city:
         return "", {}, {}
     con = helpers.get_con()
@@ -94,11 +96,11 @@ def update_sun_and_soil(city, is_phone):
         # A week's average: the day-to-day wobble is noise, not information
         smooth = df[col].rolling(7, center=True, min_periods=1).mean()
         temperature.add_trace(go.Scatter(
-            x=df["date"], y=smooth, mode="lines", name=name, line=dict(color=color, width=2),
+            x=df["date"], y=exact(smooth, unit), customdata=smooth.map(lambda t: temp(t, unit)), mode="lines", name=name, line=dict(color=color, width=2),
             # The empty extra drops Plotly's own label, which is in the line's color
-            hovertemplate=name + ", %{x|%b %-d}: %{y:.0f}°F<extra></extra>",
+            hovertemplate=name + ", %{x|%b %-d}: %{customdata}<extra></extra>",
         ))
-        label(temperature, warmest["date"], smooth[warmest.name], name, text_color, above)
+        label(temperature, warmest["date"], exact(smooth[warmest.name], unit), name, text_color, above)
     finish(temperature, year, today, is_phone, ticksuffix="°", nticks=5,
-           range=[df["avg_min_temp"].min() - 6, df["avg_max_temp"].max() + 10])
+           range=[exact(df["avg_min_temp"].min() - 6, unit), exact(df["avg_max_temp"].max() + 10, unit)])
     return sentence, daylight, temperature

@@ -5,8 +5,10 @@ Calls the app the way a browser would. Run `python scripts/model.py` first.
 
 import re
 from datetime import date, timedelta
+from io import StringIO
 from pathlib import Path
 
+import duckdb
 import pandas as pd
 import pytest
 
@@ -25,7 +27,7 @@ def client(app_folder):
         yield server.test_client()
 
 
-def run_callbacks(client, city, plants, is_phone=False, only=None):
+def run_callbacks(client, city, plants, is_phone=False, only=None, unit="F"):
     """Run every callback as the browser would, or only the one that fills `only`.
     Returns {component.property: value}."""
     values = {
@@ -35,6 +37,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
         "city-dropdown.value": city,
         "selected-plants-store.data": plants,
         "is-phone.data": is_phone,
+        "unit-store.data": unit,
         "plant-grid.selectedRows": [{"Plant": name} for name in plants],
         "select-vegetables.n_clicks": 1,
         "select-edibles.n_clicks": 1,
@@ -45,8 +48,8 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
     for callback in client.get("/_dash-dependencies").get_json():
         if callback["clientside_function"]:
             continue  # runs in the browser, not here
-        if "ALL" in str(callback) or "add-plant" in str(callback):
-            continue  # the Planner tab, tested on its own below
+        if "ALL" in str(callback) or "add-plant" in str(callback) or "guide-text" in str(callback):
+            continue  # the Planner tab and the guides, tested on their own
         name = callback["output"]
         if only and only not in name:
             continue
@@ -72,7 +75,7 @@ def run_callbacks(client, city, plants, is_phone=False, only=None):
 
 def open_tab(client, path="/", **opened):
     """The page and the plan the server builds for an address."""
-    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data"), ("counts-reset", "data")]
+    outputs = [("page", "children"), ("city-store", "data"), ("selected-plants-store", "data"), ("bed-store", "data"), ("counts-reset", "data"), ("unit-store", "data")]
     reply = client.post("/_dash-update-component", json={
         "output": f"..{'...'.join('.'.join(o) for o in outputs)}..",
         "outputs": [{"id": id, "property": prop} for id, prop in outputs],
@@ -83,7 +86,7 @@ def open_tab(client, path="/", **opened):
     assert reply.status_code == 200
     made = reply.get_json()["response"]
     return made["page"]["children"], {name: made.get(store, {}).get("data") for name, store in [
-        ("city", "city-store"), ("plants", "selected-plants-store"), ("bed", "bed-store")]}
+        ("city", "city-store"), ("plants", "selected-plants-store"), ("bed", "bed-store"), ("unit", "unit-store")]}
 
 
 def tab(client, path="/"):
@@ -269,7 +272,7 @@ def test_can_be_added_to_a_home_screen(client):
 
 # ── Saving ────────────────────────────────────────────────────────────────────
 def test_saved_plan_comes_back(client):
-    saved = {"city": "Bend", "plants": ["Garlic", "Tomato"], "bed": {"width": 3, "length": 10, "mode": "up", "counts": {"Tomato": 2}}}
+    saved = {"unit": "F", "city": "Bend", "plants": ["Garlic", "Tomato"], "bed": {"width": 3, "length": 10, "mode": "up", "counts": {"Tomato": 2}}}
     page, plan = open_tab(client, saved=saved)
     assert plan == saved
     assert find(page, "city-dropdown")["value"] == "Bend"
@@ -283,7 +286,7 @@ def test_saved_plan_comes_back(client):
 ])
 def test_unusable_saved_plan_falls_back(client, saved):
     """Storage can hold anything: an older version's format, or a plant since removed."""
-    fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {}}}
+    fresh = {"unit": "F", "city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {}}}
     assert open_tab(client, saved=saved)[1] == fresh
 
 
@@ -299,7 +302,7 @@ RESET = "each count was reset to fill its space once"
 @pytest.mark.parametrize("path", ["/", "/planner"])
 def test_counts_saved_as_squares_are_reset(client, path):
     """Copied from the page as it was before the spacing change, when 3 carrots meant 3 squares."""
-    old = {"city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Carrot": 3, "Tomato": 2}}}
+    old = {"unit": "F", "city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "counts": {"Carrot": 3, "Tomato": 2}}}
     page, plan = open_tab(client, path, saved=old)
     assert plan == {**old, "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
     assert RESET in text_of(page)
@@ -315,7 +318,7 @@ def test_counts_in_an_old_link_are_reset(client, path):
     carrot, tomato = PLANT_IDS["Carrot"], PLANT_IDS["Tomato"]
     old = f"?city=bend&plants={tomato},{carrot}&bed=3x10&n={tomato}:2,{carrot}:3"
     page, plan = open_tab(client, path, query=old)
-    assert plan == {"city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
+    assert plan == {"unit": "F", "city": "Bend", "plants": ["Carrot", "Tomato"], "bed": {"width": 3, "length": 10, "mode": "out", "counts": {}}}
     assert RESET in text_of(page)
     # Links with a way of growing came after the change, and so did links with a version
     for new in (old + "&grow=up", old + "&v=2"):
@@ -329,10 +332,10 @@ PLANT_IDS = pd.read_csv(ROOT / "data" / "plants.csv").set_index("common_name")["
 
 def test_link_is_short_and_readable():
     from dashboard.saved_plan import to_link
-    plan = {"city": "Hood River", "plants": ["Garlic", "Tomato"],
+    plan = {"unit": "F", "city": "Hood River", "plants": ["Garlic", "Tomato"],
             "bed": {"width": 4, "length": 8, "mode": "out", "counts": {"Tomato": 2, "Basil": 5}}}
     tomato, garlic = PLANT_IDS["Tomato"], PLANT_IDS["Garlic"]
-    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=2"
+    assert to_link(plan, PLANT_IDS) == f"?city=hood-river&plants={tomato},{garlic}&bed=4x8&n={tomato}:2&v=3"
     plan["bed"]["mode"] = "up"
     assert "&bed=4x8&grow=up&n=" in to_link(plan, PLANT_IDS)
 
@@ -341,8 +344,8 @@ def test_link_is_short_and_readable():
 @pytest.mark.parametrize("city", CITIES)
 def test_link_brings_the_plan_back(client, city, plants, mode):
     from dashboard.saved_plan import to_link
-    plan = {"city": city, "plants": plants, "bed": {"width": 20, "length": 40, "mode": mode, "counts": {"Tomato": 0}}}
-    saved = {"city": "Bend", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "mode": "out", "counts": {"Kale": 9}}}
+    plan = {"unit": "F", "city": city, "plants": plants, "bed": {"width": 20, "length": 40, "mode": mode, "counts": {"Tomato": 0}}}
+    saved = {"unit": "F", "city": "Bend", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "mode": "out", "counts": {"Kale": 9}}}
     assert open_tab(client, query=to_link(plan, PLANT_IDS), saved=saved)[1] == plan
 
 
@@ -353,13 +356,13 @@ def test_link_brings_the_plan_back(client, city, plants, mode):
     ("?bed=2x3&grow=sideways", {"bed": {"width": 2, "length": 3, "mode": "out", "counts": {}}}),
 ])
 def test_bad_parts_of_a_link_are_dropped(client, query, expected):
-    fresh = {"city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {}}}
+    fresh = {"unit": "F", "city": "Portland", "plants": [], "bed": {"width": 4, "length": 8, "mode": "out", "counts": {}}}
     assert open_tab(client, query=query, saved={"city": "Medford", "plants": ["Kale"]})[1] == {**fresh, **expected}
 
 
 @pytest.mark.parametrize("query", ["", "?", "?utm_source=mail", "?plants=", "?city=atlantis&plants=99999&bed=0x0&n=x", "?%ff=%00&&&=="])
 def test_address_without_a_plan_keeps_what_is_saved(client, query):
-    saved = {"city": "Medford", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "mode": "out", "counts": {"Kale": 9}}}
+    saved = {"unit": "F", "city": "Medford", "plants": ["Kale"], "bed": {"width": 3, "length": 3, "mode": "out", "counts": {"Kale": 9}}}
     assert open_tab(client, query=query, saved=saved)[1] == saved
 
 
@@ -894,3 +897,81 @@ def test_about_page(client):
     for part in ["Known limits", "The planner", "No gardener", "PLANTING_RULES.md", "https://open-meteo.com", "https://sunrisesunset.io"]:
         assert part in page
     assert "/about" in str(tab(client))
+
+
+# ── °F and °C ─────────────────────────────────────────────────────────────────
+def test_temperatures_agree_about_freezing():
+    from dashboard.units import both, degrees, fill, temp
+    assert [temp(f, "C") for f in (32, 50, 14, 32.4, 32.6, 31.4)] == ["0°C", "10°C", "-10°C", "0°C", "1°C", "-1°C"]
+    assert temp(49.6) == "50°F"
+    # 0°C and below in one unit is 32°F and below in the other, so shading fits both
+    assert all((degrees(f / 10, "C") <= 0) == (degrees(f / 10) <= 32) for f in range(-200, 1200))
+    assert fill("From {temp:45F} to {temp:60F}", "C") == "From 7°C to 16°C"
+    assert both("{temp:50F}") == '<span class="in-f">50°F</span><span class="in-c">10°C</span>'
+
+
+OTHER = {"F": "°C", "C": "°F"}
+
+
+@pytest.mark.parametrize("unit", ["F", "C"])
+@pytest.mark.parametrize("month", [5, 12])
+def test_only_one_unit_on_the_page(client, monkeypatch, unit, month):
+    """Every word the callbacks write, with its hover text and what a screen reader hears."""
+    today = date.today()
+    pretend(monkeypatch, today.replace(month=month, day=20))
+    results = run_callbacks(client, "Bend", ["Tomato", "Lettuce", "Garlic"], unit=unit)
+    page = str({name: value for name, value in results.items() if name != "page.children"})  # that has the control in it
+    assert OTHER[unit] not in page
+    assert {"F": "°F", "C": "°C"}[unit] in str(results["year.children"])
+
+
+def test_celsius_reaches_the_forecast_the_charts_and_the_export(client):
+    seen = {unit: run_callbacks(client, "Portland", ["Tomato"], unit=unit) for unit in "FC"}
+    from dashboard.units import degrees, exact
+    con = duckdb.connect(str(ROOT / "data" / "weather.db"), read_only=True)
+    ideal, = con.execute("SELECT ideal_temp_min_f FROM plants WHERE common_name = 'Tomato'").fetchone()
+    con.close()
+    for unit in "FC":
+        table = pd.read_csv(StringIO(seen[unit]["export-download.data"]["content"]))
+        assert set(table["Temperature Unit"]) == {f"°{unit}"} and set(table["Ideal Min"]) == {degrees(ideal, unit)}
+        high = seen[unit]["temperature-figure.data"]["data"][0]
+        assert all(text.endswith(f"°{unit}") for text in high["customdata"])
+    ranges = [seen[u]["temperature-figure.data"]["layout"]["yaxis"]["range"] for u in "FC"]
+    assert [exact(f, "C") for f in ranges[0]] == pytest.approx(ranges[1])
+
+
+def test_unit_is_saved_and_shared(client):
+    from dashboard.saved_plan import clean, from_link, to_link
+    assert open_tab(client, saved={"version": 3, "unit": "C"})[1]["unit"] == "C"
+    for old in ({"version": 2, "city": "Bend"}, {"unit": "kelvin"}, None):
+        assert open_tab(client, saved=old)[1]["unit"] == "F"
+    plan = clean({"city": "Bend", "unit": "C"}, CITIES, PLANT_IDS)
+    link = to_link(plan, PLANT_IDS)
+    assert "&t=c&v=3" in link and clean(from_link(link, CITIES, PLANT_IDS), CITIES, PLANT_IDS) == plan
+    # A link decides for itself, and an old one is in °F
+    assert open_tab(client, saved={"unit": "F"}, query=link)[1]["unit"] == "C"
+    page, opened = open_tab(client, saved={"unit": "C"}, query="?city=bend&bed=4x8&v=2")
+    assert opened["unit"] == "F" and "replaced" not in text_of(page)
+
+
+def test_guides_follow_the_unit(client):
+    from dashboard import guides, layout
+    guide = {"title": "A", "group": "Water", "summary": "B", "checked": date(2026, 12, 24), "slug": "a", "text": "Above {temp:50F}."}
+    assert "Above 10°C." in str(layout.guide_page(guide, "C")) and "Above 50°F." in str(layout.guide_page(guide, "F"))
+    for path in guides.FOLDER.glob("*.md"):
+        assert not re.search(r"°\s?[FC]\b|\d degrees", path.read_text(encoding="utf-8")), f"write temperatures as {{temp:50F}} in {path.name}"
+    for unit in "FC":
+        page = open_tab(client, GUIDE, saved={"unit": unit})[0]
+        assert OTHER[unit] not in text_of(page[1:]) and "{temp" not in str(page)
+    reply = client.post("/_dash-update-component", json={
+        "output": "guide-text.children", "outputs": {"id": "guide-text", "property": "children"},
+        "inputs": [{"id": "unit-store", "property": "data", "value": "C"}],
+        "state": [{"id": "opened", "property": "data", "value": {"path": GUIDE}}], "changedPropIds": ["unit-store.data"]})
+    assert reply.status_code == 200 and "raised bed" in reply.get_json()["response"]["guide-text"]["children"]
+
+
+def test_about_holds_both_units(client):
+    html = client.get("/about").get_data(as_text=True).split("<body>")[1]
+    assert '<span class="in-f">45°F</span><span class="in-c">7°C</span>' in html
+    rest = re.sub(r'<span class="in-[fc]">.*?</span>|<button.*?</button>', "", html)
+    assert re.findall(r"°[FC]", rest) == ["°F", "°C"]  # the sentence that explains the switch

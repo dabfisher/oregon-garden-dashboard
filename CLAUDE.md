@@ -38,6 +38,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell, and the script that sets light or dark before anything is drawn. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
 - `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. Raise its `VERSION` when what's saved changes meaning. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `content/guides/`: the guides, in Markdown, and `planned.txt`. `dashboard/guides.py` reads them. No Dash code.
+- `dashboard/units.py`: writes every temperature, in °F or °C. No Dash code.
 - `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`. No Dash code.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
 - `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
@@ -66,6 +67,7 @@ The page should read like a good garden almanac: calm, exact, and the answer fir
 - **Structure** comes from type, space and thin rules. No cards, boxes around sections, shadows, gradients or emoji.
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.
 - **Layout:** 720px reading column in a 1120px page, with a margin column for "why" notes. One column below 768px, with no sideways scroll.
+- **Temperatures** go through `units.py`, which converts only for display: the data and the rules stay in °F. In a guide, write `{temp:50F}`. Rain is in inches and beds in feet.
 - **Words:** plain sentences. Say so when there's nothing to do or no data; never leave a blank.
 
 ## Guides

@@ -9,6 +9,7 @@ from dash import callback, html, Input, Output
 from dashboard import helpers
 from dashboard.almanac import capitalize, plants_shown
 from dashboard.planting_status import day, load_plants
+from dashboard.units import temp
 
 MOST_ROWS = 20  # the rest fold away, so the picker below stays within reach
 SOIL_LOW, SOIL_HIGH = 28, 84  # the same scale in every city, so they can be compared
@@ -81,8 +82,9 @@ def plant_bars(windows, at):
     Output("year", "children"),
     Input("city-dropdown", "value"),
     Input("selected-plants-store", "data"),
+    Input("unit-store", "data"),
 )
-def update_year(city, selected_plants):
+def update_year(city, selected_plants, unit):
     if not city:
         return []
     today = helpers.today()
@@ -112,9 +114,9 @@ def update_year(city, selected_plants):
         html.Div(day(fall), className="frost-date", style=(
             {"left": f"{at(fall):.2f}%"} if at(fall) < 80 else {"right": f"{100 - at(fall):.2f}%"})) if fall else None,
         html.Div(className="soil-curve", style={"maskImage": soil_curve(soil), "WebkitMaskImage": soil_curve(soil)}, role="img", **{"aria-label": (
-            f"Average soil temperature through the year: lowest {min(t for _, t in soil):.0f}°F, "
-            f"highest {peak:.0f}°F in {warmest:%B}")}),
-        html.Div(f"soil {peak:.0f}°F", className="soil-peak", style={
+            f"Average soil temperature through the year: lowest {temp(min(t for _, t in soil), unit)}, "
+            f"highest {temp(peak, unit)} in {warmest:%B}")}),
+        html.Div(f"soil {temp(peak, unit)}", className="soil-peak", style={
             "left": f"{at(warmest):.2f}%", "top": f"{(SOIL_HIGH - peak) / (SOIL_HIGH - SOIL_LOW) * 100:.0f}%"}),
     ], className="band")
 

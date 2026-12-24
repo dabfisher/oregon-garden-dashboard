@@ -8,6 +8,7 @@ from dash import callback, html, Input, Output
 from dashboard import helpers
 from dashboard.almanac import WINTER_MONTHS, number_word
 from dashboard.planting_status import day
+from dashboard.units import degrees
 
 WATERING_GUIDE = html.A("Drip, sprinklers or by hand?", href="/guides/watering-drip-sprinklers-hand")
 
@@ -75,8 +76,9 @@ def update_rain(city):
 @callback(
     Output("ten-days", "children"),
     Input("city-dropdown", "value"),
+    Input("unit-store", "data"),
 )
-def update_ten_days(city):
+def update_ten_days(city, unit):
     if not city:
         return []
     today = helpers.today()
@@ -105,10 +107,10 @@ def update_ten_days(city):
 
     return [
         html.H3("Next ten days"),
-        html.P(["High and low in °F, rain in inches. ", freeze, " Freezing lows are shaded." if freezing else ""], className="caption"),
+        html.P([f"High and low in °{unit}, rain in inches. ", freeze, " Freezing lows are shaded." if freezing else ""], className="caption"),
         html.Div([html.Div([
             html.Div(f"{d:%a}"), html.Div(day(d)),
-            html.Div(f"{high:.0f}°", className="high"), html.Div(html.Span(f"{low:.0f}°"), className="low freezing" if round(low) <= 32 else "low"),
+            html.Div(f"{degrees(high, unit)}°", className="high"), html.Div(html.Span(f"{degrees(low, unit)}°"), className="low freezing" if round(low) <= 32 else "low"),
             html.Div(rain_text(rain)),
         ]) for d, high, low, rain in days], className="days"),
     ]
