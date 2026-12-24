@@ -365,15 +365,23 @@ def test_celsius_clicked_while_the_page_opens(address, browser):
     page.evaluate("""localStorage.setItem("garden-plan", JSON.stringify({version: 3, city: "Bend", plants: ["Tomato"],
         bed: {width: 4, length: 8, mode: "out", counts: {}}}))""")
 
-    def slowly(route):
-        if "opened.data" in (route.request.post_data or ""):
-            time.sleep(1.5)
-        route.continue_()
+    held = []  # the request that opens the page, kept waiting until after the click
 
-    page.route("**/_dash-update-component", slowly)
+    def hold(route):
+        if "opened.data" in (route.request.post_data or ""):
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route("**/_dash-update-component*", hold)
     page.goto(f"{address}/planner")
     page.get_by_role("button", name="Celsius").click()
+    for _ in range(200):
+        if not held:
+            page.wait_for_timeout(50)
+    assert held, "the request that opens the page wasn't seen"
     assert page.locator(".block").count() == 0, "the page had already opened, so this proves nothing"
+    held.pop().continue_()
     page.wait_for_selector(".block")
     page.locator("#bed-width").fill("5")
     page.wait_for_function("JSON.parse(localStorage.getItem('garden-plan')).bed.width === 5")
