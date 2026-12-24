@@ -586,6 +586,64 @@ def test_several_beds(address, browser):
     assert errors == []
 
 
+def test_undoing_a_removed_bed(address, browser):
+    """Nothing planted since then is lost, and a bed's name can hold anything."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    beds = page.locator(".one-bed")
+
+    def opened(plan):
+        page.goto(f"{address}/about")
+        page.evaluate("plan => localStorage.setItem('garden-plan', JSON.stringify(plan))", plan)
+        page.goto(f"{address}/planner")
+        page.wait_for_selector(".one-bed .bed-grid")
+
+    def rows(number):
+        return {row.locator(".bed-plant").inner_text(): row.locator("input").input_value() for row in beds.nth(number).locator(".bed-rows li").all()}
+
+    def has(count):
+        page.wait_for_function("n => document.querySelectorAll('.one-bed .bed-grid').length === n", arg=count)
+
+    two = {"version": 5, "city": "Portland", "plants": ["Basil", "Tomato"], "beds": [{"name": "Dan$'s %PLANT%"}, {"name": "$$ bed", "plants": ["Basil"]}]}
+    for number, plant in [(0, "Tomato"), (1, "Basil")]:
+        opened(two)
+        has(2)
+        before = [rows(0), rows(1)]
+        assert beds.nth(number).get_by_role("button", name="Remove").get_attribute("aria-label") == "Remove " + two["beds"][number]["name"]
+        beds.nth(number).get_by_role("button", name="Remove").click()
+        has(1)
+        assert rows(0)[plant] == "0"
+        beds.nth(0).locator(".bed-rows li", has_text=plant).locator("input").fill("2")
+        page.wait_for_function("plant => JSON.parse(localStorage.getItem('garden-plan')).beds[0].counts[plant] === 2", arg=plant)
+        page.locator("#undo-remove").click()
+        has(2)
+        assert rows(number) == before[number] and rows(1 - number) == {**before[1 - number], plant: "2"}
+
+    # The name is shown as it is when a plant asks which bed
+    page.locator("#add-plant").click()
+    page.keyboard.type("Dahlia")
+    page.locator(".dash-dropdown-option").get_by_text("Dahlia", exact=True).click()
+    page.locator("#add-ask button").first.wait_for()
+    assert page.locator("#add-ask button").all_inner_texts() == ["Dan$'s %PLANT%", "$$ bed"]
+
+    # The starter plants move to the next bed as they were
+    page.goto(f"{address}/about")
+    page.evaluate("localStorage.removeItem('garden-plan')")
+    page.goto(f"{address}/planner")
+    has(1)
+    starters = rows(0)
+    page.locator("#add-bed").click()
+    has(2)
+    beds.nth(0).get_by_role("button", name="Remove").click()
+    has(1)
+    page.wait_for_function("document.querySelector('#plan-summary').innerText === '1 bed, 32 squares, none free.'")
+    assert rows(0) == starters and "still picked" not in page.locator("#beds-said").inner_text()
+    assert page.locator("#undo-remove").inner_text() == "Undo removing Bed 1"
+    context.close()
+    assert errors == []
+
+
 def test_celsius_clicked_while_the_page_opens(address, browser):
     """On a slow connection the reply, built from the old plan, used to undo the click."""
     context = browser.new_context(viewport={"width": 1280, "height": 800})

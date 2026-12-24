@@ -28,9 +28,9 @@ window.dash_clientside.beds = (() => {
     const ofType = type => props => props.id?.type === type;
     const at = (node, way) => way.reduce((part, key) => part[key], node);
 
-    const filled = (template, words) => JSON.parse(Object.entries(words).reduce(
-        (text, [key, value]) => text.replaceAll(`"%${key}#"`, JSON.stringify(value)).replaceAll(`%${key}%`, JSON.stringify(String(value)).slice(1, -1)),
-        JSON.stringify(template)));
+    // "%COUNT#" becomes a number and %NAME% text. One pass, so a name can hold anything, even %PLANT% or $'.
+    const filled = (template, words) => JSON.parse(JSON.stringify(template).replace(/"%([A-Z]+)#"|%([A-Z]+)%/g,
+        (all, number, text) => number in words ? JSON.stringify(words[number]) : text in words ? JSON.stringify(String(words[text])).slice(1, -1) : all));
 
     // Gives each list the plants its bed has now. This patches the rows that change and no
     // others: replacing a list put back the old number in a box someone had just typed in.
@@ -134,7 +134,8 @@ window.dash_clientside.beds = (() => {
                 const names = inBeds(beds, picked, starters), [bed] = beds.splice(i, 1), [section] = sections.splice(i, 1);
                 patch.delete([i]);
                 // A plant that was only in this bed is still picked, so the first bed lists it, with none planted
-                const alone = names[i].filter(p => !names.some((list, n) => n !== i && list.includes(p)));
+                // The starter plants aren't picked. They move to the next bed as they were.
+                const alone = !picked.length ? [] : names[i].filter(p => !names.some((list, n) => n !== i && list.includes(p)));
                 const before = alone.map(p => [p, beds[0].counts[p] ?? null]);
                 for (const p of alone) beds[0].counts[p] = 0;
                 const some = alone.length === 1 ? `${alone[0]} is` : `Its ${alone.length} plants are`;
@@ -145,12 +146,19 @@ window.dash_clientside.beds = (() => {
             if (what === "undo" && removed) {
                 if (beds.length >= MOST) { out.said = `A plan holds ${MOST} beds at most.`; return done(); }
                 const first = beds.find(bed => bed.id === removed.first), back = removed.before.map(([p]) => p);
+                const bed = structuredClone(removed.bed);
                 if (first) {
                     // Plants added to the first bed since then stay in it
                     if (removed.index === 0) setPlants(first, inBeds(beds, picked, starters)[0].filter(p => picked.length && !(back.includes(p) && first.counts[p] === 0)));
-                    for (const [p, count] of removed.before) if (first.counts[p] === 0) { if (count === null) delete first.counts[p]; else first.counts[p] = count; }
+                    for (const [p, count] of removed.before) {
+                        if (first.counts[p] !== 0) {
+                            // Someone planted it there in the meantime, so now it's in both
+                            for (const each of [first, bed]) setPlants(each, [...new Set([...(each.plants || []), p])]);
+                        } else if (count === null) delete first.counts[p];
+                        else first.counts[p] = count;
+                    }
                 }
-                beds.splice(removed.index, 0, removed.bed);
+                beds.splice(removed.index, 0, bed);
                 sections.splice(removed.index, 0, removed.section);
                 patch.insert([], removed.index, removed.section);
                 Object.assign(out, {ask: [], value: null, removed: null, said: `${removed.bed.name} is back.`});

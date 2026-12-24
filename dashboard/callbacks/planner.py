@@ -16,6 +16,9 @@ STARTER_NOTE = (f"{len(NOT_IN_FIRST_BED)} more of the starter plants don't fit w
                 "garlic, which is planted in fall, and spinach, which is over by summer. You can add them here.")
 
 
+UNGROUPED = "Grouped by water need, these plants wouldn't all fit, so they're arranged another way."
+
+
 def every(kind):
     """This part of every bed."""
     return {"type": kind, "bed": ALL}
@@ -84,8 +87,9 @@ clientside_callback(
 )
 
 clientside_callback(
-    "function(removed) { return removed ? {} : {display: 'none'}; }",
+    "function(removed) { return removed ? [{}, `Undo removing ${removed.bed.name}`] : [{display: 'none'}, 'Undo']; }",
     Output("undo-remove", "style"),
+    Output("undo-remove", "children"),
     Input("bed-removed", "data"),
 )
 
@@ -175,13 +179,14 @@ def draw_bed(bed, names, who, starters, facts, is_phone):
     said = marks_said(totals)
     drawing, numbered = draw(plan, width, length, names, is_phone, marks, bed["name"], edge if arrange == "water" else None)
     lost = sum(len(bed.get(kind, [])) for kind in ("path", "keep")) - len(marks)
-    in_bed = [name for name in names if counts[name]]
+    planted = {block["name"] for block in plan["blocks"]}
+    in_bed = [name for name in names if name in planted]
     return {
         "squares": count_of(width * length, "square"),
         "fit": f"{fit} {capitalize(' and '.join(said))}." if said else fit,
         "class": "bed-fit fits" if fits else "bed-fit over",
         "bed": drawing,
-        "loose": " ".join(filter(None, [loose_sentence(plan["loose"]), lost_sentence(lost)])),
+        "loose": " ".join(filter(None, [loose_sentence(plan["loose"]), lost_sentence(lost), "" if plan["grouped"] else UNGROUPED])),
         "left_out": left_out_sentence(plan["left_out"]),
         "trellis": support_sentence(plan, spaces, bed["mode"]),
         "rows_class": "bed-rows numbered" if numbered else "bed-rows",
@@ -208,7 +213,7 @@ def marks_said(totals):
 def lost_sentence(lost):
     if not lost:
         return ""
-    return (f"{count_of(lost, 'marked square')} {'is' if lost == 1 else 'are'} outside the bed at this size, so {'it was' if lost == 1 else 'they were'} dropped.")
+    return (f"{count_of(lost, 'marked square')} {'is' if lost == 1 else 'are'} outside the bed at this size, so {'it was' if lost == 1 else 'they were'} left out.")
 
 
 def water_groups(names, water):

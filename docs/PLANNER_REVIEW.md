@@ -312,8 +312,8 @@ Pictures: desktop ([light](images/beds/desktop-light.png), [dark](images/beds/de
 ## Good to know
 - **Plants from This week go in the first bed,** unless another bed has them. One plant can be in several beds.
 - **Removing a bed keeps its plants picked.** The first bed lists them with a count of 0, so nothing gets crowded out.
-- **Making a bed smaller drops the marked squares outside it,** and a line under the bed says so.
-- **Grouping by water isn't exact.** A big plant can reach into another group's rows, and climbers on a trellis stay north whatever they need. If the groups can't fit, another order is used.
+- **Making a bed smaller leaves out the marked squares outside it,** and a line under the bed says so. They come back if you make it bigger again before you reload.
+- **Grouping by water isn't exact.** A big plant can reach into another group's rows, and climbers on a trellis stay north whatever they need. If the groups can't fit, another order is used and the page says so.
 - **The starter bed mixes high and low water plants,** so it shows the note about separate beds.
 - **A very long plan can't be a link.** Past 3,000 characters the page says so and hides the copy button. The plan is still saved in the browser.
 - **74 of the 284 water needs are estimates.** See [WATER.md](WATER.md).

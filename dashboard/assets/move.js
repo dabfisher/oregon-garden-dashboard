@@ -85,8 +85,11 @@ window.bedMove = (() => {
 
     function mark(square) {
         root = square.closest("[data-bed]");
+        const same = `.square[data-row="${square.dataset.row}"][data-col="${square.dataset.col}"]`;
+        // A second tap before the first is drawn would be described wrongly
+        if (focus?.find === same && focus.bed === root.dataset.bed && Date.now() - focus.when < 2000) return;
         const [row, col] = place(square), as = root.querySelector(".mark-as input:checked")?.value || "path";
-        focus = {bed: root.dataset.bed, find: `.square[data-row="${row}"][data-col="${col}"]`};
+        focus = {bed: root.dataset.bed, find: same, when: Date.now()};
         const now = square.classList.contains("marked") ? "is empty again" : as === "path" ? "is a path" : "will be kept empty";
         say(`Row ${row + 1} from the north, column ${col + 1} ${now}.`);
         ask({do: "mark", bed: root.dataset.bed, row: row, col: col, as: as});
@@ -172,6 +175,12 @@ window.bedMove = (() => {
     return {
         drawn() {
             waiting = 0;
+            // Every bed has the same boxes and buttons, so a screen reader is told which bed they're in
+            for (const bed of document.querySelectorAll(".one-bed")) {
+                const name = bed.querySelector(".bed-name input, input.bed-name")?.value || "Bed with no name";
+                bed.setAttribute("aria-label", name);
+                bed.querySelector("[data-do=remove]").setAttribute("aria-label", `Remove ${name}`);
+            }
             if (move) say(`The bed changed, so ${words(move.plant)} wasn't moved.`);
             stop();
             if (!focus) return;

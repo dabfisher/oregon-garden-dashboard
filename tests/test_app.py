@@ -633,10 +633,10 @@ def test_the_summary_covers_every_bed(client):
     assert draw_plan([{}])[1] == "1 bed, 32 squares, none free."
 
 
-def test_marks_outside_a_smaller_bed_are_dropped_with_a_note(client):
+def test_marks_outside_a_smaller_bed_are_left_out_with_a_note(client):
     path = [[row, 7] for row in range(4)]
     assert draw(["Kale"], path=path)["loose"] == ""
-    assert draw(["Kale"], length=7, path=path)["loose"] == "4 marked squares are outside the bed at this size, so they were dropped."
+    assert draw(["Kale"], length=7, path=path)["loose"] == "4 marked squares are outside the bed at this size, so they were left out."
     from dashboard.saved_plan import clean
     assert "path" not in clean({"version": 5, "beds": [{"width": 4, "length": 7, "path": path}]}, ["Bend"], PLANT_IDS)["beds"][0]
 
@@ -657,6 +657,18 @@ def test_water_groups(client):
     # A plant with a count of 0 isn't in the bed
     assert draw(["Bush Bean", "Carrot", "Lettuce"], counts={"Lettuce": 0})["mixed"] == ""
     assert "The water is on the east side." in str(draw(["Lettuce"], arrange="water", water="east")["bed"])
+
+
+def test_water_groups_count_only_what_was_planted(client):
+    drawn = draw(["Lettuce", "Pumpkin", "Tomato"], 1, 2)
+    assert "too small for" in drawn["fit"] and drawn["mixed"] == "" and len(drawn["groups"]) == 1
+
+
+def test_it_says_when_plants_cannot_be_grouped(client):
+    picks = ["Blueberry", "Fern", "Oakleaf Lettuce", "Rhubarb", "Spinach", "Tatsoi", "Zucchini"]
+    drawn = draw(picks, arrange="water")
+    assert drawn["class"] == "bed-fit fits" and "arranged another way" in drawn["loose"]
+    assert draw(picks)["loose"] == "" == draw(["Lettuce", "Tomato"], arrange="water")["loose"]
 
 
 def test_every_plant_has_a_water_group():

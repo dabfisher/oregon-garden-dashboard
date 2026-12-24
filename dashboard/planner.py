@@ -124,13 +124,14 @@ def plan_bed(width, length, wanted, fixed=None, arrange="height", marked=(), edg
             # Keep the groups together if any way of filling from that edge works
             grouped = [fill(width, length, order, fixed, start, turned, marked) for order in orders for turned in (False, True)]
             if over or not all(p["left_out"] for p in grouped):
-                return {**min([plan, *grouped], key=lambda p: (bool(p["left_out"]), p["free"])), "over": over}
+                return {**min([plan, *grouped], key=lambda p: (bool(p["left_out"]), p["free"])), "over": over, "grouped": True}
             orders = [tall_first, big_first]
         orders = orders[:1] if over else orders
         others = [fill(width, length, order, fixed, start, turned, marked)
                   for order in orders for start in ("north", "west") for turned in (False, True)]
         plan = min([plan, *others], key=lambda p: (bool(p["left_out"]), p["free"]))
-    return {**plan, "over": over}
+        return {**plan, "over": over, "grouped": arrange != "water"}
+    return {**plan, "over": over, "grouped": True}
 
 
 def fill(width, length, order, fixed, start="north", turned=False, marked=()):

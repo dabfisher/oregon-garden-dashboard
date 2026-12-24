@@ -58,7 +58,7 @@ BODY = f"""
 <li>In Kuna, most lettuce and 13 other cool-weather crops get only a fall window, because the rules say summer heat arrives too soon. University of Idaho Extension plants lettuce in spring too, from mid-April to mid-May. Looseleaf lettuce is the one kind that gets a spring window here.</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
-<li>The planner only looks at space and height, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
+<li>The planner only looks at space, height, planting time and water need, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
 <li>Your city, plants and beds are saved only in the browser you used. Some browsers, Safari among them, can clear that if you don't visit for a while. The copied link is the safe copy.</li>
 <li>"Sow again" assumes you first sowed on the day the window opened.</li>
 </ul>
