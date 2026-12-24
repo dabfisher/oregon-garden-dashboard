@@ -263,3 +263,34 @@ Pictures in °C: This week ([desktop](images/celsius/week-desktop.png), [phone](
 - **°C is worked out from the whole °F number,** so 0°C is always 32°F and both units agree about which nights freeze. A shown °C can be up to about 0.7 off the exact value.
 - **The two guides have no temperatures yet.** New ones write `{temp:50F}`, and a test fails on a plain "50°F".
 - **There are no Field notes** in this project, so nothing there was converted.
+
+# Moving plants
+
+Tap a plant in the bed, then tap where it goes. The rest fill in around it. Moves are saved, and travel in the shared link.
+
+## 5-minute check
+1. In the Planner, tap a tomato. It's outlined, and the squares it can go to are shaded. Tap one. The tomato moves and gets a small mark.
+2. Tap it, then tap it again, or press Escape. Nothing changes.
+3. With a keyboard: Tab to a plant, press Enter, use the arrows, then Enter again.
+4. Change its count or the bed's size. It stays where you put it, unless it no longer fits; then a line under the bed says so.
+5. Try each **Arrange by**. Moved plants stay. Then click **Auto arrange**: they all go back.
+6. Move one, reload, and open the copied link in a private window. The move is still there.
+
+Pictures, with corn on its way to a new place: desktop ([light](images/moving/desktop-light.png), [dark](images/moving/desktop-dark.png)) and phone ([light](images/moving/phone-light.png), [dark](images/moving/phone-dark.png)).
+
+## Good to know
+- **Corn moves as one block,** so it's never split into too few squares to pollinate.
+- **On a trellis, climbers only move along the north edge.**
+- **A move never turns a block.** Only squares it fits in the way it's lying are offered.
+- **"Auto arrange" only shows once something has been moved.**
+- **Planting time** is when each plant first goes outside in your city. Plants with no planting window go last.
+- **If plants wouldn't fit in the order you chose,** another order is tried, so the bed can look different from what you asked for.
+- **The starter bed is full,** so nothing in it can move. Tapping a plant says so. Letting two plants swap places would fix that, but it's a new feature.
+- **In a very tight bed, a move can push another plant out.** The line above the bed says which. The reviewer saw it in about 1 of 9,000 random moves.
+
+## What the reviewer found
+It tried about 170,000 random moves and found no overlaps or lost plants. Fixed:
+- **A crafted link could hang the site.** Hundreds of moved corn blocks took minutes to lay out. A bed now holds 100 moves at most, and the worst case tested takes under a second.
+- **Two quick moves of one plant lost the first.** The second now waits until the first is drawn.
+- Corn that was partly left out could be offered a place and then refused it.
+- The line above the bed went out of date after a count changed or Auto arrange, and Auto arrange dropped the keyboard's place.

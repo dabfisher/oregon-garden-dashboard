@@ -39,7 +39,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. Raise its `VERSION` when what's saved changes meaning. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
 - `content/guides/`: the guides, in Markdown, and `planned.txt`. `dashboard/guides.py` reads them. No Dash code.
 - `dashboard/units.py`: writes every temperature, in °F or °C. No Dash code.
-- `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`. No Dash code.
+- `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`, around any blocks someone moved. No Dash code. `assets/move.js` only offers places to move a block; `planner.py` decides.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
 - `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
 - `dashboard/app.py`: creates the app. Also runs a model rebuild at startup and 5:55am Pacific, and the 6am forecast refresh. On a server it also refreshes the forecast at startup.
@@ -47,7 +47,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_spacing.py`: checks on `data/plant_spacing.csv`, and that bad rows are caught.
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone, and the design rules below hold. No network.
-- `tests/test_phone.py`: opens each tab 375px wide in Chromium (the installed Chrome or Edge), Firefox and WebKit (Safari's engine); nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab, and that the bed stays in view on a desktop. It isn't a real phone.
+- `tests/test_phone.py`: opens each tab 375px wide in Chromium (the installed Chrome or Edge), Firefox and WebKit (Safari's engine); nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab, that the bed stays in view on a desktop, and that plants can be moved by tap and by keyboard. It isn't a real phone.
 - `tests/test_guides.py`: every guide renders, is in the index, and has sources and a date; 20 guides at most.
 - `tests/test_planner.py`: the bed layout for made-up plants and beds.
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.

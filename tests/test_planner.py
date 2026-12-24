@@ -2,6 +2,7 @@
 
 import time
 from pathlib import Path
+from random import Random
 
 import pandas as pd
 import pytest
@@ -28,9 +29,9 @@ BROCCOLI, CARROT = plant("Broccoli", 0.25), plant("Carrot", 16)
 CUCUMBER_UP, MELON_UP = plant("Cucumber", 1, True, trellis=True), plant("Cantaloupe", 0.5, True, trellis=True)
 
 
-def bed(width, length, *plants):
+def bed(width, length, *plants, fixed=None, arrange="height"):
     """Plans a bed, and checks what must always be true."""
-    plan = plan_bed(width, length, [(*plant, count) for plant, count in plants])
+    plan = plan_bed(width, length, [(*plant, count) for plant, count in plants], fixed, arrange)
     squares = [(r, c) for b in plan["blocks"]
                for r in range(b["row"], b["row"] + b["deep"]) for c in range(b["col"], b["col"] + b["across"])]
     assert len(squares) == len(set(squares)), "two plants share a square"
@@ -107,7 +108,7 @@ def test_five_zucchini_fit_if_one_is_turned():
 
 def test_nothing_in_the_bed():
     for plants in ([], [(TOMATO, 0)]):
-        assert bed(4, 8, *plants) == {"blocks": [], "left_out": [], "free": 32, "over": 0}
+        assert bed(4, 8, *plants) == {"blocks": [], "left_out": [], "free": 32, "over": 0, "loose": []}
 
 
 def test_one_square_bed():
@@ -193,7 +194,7 @@ def test_a_little_corn_still_takes_four_squares():
     plan = bed(4, 8, (CORN, 6))
     assert corn_shape(plan) == (2, 2, 4) and [b["plants"] for b in plan["blocks"]] == [2, 2, 1, 1]
     plan = bed(4, 8, (CORN, 2))  # not enough for one in each square, so it's drawn as one block
-    assert plan["blocks"] == [{"name": "Sweet Corn", "plants": 2, "row": 0, "col": 0, "across": 2, "deep": 2, "trellis": False}]
+    assert plan["blocks"] == [{"name": "Sweet Corn", "plants": 2, "row": 0, "col": 0, "across": 2, "deep": 2, "trellis": False, "group": 0, "fixed": False}]
     assert [squares_for(CORN[1], n) for n in (0, 1, 16, 17)] == [0, 4, 4, 5]
 
 
@@ -261,3 +262,120 @@ def test_the_biggest_bed_is_quick(count, mode):
     start = time.perf_counter()
     bed(20, 40, *plants)
     assert time.perf_counter() - start < 2
+
+
+# ── Moving blocks ─────────────────────────────────────────────────────────────
+def moved(plan):
+    """[(name, row, col, across, deep)] of the blocks someone placed"""
+    return [(b["name"], b["row"], b["col"], b["across"], b["deep"]) for b in plan["blocks"] if b["fixed"]]
+
+
+def test_a_moved_block_stays_and_the_rest_fill_in_around_it():
+    plan = bed(4, 8, (TOMATO, 2), (BASIL, 3), fixed={"Tomato": [[2, 5, 2]]})
+    assert moved(plan) == [("Tomato", 2, 5, 2, 2)]
+    assert plan["left_out"] == [] and plan["loose"] == []
+    assert len([b for b in plan["blocks"] if b["name"] == "Tomato"]) == 2
+
+
+def test_two_blocks_cannot_share_a_square():
+    plan = bed(4, 8, (TOMATO, 1), (BROCCOLI, 1), fixed={"Tomato": [[0, 0, 2]], "Broccoli": [[1, 1, 2]]})
+    assert len(moved(plan)) == 1 and len(plan["loose"]) == 1
+    assert plan["left_out"] == []  # it goes back to being placed automatically
+
+
+@pytest.mark.parametrize("spot", [[3, 0, 2], [0, 7, 2], [19, 39, 2]])
+def test_a_block_cannot_hang_off_the_edge(spot):
+    plan = bed(4, 8, (TOMATO, 1), fixed={"Tomato": [spot]})
+    assert moved(plan) == [] and plan["loose"] == ["Tomato"] and plan["left_out"] == []
+
+
+def test_a_smaller_bed_puts_a_block_back():
+    fixed = {"Tomato": [[2, 6, 2]], "Basil": [[0, 3, 1]]}
+    assert bed(4, 8, (TOMATO, 1), (BASIL, 1), fixed=fixed)["loose"] == []
+    plan = bed(4, 6, (TOMATO, 1), (BASIL, 1), fixed=fixed)
+    assert plan["loose"] == ["Tomato"] and moved(plan) == [("Basil", 0, 3, 1, 1)] and plan["left_out"] == []
+
+
+def test_a_lower_count_drops_a_place_quietly():
+    plan = bed(4, 8, (BASIL, 1), fixed={"Basil": [[1, 1, 1], [2, 2, 1]]})
+    assert moved(plan) == [("Basil", 1, 1, 1, 1)] and plan["loose"] == []
+
+
+def test_a_turned_block_stays_turned():
+    assert moved(bed(4, 8, (PEPPER, 1), fixed={"Pepper": [[1, 1, 2]]})) == [("Pepper", 1, 1, 2, 1)]
+    assert moved(bed(4, 8, (PEPPER, 1), fixed={"Pepper": [[1, 1, 1]]})) == [("Pepper", 1, 1, 1, 2)]
+    # Turned back where only the other way fits
+    assert moved(bed(4, 8, (PEPPER, 1), fixed={"Pepper": [[3, 1, 1]]})) == [("Pepper", 3, 1, 2, 1)]
+
+
+def test_a_climber_can_only_move_along_the_trellis():
+    assert moved(bed(4, 8, (CUCUMBER_UP, 1), fixed={"Cucumber": [[0, 5, 1]]})) == [("Cucumber", 0, 5, 1, 1)]
+    plan = bed(4, 8, (CUCUMBER_UP, 1), fixed={"Cucumber": [[2, 5, 1]]})
+    assert moved(plan) == [] and plan["loose"] == ["Cucumber"]
+
+
+@pytest.mark.parametrize("count", [1, 3, 16, 17, 24, 40])
+def test_moved_corn_stays_in_one_block(count):
+    plan = bed(5, 10, (CORN, count), (BASIL, 4), fixed={"Sweet Corn": [[1, 4, 2]]})
+    corn = [b for b in plan["blocks"] if b["name"] == "Sweet Corn"]
+    assert all(b["fixed"] for b in corn) and len({b["group"] for b in corn}) == 1
+    assert min(b["row"] for b in corn) == 1 and min(b["col"] for b in corn) == 4
+    assert sum(b["across"] * b["deep"] for b in corn) >= 4
+    assert plan["left_out"] == []
+
+
+def test_corn_never_grows_over_a_fixed_block_or_leaves_too_few_behind():
+    plan = bed(4, 8, (CORN, 24), (BASIL, 1), fixed={"Sweet Corn": [[0, 0, 2]], "Basil": [[0, 2, 1]]})
+    assert ("Basil", 0, 2, 1, 1) in moved(plan)
+    groups = {}
+    for b in plan["blocks"]:
+        if b["name"] == "Sweet Corn":
+            groups[b["group"]] = groups.get(b["group"], 0) + 1
+    assert min(groups.values()) >= 4 and plan["left_out"] == []
+
+
+def test_arrange_by():
+    """Size puts the biggest first, and planting time puts what goes in first at the north-west."""
+    plants = [(TOMATO, 1), (SQUASH, 1), (LETTUCE, 1)]
+    assert bed(4, 8, *plants)["blocks"][0]["name"] == "Tomato"
+    assert bed(4, 8, *plants, arrange="size")["blocks"][0]["name"] == "Zucchini"
+    dated = [(*TOMATO, 1, 140), (*SQUASH, 1, 150), (*LETTUCE, 2, 75), (*BASIL, 1, 140), (*CARROT, 1, None)]
+    plan = plan_bed(4, 8, dated, arrange="time")
+    assert [b["name"] for b in plan["blocks"]] == ["Lettuce", "Lettuce", "Tomato", "Basil", "Zucchini", "Carrot"]
+
+
+@pytest.mark.parametrize("arrange", ["height", "size", "time"])
+def test_no_order_leaves_out_a_plant_another_would_fit(arrange):
+    plants = [(TOMATO, 2), (SQUASH, 2), (LETTUCE, 6)]
+    assert bed(4, 8, *plants, arrange=arrange)["left_out"] == []
+
+
+def test_any_saved_places_give_a_sound_bed():
+    """bed() checks for overlaps, the edges and lost plants, whatever the browser sends."""
+    random = Random(1)
+    plants = [(TOMATO, 2), (PEPPER, 2), (CORN, 20), (BASIL, 3), (CUCUMBER_UP, 2)]
+    for _ in range(300):
+        fixed = {plant[0]: [[random.randrange(6), random.randrange(10), random.randrange(1, 5)] for _ in range(random.randrange(4))]
+                 for plant, _ in plants}
+        bed(random.randrange(1, 6), random.randrange(1, 10), *plants, fixed=fixed, arrange=random.choice(["height", "size", "time"]))
+
+
+def test_corn_that_is_partly_left_out_can_still_move():
+    """4 of its 5 squares fit. The page offers a place for those 4, so it has to be taken."""
+    muscari = next((p.common_name, space_of(p)["out"], False) for p in PLANTS.itertuples() if p.common_name == "Muscari")
+    plants = [(("Ornamental Corn", CORN[1], False), 1), (muscari, 31), (CORN, 19)]
+    fixed = {"Muscari": [[1, 5, 1], [1, 4, 1]]}
+    assert [p["name"] for p in bed(2, 8, *plants, fixed=fixed)["left_out"]] == ["Sweet Corn"]
+    plan = bed(2, 8, *plants, fixed={**fixed, "Sweet Corn": [[0, 6, 2]]})
+    assert [spot for spot in moved(plan) if spot[0] == "Sweet Corn"] and plan["loose"] == []
+
+
+def test_a_crafted_link_is_quick():
+    """As many moved blocks as a link may hold, all of them corn with something in the way."""
+    corns = [(name, CORN[1], False) for name in ("Corn", "Sweet Corn", "Popcorn", "Ornamental Corn")]
+    fixed = {"Carrot": [[r, c, 1] for r in range(1, 20, 4) for c in range(0, 40, 8)]}
+    fixed |= {name: [[r, c, 2] for r in range(3) for c in range(i, 40, 6)][:18] for i, (name, *_) in enumerate(corns)}
+    plants = [(CARROT, 999), *[(corn, 999) for corn in corns], (TOMATO, 999), (SQUASH, 999)]
+    started = time.perf_counter()
+    bed(20, 40, *plants, fixed=fixed)
+    assert time.perf_counter() - started < 5
