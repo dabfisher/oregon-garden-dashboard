@@ -339,7 +339,7 @@ def test_planner_draws_the_design(client):
     assert (bed["squares"], bed["fit"], bed["class"]) == ("32 squares", "Your picks fit, with 19 squares free.", "fits")
     assert (bed["free"], bed["left_out"]) == ("19", "")
     assert labels(bed) == ["Tomato"] * 2 + ["Pepper"] * 2 + ["Basil 4", "Lettuce 4", "Lettuce 2"]
-    assert "2 tomato, 2 pepper, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
+    assert "2 tomatoes, 2 peppers, 4 basil, 6 lettuce" in bed["bed"][1]["props"]["aria-label"]
 
 
 @pytest.mark.parametrize("picked, width, length, counts, fit, fits", [
@@ -348,7 +348,7 @@ def test_planner_draws_the_design(client):
     (["Tomato"], 1, 5, {}, "This bed is too small for tomato.", False),
     (["Lettuce"], 1, 1, {"Lettuce": 5}, "Your picks are over by 1 square.", False),
     (["Zucchini"], 4, 8, {"Zucchini": 6}, "Your picks are over by 4 squares. 2 are still free, but not in the right shape for zucchini.", False),
-    (["Tomato"], 3, 3, {"Tomato": 2}, "5 squares are free, but this layout has no room for tomato.", False),
+    (["Tomato"], 3, 3, {"Tomato": 2}, "5 squares are free, but this layout has room for only 1 of 2 tomatoes.", False),
     (["Lettuce"], 1, 2, {}, "Your picks fit, with 1 square free.", True),
     (["Lettuce"], 1, 1, {"Lettuce": 0}, "Nothing is in the bed yet.", True),
 ])
@@ -374,13 +374,14 @@ def test_grow_up_puts_climbers_on_a_trellis(client):
     assert "trellis" not in str(out["bed"]) and "className='trellis'" in str(up["bed"])
     assert draw(["Lettuce"], mode="up")["trellis"] == "Nothing in this bed is on a trellis."
     full = draw(["Tomato"], 4, 4, {"Tomato": 6}, mode="up")
-    assert full["fit"] == "The trellis is full, with no room for tomato. 12 squares are free in the rest of the bed."
+    assert full["fit"] == "4 of 6 tomatoes fit on the trellis; 2 don't. 12 squares are free in the rest of the bed."
 
 
 def test_free_standing_lifts_the_trellis_limit(client):
     counts = {"Tomato": 10}
     up, free = draw(["Tomato"], counts=counts, mode="up"), draw(["Tomato"], counts=counts, mode="free")
-    assert "The trellis is full" in up["fit"]
+    assert up["fit"].startswith("8 of 10 tomatoes fit on the trellis; 2 don't.")
+    assert up["left_out"] == "Didn't fit (no room left on the trellis): 2 tomatoes."
     assert free["fit"] == "Your picks fit, with 22 squares free."
     assert "stakes, cages or poles: tomato." in free["trellis"] and "trellis" not in str(free["bed"])
     assert "needs a stake" in draw(["Lettuce"], mode="free")["trellis"]
@@ -388,13 +389,33 @@ def test_free_standing_lifts_the_trellis_limit(client):
 
 @pytest.mark.parametrize("picked, width, length, counts, fit", [
     # Counted in squares this is over by one, but the trellis is the limit
-    (["Tomato"], 4, 8, {"Tomato": 33}, "The trellis is full, with no room for tomato. 24 squares are free in the rest of the bed."),
+    (["Tomato"], 4, 8, {"Tomato": 33}, "8 of 33 tomatoes fit on the trellis; 25 don't. 24 squares are free in the rest of the bed."),
     (["Marionberry"], 20, 3, {}, "The trellis is too short for marionberry. 60 squares are free in the rest of the bed."),
-    (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "The trellis is full, with no room for tomato. The bed is also over by 2 squares."),
-    (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "The trellis is full, with no room for tomato."),
+    (["Lettuce", "Tomato"], 2, 2, {"Tomato": 3, "Lettuce": 12}, "2 of 3 tomatoes fit on the trellis; 1 doesn't. The bed is also over by 2 squares."),
+    (["Tomato", "Zucchini"], 4, 4, {"Tomato": 5, "Zucchini": 2}, "4 of 5 tomatoes fit on the trellis; 1 doesn't."),
+    (["Cucumber", "Tomato"], 4, 1, {"Cucumber": 2, "Tomato": 1},
+     "1 of 2 cucumbers fits on the trellis; 1 doesn't. The trellis is full, with no room for tomato. 3 squares are free in the rest of the bed."),
 ])
 def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
     assert draw(picked, width, length, counts, mode="up")["fit"] == fit
+
+
+def test_no_room_is_never_said_of_a_plant_in_the_bed(client):
+    """Every plant at once, in beds too small for them."""
+    for mode in ("out", "up", "free"):
+        for width, length in [(1, 6), (3, 3), (4, 8), (10, 12)]:
+            drawn = draw(sorted(PLANT_IDS), width, length, mode=mode)
+            planted = {b.title.split(",")[0].lower() for b in drawn["bed"][1]["props"]["children"] if b.className == "block"}
+            for said in re.findall(r"no room for ([^.]*)", drawn["fit"].lower()):
+                named = re.split(r", | and ", said.split(" and room for only")[0])
+                assert not planted & set(named), drawn["fit"]
+
+
+def test_amounts_read_well():
+    from dashboard.almanac import amount
+    assert [amount(2, n) for n in ("Cherry Tomato", "Pole Bean", "Raspberry", "Lily", "Garlic", "Butternut Squash", "Brussels Sprouts")] == [
+        "2 cherry tomatoes", "2 pole beans", "2 raspberries", "2 lilies", "2 garlic", "2 butternut squash", "2 Brussels sprouts"]
+    assert amount(1, "Tomato") == "1 tomato"
 
 
 def test_small_squares_use_the_list_numbers(client):

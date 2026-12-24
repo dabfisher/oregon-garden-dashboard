@@ -42,6 +42,23 @@ def in_prose(name):
     return " ".join(w if w in PROPER_WORDS else w.lower() for w in name.split())
 
 
+# Plants people count one by one. The rest read well as they are: "4 basil", "2 zucchini".
+COUNTED = {
+    "Tomato": "Tomatoes", "Potato": "Potatoes", "Radish": "Radishes", **{word: word + "s" for word in [
+        "Pepper", "Jalapeno", "Habanero", "Cucumber", "Bean", "Pea", "Carrot", "Beet", "Cabbage", "Onion", "Turnip",
+        "Rutabaga", "Parsnip", "Leek", "Shallot", "Pumpkin", "Melon", "Watermelon", "Cantaloupe", "Eggplant", "Grape",
+        "Artichoke", "Tomatillo", "Luffa", "Sunflower", "Marigold", "Zinnia", "Dahlia", "Tulip", "Daffodil"]},
+}
+
+
+def amount(n, name):
+    """'2 cherry tomatoes', '1 tomato' or '4 basil'."""
+    *first, last = name.split()
+    if n != 1:
+        last = last[:-1] + "ies" if last.endswith("erry") or last == "Lily" else COUNTED.get(last, last)
+    return f"{n} {in_prose(' '.join([*first, last]))}"
+
+
 def name_list(names, most=None):
     """'kale, pea and beet', or 'kale, pea and 6 more' when most is 2."""
     names = [in_prose(n) for n in names]
