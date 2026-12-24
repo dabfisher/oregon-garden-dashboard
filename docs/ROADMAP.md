@@ -33,6 +33,7 @@ Tabs, a plan saved in the browser, shared links, and a bed planner. What changed
 - [x] Spacing from named sources: [SPACING.md](SPACING.md).
 - [x] "Grow up": climbers on a trellis along the north edge, or free-standing on stakes and cages. Saved and shared with the bed.
 - [x] Dark mode: Auto, Light or Dark, in the masthead.
+- [x] Polish: clearer messages, corn in blocks, blue only for frost, versioned plans, and browser tests in Firefox and WebKit.
 
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)
 Nothing gets built in this phase until Danny approves a written plan. Draft: [PHASE4_PLAN.md](PHASE4_PLAN.md).

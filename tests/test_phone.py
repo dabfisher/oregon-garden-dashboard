@@ -193,9 +193,13 @@ def browser(request):
 
 
 def test_page_fits_and_reads_on_a_phone(address, browser):
-    window = browser.new_page()
+    window, errors = browser.new_page(), []
+    window.on("pageerror", lambda error: errors.append(str(error)))
     window.goto(f"{address}/phone-frame")
-    window.wait_for_function("window.result", timeout=60000)
+    try:
+        window.wait_for_function("window.result", timeout=100000)  # its own waits add up to 86 seconds at most
+    except Error:
+        pytest.fail(f"the page never finished its checks. Its errors: {errors}")
     page = window.evaluate("window.result")
     window.context.close()
     assert page["ready"], "the page didn't finish loading"

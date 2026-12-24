@@ -191,3 +191,40 @@ Dark mode worked in every part of the page it tried. Fixed:
 - If the saved plan was corrupted, an old tab could still win over a newer one.
 - On tablets, the theme dropped to a line of its own.
 - The tests missed several deliberate breaks, such as charts that didn't switch, a saved theme ignored on load, and named colors. They now check the colors actually drawn, and I repeated those three breaks to confirm they fail.
+
+---
+
+# Polish: review
+
+One pull request, 2026-12-23: seven fixes to the live site.
+
+| | Desktop | Phone |
+|---|---|---|
+| The starter bed | [picture](images/polish/starter-desktop.png) | [picture](images/polish/starter-phone.png) |
+| Too many tomatoes for the trellis | [picture](images/polish/trellis-desktop.png) | [picture](images/polish/trellis-phone.png) |
+| Corn in a bed too narrow for it | [picture](images/polish/corn-narrow-desktop.png) | [picture](images/polish/corn-narrow-phone.png) |
+| A link from before the spacing change | [picture](images/polish/old-link-desktop.png) | [picture](images/polish/old-link-phone.png) |
+| Scrolled to the end of a long list | [picture](images/polish/bed-in-view-desktop.png) | stacked, as before |
+
+## Check it in 5 minutes
+1. Open the Planner in a private window. 18 starter plants fit exactly, and corn is a 2 by 2 block.
+2. Scroll down the list. The bed stays beside it.
+3. Click "Grow up: on a trellis". It turns bold, not blue. Set tomato to 10: the page says how many fit on the trellis and how many don't.
+4. Make the bed 1 by 8. The page says corn needs a block at least 2 by 2 feet.
+5. Add `?city=bend&plants=1,11&bed=4x8&n=1:2,11:3` to the Planner's address. Carrots go back to 16, and a line at the top says why.
+6. Open it on your phone. Nobody has done that yet.
+
+## What changed
+1. **Messages** count what was planted: "8 of 10 tomatoes fit on the trellis; 2 don't". The same goes for a plant that partly fits elsewhere in the bed.
+2. **Cucumber** is 2 to a square on a trellis, from NC State's chart. The other 33 trellis counts were checked and stay: [SPACING.md](SPACING.md).
+3. **Corn** takes at least 4 squares side by side, as near a square as the bed allows. So does any plant whose note in `plant_spacing.csv` says "so it pollinates".
+4. **Blue** is only for frost and freezing nights. Focus rings, hovers, rain bars, the watering date and the chart's "Low" line were blue too, and are ink or gray now. **Green** is only for plants, so the trellis line and the picker's checkboxes are ink.
+5. **The bed stays in view** beside the list on wide screens. A bed taller than the window rests on its bottom edge, so its south rows can be seen.
+6. **Saved plans and links have a version.** Older counts are reset, once, with a note.
+7. **The browser tests** run in Firefox and WebKit too, with a new one for a desktop window.
+
+## Not sure about
+- **Rain bars in ink.** They were blue on purpose, for rain. You asked for no blue except frost, so I changed them. It's one line in `almanac.css` to undo.
+- **"Your picks fit" is still green.** It's about plants, and your planner brief asked for it.
+- **Links made earlier today,** after the spacing change but before this, can't be told from older ones if they grow out and have their own counts. Those counts are reset too.
+- **The starter bed leaves out garlic and spinach.** I chose them because they share the least of the season with the rest.
