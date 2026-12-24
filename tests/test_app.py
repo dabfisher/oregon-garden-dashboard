@@ -527,7 +527,7 @@ def test_briefing_sentences():
     """Winter, spring and fall in Portland, from made-up plans."""
     from dashboard.almanac import briefing
     year = 2026
-    frost = (date(year, 4, 14), date(year, 11, 29))
+    frost = ("Portland", date(year, 4, 14), date(year, 11, 29), 30, 2)
 
     def entry(name, status, start, last, indoor=None, warning=None, freeze=None):
         return {"plant": {"common_name": name}, "actions": [(status, "")], "warning": warning, "freeze": freeze,
@@ -764,9 +764,24 @@ def test_freeze_note_is_true(client, city):
     note = text_of(results["frost-note.children"])
     for words in (f"Over the last 30 years, {city}'s last spring freeze came by {safe:%B} {safe.day} in 9 years out of 10.",
                   f"The average date over the last 10 years is {spring:%B} {spring.day}, but",
+                  "In about half of the last 30 years, Astoria had no fall freeze before January 1." if city == "Astoria" else
                   f"The first fall freeze averages {fall:%B} {fall.day}, also over 30 years."):
         assert words in note
-    assert f"{fall:%b} {fall.day}" in text_of(results["year.children"])
+    # Astoria's fall average would count 14 falls with no freeze as December 31
+    year = results["year.children"]
+    assert (f"{fall:%b} {fall.day}" in text_of(year)) == (city != "Astoria")
+    assert ("averages" in note) == (city != "Astoria")
+    assert str(year).count("'frost-likely'") == (1 if city == "Astoria" else 2)
+
+
+def test_briefing_without_a_fall_freeze_date():
+    from dashboard.almanac import frost_sentence, share_of_years
+    astoria = ("Astoria", date(2026, 3, 19), None, 30, 14)
+    none = "In about half of the last 30 years, Astoria had no fall freeze before January 1."
+    assert frost_sentence(astoria, date(2026, 2, 1))[0] == "Frost stays likely until about March 19."
+    assert frost_sentence(astoria, date(2026, 6, 1))[0] == f"Spring frost has usually passed. {none}"
+    assert frost_sentence(astoria, date(2026, 12, 24))[0] == none
+    assert [share_of_years(n, 30) for n in (11, 14, 20, 30)] == ["about a third", "about half", "about two-thirds", "all"]
 
 
 def test_only_freezing_lows_are_shaded(client):

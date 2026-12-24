@@ -99,7 +99,7 @@ def next_events(plan, today):
 # ── Briefing ──────────────────────────────────────────────────────────────────
 def briefing(plan, frost, today):
     """[(sentence, is it about frost), ...]: what to do now, frost, what's next.
-    frost is (safer last spring freeze, average first fall freeze)."""
+    frost is (city, *helpers.frost)."""
     events = next_events(plan, today)
     if not events:
         return [("None of these plants has a good planting window here.", False), frost_sentence(frost, today)]
@@ -166,8 +166,25 @@ def by_freeze(plan):
     return sorted(groups.items())
 
 
+def share_of_years(part, years):
+    """'about half', 'about two-thirds': the nearest plain fraction."""
+    if part == years:
+        return "all"
+    fractions = [(1 / 3, "a third"), (2 / 5, "two-fifths"), (1 / 2, "half"), (3 / 5, "three-fifths"),
+                 (2 / 3, "two-thirds"), (3 / 4, "three-quarters"), (9 / 10, "nine-tenths")]
+    return "about " + min(fractions, key=lambda f: abs(f[0] - part / years))[1]
+
+
+def no_fall_freeze(city, years, without):
+    return f"In {share_of_years(without, years)} of the last {years} years, {city} had no fall freeze before January 1."
+
+
 def frost_sentence(frost, today):
-    safe, fall = frost
+    """frost is what helpers.frost gives, with the city's name first."""
+    city, safe, fall, years, without = frost
+    if fall is None and today >= safe:
+        few = no_fall_freeze(city, years, without)
+        return (few if today.month > 8 else f"Spring frost has usually passed. {few}"), True
     if today < safe or today >= fall:
         return f"Frost stays likely until about {long_day(safe)}.", True
     return f"Spring frost has usually passed, and the first fall freeze averages {long_day(fall)}.", True

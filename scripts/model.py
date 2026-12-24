@@ -217,6 +217,25 @@ con.execute("""
     ORDER BY city
 """)
 
+# How many of those 30 falls had no freeze by December 31. frost_dates counts such a
+# year as December 31, which is right for the planting rules but not for telling someone
+# when the first freeze usually comes. For the page only: no planting date uses it.
+con.execute("""
+    CREATE OR REPLACE TABLE fall_freezes AS
+    WITH by_year AS (
+        SELECT city, YEAR(date) AS year, BOOL_OR(MONTH(date) > 6 AND temp_min <= 32) AS had_freeze
+        FROM temp_soil_historical
+        WHERE YEAR(date) < YEAR(getvariable('build_date'))
+        GROUP BY city, YEAR(date)
+        HAVING MAX(date) = MAKE_DATE(YEAR(date), 12, 31)
+        QUALIFY ROW_NUMBER() OVER (PARTITION BY city ORDER BY YEAR(date) DESC) <= 30
+    )
+    SELECT city, COUNT(*) AS years, COUNT(*) FILTER (NOT had_freeze) AS years_without
+    FROM by_year
+    GROUP BY city
+    ORDER BY city
+""")
+
 # ── Planting windows ──────────────────────────────────────────────────────────
 # One row per city, plant and window. The rules and their sources are in
 # docs/PLANTING_RULES.md; change both together.
@@ -381,7 +400,7 @@ con.close()
 # ── Verify ────────────────────────────────────────────────────────────────────
 con2 = duckdb.connect(DB_PATH, read_only=True)
 for table in ['six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
-              'frost_dates', 'planting_windows', 'plants', 'plant_spacing']:
+              'frost_dates', 'fall_freezes', 'planting_windows', 'plants', 'plant_spacing']:
     n = con2.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     print(f"  {table}: {n} rows")
 con2.close()

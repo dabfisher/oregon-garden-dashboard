@@ -25,6 +25,17 @@ def plant_spaces(con):
     """).fetchall()}
 
 
+def frost(con, city):
+    """(safer last spring freeze, average first fall freeze, years counted, falls among
+    them with no freeze). The average is None when more than a third of the falls had no
+    freeze by December 31: an average over those would be a date that means nothing."""
+    safe, fall, years, without = con.execute("""
+        SELECT late_spring_frost, avg_first_freeze, years, years_without
+        FROM frost_dates JOIN fall_freezes USING (city) WHERE city = ?
+    """, [city]).fetchone()
+    return safe, None if without * 3 > years else fall, years, without
+
+
 def week_rain(con, city, monday):
     """(inches of rain, how many days have data) for the week, forecast included."""
     return con.execute("""
