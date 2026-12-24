@@ -17,6 +17,7 @@ CSV_HISTORICAL  = os.path.join(_ROOT, "data", "temp_soil_historical.csv")
 CSV_SUN         = os.path.join(_ROOT, "data", "sun_times.csv")
 CSV_PLANTS      = os.path.join(_ROOT, "data", "plants.csv")
 CSV_SPACING     = os.path.join(_ROOT, "data", "plant_spacing.csv")
+CSV_CITIES      = os.path.join(_ROOT, "data", "cities.csv")
 
 # Build for today, or for a date given on the command line:
 #   python scripts/model.py 2027-01-15
@@ -26,6 +27,13 @@ BUILD_DATE = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else date.toda
 # Connect to database
 con = duckdb.connect(DB_PATH)
 con.execute(f"SET VARIABLE build_date = DATE '{BUILD_DATE}'")
+
+# ── Cities ────────────────────────────────────────────────────────────────────
+# The state groups the city menu. No planting date uses this table.
+con.execute(f"""
+    CREATE OR REPLACE TABLE cities AS
+    SELECT * FROM read_csv_auto('{CSV_CITIES}')
+""")
 
 # ── Raw forecast weather ──────────────────────────────────────────────────────
 con.execute(f"""
@@ -134,6 +142,8 @@ con.execute("""
 # changes from year to year. The clock does: daylight saving starts and ends on
 # different dates. So move each time to the build year in UTC, then read it back
 # as Pacific time, which applies that year's daylight saving dates.
+# Kuna's times are stored in its own Mountain time. Reading them as Pacific both ways
+# changes nothing, because both zones change their clocks on the same dates.
 con.execute("""
     CREATE OR REPLACE TEMP MACRO in_build_year(d, t) AS CAST(
         (
@@ -399,7 +409,7 @@ con.close()
 
 # ── Verify ────────────────────────────────────────────────────────────────────
 con2 = duckdb.connect(DB_PATH, read_only=True)
-for table in ['six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
+for table in ['cities', 'six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
               'frost_dates', 'fall_freezes', 'planting_windows', 'plants', 'plant_spacing']:
     n = con2.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     print(f"  {table}: {n} rows")

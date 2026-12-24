@@ -1,6 +1,6 @@
 # ingest_sun.py
 # Pulls daily sun data for the current year
-# for 6 Oregon cities from the Open-Meteo API
+# for the cities in data/cities.csv from the Open-Meteo API
 # and saves to data/sun_times.csv
 
 import os
@@ -33,7 +33,7 @@ def run_sun_ingest():
         url = (
             f"https://api.sunrisesunset.io/json"
             f"?lat={lat}&lng={lon}"
-            f"&timezone=America/Los_Angeles"
+            f"&timezone={coords['timezone']}"
             f"&date_start={start}&date_end={end}"
         )
 

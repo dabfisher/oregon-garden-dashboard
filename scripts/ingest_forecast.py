@@ -1,7 +1,7 @@
 # ingest_forecast.py
 # Pulls 34 past days + 10 day forecast weather data.
 # 34, so that even on a Sunday the page has five full weeks of rain
-# for 6 Oregon cities from the Open-Meteo API
+# for the cities in data/cities.csv from the Open-Meteo API
 # saves to data/weather_raw.csv and rebuilds affected DB tables
 
 import os
@@ -61,7 +61,7 @@ def run_forecast_ingest():
             f"&daily=temperature_2m_max,temperature_2m_min,precipitation_sum"
             f"&temperature_unit=fahrenheit"
             f"&precipitation_unit=inch"
-            f"&timezone=America/Los_Angeles"
+            f"&timezone={coords['timezone']}"
             f"&past_days=34"
             f"&forecast_days=10"
         )

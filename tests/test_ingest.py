@@ -53,6 +53,7 @@ def ingest(request, tmp_path, monkeypatch):
 
     def fake_request(self, method, url, **kwargs):
         city = next(c for c in CITIES.index if str(CITIES.latitude[c]) in url)
+        assert f"timezone={CITIES.timezone[city]}&" in url  # Kuna is an hour ahead of the rest
         reply = requests.Response()
         reply.status_code = 500 if city in failing else 200
         reply._content = json.dumps(FAKE_REPLY).encode()
@@ -70,10 +71,10 @@ def ingest(request, tmp_path, monkeypatch):
     return getattr(module, SCRIPTS[request.param]), csv, failing
 
 
-@pytest.mark.parametrize("missing", ["Portland", "Hood River"])
+@pytest.mark.parametrize("missing", ["Portland", "Kuna"])
 def test_missing_city_raises_and_keeps_old_csv(ingest, missing):
     """A partial pull would silently drop a city from the dashboard. Portland
-    is first in the list and Hood River last, so both ends are covered."""
+    is first in the list and Kuna last, so both ends are covered."""
     run, csv, failing = ingest
     failing.add(missing)
     with pytest.raises(RuntimeError, match=missing):

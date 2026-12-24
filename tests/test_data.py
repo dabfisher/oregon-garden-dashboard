@@ -23,6 +23,7 @@ CITIES = len(pd.read_csv(ROOT / "data" / "cities.csv"))
 
 # The columns each table is joined, filtered or plotted on.
 KEY_COLUMNS = {
+    "cities": ["city", "state", "timezone", "latitude", "longitude"],
     "raw_weather": ["city", "date"],
     "temp_soil_historical": ["city", "date"],
     "sun_times": ["city", "date"],

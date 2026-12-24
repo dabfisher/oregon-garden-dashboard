@@ -1,6 +1,6 @@
 # ingest_historical.py
 # Pulls 85 year historical air and soil temp
-# for 6 Oregon cities from the Open-Meteo API
+# for the cities in data/cities.csv from the Open-Meteo API
 # and saves to data/temp_soil_historical.csv
 
 import os
@@ -59,7 +59,7 @@ def run_historical_ingest():
             f"&start_date=1940-01-01&end_date={date.today()}"
             f"&daily=temperature_2m_min,temperature_2m_max"
             f",soil_temperature_0_to_7cm_mean,soil_temperature_7_to_28cm_mean"
-            f"&timezone=America%2FLos_Angeles"
+            f"&timezone={coords['timezone']}"
             f"&temperature_unit=fahrenheit"
         )
 
