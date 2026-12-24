@@ -16,6 +16,7 @@ CSV_WEATHER     = os.path.join(_ROOT, "data", "weather_raw.csv")
 CSV_HISTORICAL  = os.path.join(_ROOT, "data", "temp_soil_historical.csv")
 CSV_SUN         = os.path.join(_ROOT, "data", "sun_times.csv")
 CSV_PLANTS      = os.path.join(_ROOT, "data", "plants.csv")
+CSV_SPACING     = os.path.join(_ROOT, "data", "plant_spacing.csv")
 
 # Build for today, or for a date given on the command line:
 #   python scripts/model.py 2027-01-15
@@ -59,6 +60,14 @@ con.execute(f"""
 con.execute(f"""
     CREATE OR REPLACE TABLE plants AS
     SELECT * FROM read_csv_auto('{CSV_PLANTS}')
+""")
+
+# ── Plant spacing ─────────────────────────────────────────────────────────────
+# How many plants fit in a square foot, with sources: see docs/SPACING.md.
+# It replaces plants.square_feet_needed, which is deprecated.
+con.execute(f"""
+    CREATE OR REPLACE TABLE plant_spacing AS
+    SELECT * FROM read_csv_auto('{CSV_SPACING}')
 """)
 
 # ── 6-week weather (forecast + recent history) ────────────────────────────────
@@ -372,7 +381,7 @@ con.close()
 # ── Verify ────────────────────────────────────────────────────────────────────
 con2 = duckdb.connect(DB_PATH, read_only=True)
 for table in ['six_weeks_weather', 'irrigation_tracker', 'sun_times', 'daily_data',
-              'frost_dates', 'planting_windows', 'plants']:
+              'frost_dates', 'planting_windows', 'plants', 'plant_spacing']:
     n = con2.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
     print(f"  {table}: {n} rows")
 con2.close()
