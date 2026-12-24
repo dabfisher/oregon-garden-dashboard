@@ -1,6 +1,6 @@
 # Oregon Gardening Dashboard
 
-Weather and planting dashboard for 6 Oregon cities. Danny's main portfolio project for analytics engineering roles, so every decision must be explainable in an interview.
+Weather and planting dashboard for 7 Oregon cities and Kuna, Idaho. Danny's main portfolio project for analytics engineering roles, so every decision must be explainable in an interview.
 
 At the start of a session, read `docs/STATUS.md` (where things stand) and `docs/ROADMAP.md` (what comes next).
 
@@ -53,7 +53,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
 - `data/plant_spacing.csv`: plants per square foot, with sources (`docs/SPACING.md`). It replaces `square_feet_needed` in `plants.csv`, which is deprecated.
-- `data/cities.csv`: the one city list (name, latitude, longitude), read by all three ingest scripts.
+- `data/cities.csv`: the one city list (name, state, time zone, latitude, longitude), read by all three ingest scripts. To add a city, pull only its history: in a scratch copy, cut the list to the new city, run `ingest_historical.py` and `ingest_sun.py`, and append the rows. A full history pull for every city would pass Open-Meteo's daily limit. End the history on the same day as the other cities.
 - `data/`: tracked CSVs, plus `weather.db`, which is built locally and gitignored.
 - `docs/`: `AUDIT.md`, `STATUS.md`, `ROADMAP.md`, `PHASE4_PLAN.md`, `SPACING.md`, and `PLANTING_RULES.md` (planting date rules and sources; change it together with `model.py`).
 

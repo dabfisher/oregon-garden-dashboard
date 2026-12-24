@@ -162,6 +162,53 @@ def test_every_callback_works(client, city, is_phone):
     assert empty == []
 
 
+@pytest.mark.parametrize("path", ["/", "/planner", "/guides", GUIDE])
+@pytest.mark.parametrize("city", CITIES)
+def test_every_tab_opens_for_every_city(client, city, path):
+    """From a saved plan and from a link, the city must come back as it was."""
+    saved = {"version": 4, "city": city, "plants": ["Tomato"], "bed": {}}
+    link = f"?city={city.lower().replace(' ', '-')}&plants=1&v=4"
+    for opened in ({"saved": saved}, {"query": link}):
+        page, plan = open_tab(client, path, **opened)
+        assert len(text_of(page)) > 500
+        if not path.startswith("/guides"):  # a guide doesn't load the plan
+            assert plan["city"] == city and plan["plants"] == ["Tomato"]
+    if path == "/":
+        assert find(page, "city-dropdown")["value"] == city
+
+
+@pytest.mark.parametrize("city", CITIES)
+def test_soil_line_stays_in_the_year_chart(client, city):
+    """Kuna's soil is hotter than any Oregon city's, and its line ran off the top."""
+    from urllib.parse import unquote
+    year = unquote(str(run_callbacks(client, city, [], only="year.children")["year.children"]))
+    heights = [float(point.split()[1]) for point in re.search(r'd="M([^"]+)"', year)[1].split(" L")]
+    assert len(heights) > 70 and min(heights) > 1 and max(heights) < 99
+
+
+def test_nothing_says_kuna_is_in_oregon(client, monkeypatch):
+    """The site's name stays "Oregon", and so do the credits. Nothing else on Kuna's page may.
+    In January, when Oregon's cities say that winter rain waters the beds."""
+    pretend(monkeypatch, date(THIS_YEAR, 1, 15))
+    assert "Winter rain covers it" in text_of(run_callbacks(client, "Bend", [], only="six-weeks.children")["six-weeks.children"])
+    results = run_callbacks(client, "Kuna", [])
+    for part, value in results.items():
+        if part != "page.children":
+            assert "Oregon" not in text_of(value) and "winter rain" not in text_of(value).lower(), part
+
+
+def test_city_menu_is_grouped_by_state(client):
+    """Kuna must sit under Idaho, and a heading can't be picked."""
+    from dashboard.layout import STATES, city_options
+    table = pd.read_csv(ROOT / "data" / "cities.csv").sort_values("city")
+    assert set(table["state"]) <= set(STATES), "a new state needs a name, or its cities won't be in the menu"
+    options = city_options(dict(zip(table["city"], table["state"])))
+    names = [getattr(o["label"], "children", o["label"]) for o in options]
+    assert names == [
+        "Oregon", "Astoria", "Bend", "Eugene", "Helvetia", "Hood River", "Medford", "Portland", "Idaho", "Kuna"]
+    assert [name for name, o in zip(names, options) if o.get("disabled")] == ["Oregon", "Idaho"]
+
+
 def test_small_text_is_readable():
     """4.5 to 1 is the accessibility standard (WCAG AA) for small text. Each text
     color is checked on every background it's used on, in both themes."""
@@ -622,6 +669,11 @@ def test_watering_sentence():
     assert text == ("No watering: 13.3 inches of rain in the five weeks since December 15, "
                     "counting this week's forecast. About 2.7 more should fall by January 21.")
     assert watering_sentence((2.4, 7), winter, None, None) == "No watering: winter rain covers it."
+    # Kuna's winters are dry, so rain can't be the reason
+    assert watering_sentence((0.1, 7), winter, (1.3, date(2025, 12, 15), 5), None, "ID") == (
+        "No watering: beds are dormant in winter. Rain: 1.3 inches in the five weeks since December 15, "
+        "counting this week's forecast.")
+    assert watering((0.1, 7), winter, "ID")[1] == "Beds are dormant in winter. Watering checks resume in March."
 
 
 # ── The next six weeks ────────────────────────────────────────────────────────
@@ -929,7 +981,7 @@ def test_credits(client):
     """Both data providers require a credit with a link."""
     layout = str(tab(client))
     for link in ["https://open-meteo.com", "https://sunrisesunset.io", "https://creativecommons.org/licenses/by/4.0/",
-                 "https://extension.oregonstate.edu", "https://github.com/dabfisher/oregon-garden-dashboard"]:
+                 "https://extension.oregonstate.edu", "https://www.uidaho.edu/extension", "https://github.com/dabfisher/oregon-garden-dashboard"]:
         assert link in layout
 
 

@@ -28,6 +28,7 @@ def update_briefing(city, selected_plants, unit):
     average, = con.execute("SELECT avg_last_freeze_10yr FROM frost_dates WHERE city = ?", [city]).fetchone()
     week = helpers.week_rain(con, city, monday)
     weeks = helpers.rain_weeks(con, city, today)
+    state = helpers.state(con, city)
     # From next Monday, because the weeks above already count this week's forecast
     next_monday, end = monday + timedelta(days=7), today + timedelta(days=10)
     coming, coming_days = con.execute("""
@@ -56,4 +57,4 @@ def update_briefing(city, selected_plants, unit):
         html.P(f"The first fall freeze averages {long_day(fall)}, also over 30 years." if fall else
                no_fall_freeze(city, years, without)),
     ]
-    return [html.P(first), html.P(watering_sentence(week, monday, total, coming))], note
+    return [html.P(first), html.P(watering_sentence(week, monday, total, coming, state))], note

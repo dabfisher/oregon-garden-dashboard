@@ -79,7 +79,8 @@ def open_page(opened, is_phone):
         # The plan's stores stay empty, so reading a guide can't change what's saved
         return guide_page(guide, unit) if guide else guides_page(missing=path != "/guides"), *[no_update] * 4, unit
     con = helpers.get_con()
-    cities = [r[0] for r in con.execute("SELECT DISTINCT city FROM planting_windows ORDER BY city").fetchall()]
+    states = dict(con.execute("SELECT city, state FROM cities ORDER BY city").fetchall())
+    cities = list(states)
     plants = con.execute("""
         SELECT
             common_name AS "Plant",
@@ -117,7 +118,7 @@ def open_page(opened, is_phone):
     if path == "/planner":
         page = planner_page(plan, spaces, notices(replaced, reset), can_save)
     else:
-        page = week_page(cities, plants, plan, is_phone, notices(replaced, reset), can_save)
+        page = week_page(states, plants, plan, is_phone, notices(replaced, reset), can_save)
     return page, plan["city"], plan["plants"], plan["bed"], reset, plan["unit"]
 
 

@@ -42,13 +42,14 @@ def update_six_weeks(city, selected_plants, unit):
     soil.setdefault((2, 29), soil[(2, 28)])  # the table only has Feb 29 in leap years
     safe = con.execute("SELECT late_spring_frost FROM frost_dates WHERE city = ?", [city]).fetchone()[0]
     week = helpers.week_rain(con, city, monday)
+    state = helpers.state(con, city)
     con.close()
 
     now = open_now(plan, unit)
     rows = six_weeks(plan, soil, safe, today, unit)
     rows = now + with_empty_weeks(rows, today, open_now=bool(now))
 
-    what, why = watering(week, monday)
+    what, why = watering(week, monday, state)
     if monday.month not in WINTER_MONTHS:
         when = "This week"
     else:

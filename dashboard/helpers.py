@@ -36,6 +36,11 @@ def frost(con, city):
     return safe, None if without * 3 > years else fall, years, without
 
 
+def state(con, city):
+    """'OR' or 'ID'."""
+    return con.execute("SELECT state FROM cities WHERE city = ?", [city]).fetchone()[0]
+
+
 def week_rain(con, city, monday):
     """(inches of rain, how many days have data) for the week, forecast included."""
     return con.execute("""

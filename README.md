@@ -3,7 +3,7 @@
 A live weather analytics pipeline that helps Oregon gardeners know when to plant and when to irrigate.
 
 ## What it does
-- Pulls daily weather data for 6 Oregon cities from the Open-Meteo API
+- Pulls daily weather data for 8 cities (7 in Oregon, plus Kuna, Idaho) from the Open-Meteo API
 - Works out planting windows for each plant from frost dates, soil temperature and days to maturity ([rules](docs/PLANTING_RULES.md))
 - Tracks weekly rainfall vs irrigation needs
 - Says what to plant this week in plain sentences, with the next six weeks and the whole year below. A [How this works](https://oregon-garden-dashboard.onrender.com/about) page explains the rules
@@ -65,5 +65,7 @@ Run every command from the repo folder. The historical, sun and plant data are a
 |---|---|---|
 | Forecast and historical weather, soil temperature | [Open-Meteo.com](https://open-meteo.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The free API is for non-commercial use. |
 | Sunrise, sunset and twilight times | [SunriseSunset.io](https://sunrisesunset.io) | Free to use with a required link back. No formal license is named. |
+
+City coordinates are in `data/cities.csv`. Helvetia's and Kuna's are the U.S. Geological Survey's, from its Geographic Names Information System: [Helvetia, feature 1121748](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/1121748) and [Kuna, feature 396755](https://edits.nationalmap.gov/apps/gaz-domestic/public/summary/396755). The source of the first six wasn't recorded.
 
 Weather data by Open-Meteo.com. Powered by SunriseSunset.io. This project changes the source data: it calculates averages, weekly totals and planting windows from it.

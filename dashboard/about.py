@@ -15,7 +15,7 @@ BODY = f"""
 
 <section>
 <h2>What it does</h2>
-<p>Pick a city and the plants you grow. This week tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Hood River, Medford and Portland.</p>
+<p>Pick a city and the plants you grow. This week tells you what to start indoors, what can go in the ground, what to sow again, and whether to water. It covers Astoria, Bend, Eugene, Helvetia, Hood River, Medford and Portland in Oregon, and Kuna in Idaho.</p>
 <p>The dates come from each city's own weather history, so Bend and Medford get different advice for the same tomato.</p>
 </section>
 
@@ -29,7 +29,7 @@ BODY = f"""
 <li><strong>Fall crops.</strong> Lettuce, broccoli and others get a second window after the summer heat. Garlic goes in during fall for next year.</li>
 <li><strong>This week's forecast</strong> never changes the season. It only adds a warning when a freeze is coming.</li>
 </ul>
-<p>Most of the rules follow Oregon State University Extension planting guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from OSU's.</p>
+<p>Most of the rules follow <a href="https://extension.oregonstate.edu">Oregon State University Extension</a> planting guides. Kuna's dates were checked against <a href="https://www.uidaho.edu/extension">University of Idaho Extension</a> guides. <a href="{RULES}">The full rules</a> list every source, the numbers I chose myself, and where the results differ from the guides.</p>
 </section>
 
 <section>
@@ -55,6 +55,7 @@ BODY = f"""
 <ul>
 <li>No gardener or Extension expert has reviewed the rules. Treat the dates as a starting point.</li>
 <li>Astoria is the weakest city. The rules find no good window for some crops that OSU says can grow on the coast, such as most tomatoes. Those are marked "Marginal".</li>
+<li>In Kuna, most lettuce and 13 other cool-weather crops get only a fall window, because the rules say summer heat arrives too soon. University of Idaho Extension plants lettuce in spring too, from mid-April to mid-May. Looseleaf lettuce is the one kind that gets a spring window here.</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
 <li>The planner only looks at space and height, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>
@@ -113,7 +114,7 @@ def about_page():
     <footer class="footer">
         <div>Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) ·
             Powered by <a href="https://sunrisesunset.io">SunriseSunset.io</a> ·
-            Planting rules from <a href="https://extension.oregonstate.edu">OSU Extension</a> guides</div>
+            Planting rules from university Extension guides: <a href="https://extension.oregonstate.edu">OSU</a> and <a href="https://www.uidaho.edu/extension">University of Idaho</a></div>
         <div><a href="{GITHUB}">Source on GitHub</a></div>
     </footer>
 </div>

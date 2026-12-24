@@ -12,7 +12,7 @@ from dashboard.planting_status import day, load_plants
 from dashboard.units import temp
 
 MOST_ROWS = 20  # the rest fold away, so the picker below stays within reach
-SOIL_LOW, SOIL_HIGH = 28, 84  # the same scale in every city, so they can be compared
+SOIL_LOW, SOIL_HIGH = 28, 84  # one scale, so cities can be compared; a hotter city stretches it
 
 
 def pattern_note(plant, windows):
@@ -28,7 +28,7 @@ def pattern_note(plant, windows):
     }[plant["planting_pattern"]]
 
 
-def soil_curve(soil):
+def soil_curve(soil, top):
     """The curve as an image: Dash has no drawing elements of its own. It
     stretches to fit, and the line keeps its thickness. The CSS uses it as a
     mask over the soil color, because an image can't read the page's colors."""
@@ -36,7 +36,7 @@ def soil_curve(soil):
     points = []
     for i in [*range(0, len(soil), 5), len(soil) - 1]:
         nearby = temps[max(0, i - 7):i + 8]  # about two weeks: the daily wobble isn't information
-        points.append(f"{i} {(SOIL_HIGH - sum(nearby) / len(nearby)) / (SOIL_HIGH - SOIL_LOW) * 100:.1f}")
+        points.append(f"{i} {(top - sum(nearby) / len(nearby)) / (top - SOIL_LOW) * 100:.1f}")
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365 100" preserveAspectRatio="none">'
         f'<path d="M{" L".join(points)}" fill="none" stroke="black" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
@@ -103,6 +103,7 @@ def update_year(city, selected_plants, unit):
         return (d - date(d.year, 1, 1)).days / 365 * 100
 
     warmest, peak = max(soil, key=lambda row: row[1])
+    top = max(SOIL_HIGH, peak + 2)  # Kuna's soil gets hotter than the other cities' shared scale
     today_at = at(today)
 
     band = html.Div([
@@ -113,11 +114,11 @@ def update_year(city, selected_plants, unit):
         # Inside the shading where it fits (Bend), so on a phone the labels don't collide
         html.Div(day(fall), className="frost-date", style=(
             {"left": f"{at(fall):.2f}%"} if at(fall) < 80 else {"right": f"{100 - at(fall):.2f}%"})) if fall else None,
-        html.Div(className="soil-curve", style={"maskImage": soil_curve(soil), "WebkitMaskImage": soil_curve(soil)}, role="img", **{"aria-label": (
+        html.Div(className="soil-curve", style={"maskImage": soil_curve(soil, top), "WebkitMaskImage": soil_curve(soil, top)}, role="img", **{"aria-label": (
             f"Average soil temperature through the year: lowest {temp(min(t for _, t in soil), unit)}, "
             f"highest {temp(peak, unit)} in {warmest:%B}")}),
         html.Div(f"soil {temp(peak, unit)}", className="soil-peak", style={
-            "left": f"{at(warmest):.2f}%", "top": f"{(SOIL_HIGH - peak) / (SOIL_HIGH - SOIL_LOW) * 100:.0f}%"}),
+            "left": f"{at(warmest):.2f}%", "top": f"{(top - peak) / (top - SOIL_LOW) * 100:.0f}%"}),
     ], className="band")
 
     months = html.Div([

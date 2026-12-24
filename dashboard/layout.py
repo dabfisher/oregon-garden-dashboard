@@ -15,6 +15,7 @@ from dashboard.saved_plan import MAX_COUNT, MAX_LENGTH, MAX_WIDTH
 from dashboard.theme import COLORS
 from dashboard.units import fill
 
+STATES = {"OR": "Oregon", "ID": "Idaho"}  # in menu order
 GITHUB = "https://github.com/dabfisher/oregon-garden-dashboard"
 TABS = [("This week", "/"), ("Planner", "/planner"), ("Guides", "/guides"), ("How this works", "/about")]  # about.py uses these too
 THEMES = ["Auto", "Light", "Dark"]
@@ -78,7 +79,17 @@ def masthead(current):
     ], className="masthead")
 
 
-def lead(cities, city):
+def city_options(states):
+    """The city menu, grouped by state. states is {city: "OR"}. A heading is an option
+    nobody can pick, because Dash's dropdown has no groups of its own."""
+    options = []
+    for code, name in STATES.items():
+        options.append({"label": html.Span(name, className="menu-heading"), "value": f"heading-{code}", "disabled": True})
+        options += [{"label": city, "value": city} for city, state in states.items() if state == code]
+    return options
+
+
+def lead(states, city):
     return html.Section([
         html.Div([
             html.H1([
@@ -86,7 +97,8 @@ def lead(cities, city):
                 html.Span([
                     dcc.Dropdown(
                         id="city-dropdown",
-                        options=cities, value=city, clearable=False, searchable=False,
+                        options=city_options(states), value=city, clearable=False, searchable=False,
+                        maxHeight=420,  # every city in view, so Idaho isn't hidden below a scroll
                     ), ",",
                 ], className="city"),
                 " ", html.Span("this week", className="this-week"),
@@ -174,7 +186,8 @@ footer = html.Footer([
         "Weather data by ", html.A("Open-Meteo.com", href="https://open-meteo.com"),
         " (", html.A("CC BY 4.0", href="https://creativecommons.org/licenses/by/4.0/"), ") · Powered by ",
         html.A("SunriseSunset.io", href="https://sunrisesunset.io"),
-        " · Planting rules from ", html.A("OSU Extension", href="https://extension.oregonstate.edu"), " guides",
+        " · Planting rules from university Extension guides: ", html.A("OSU", href="https://extension.oregonstate.edu"),
+        " and ", html.A("University of Idaho", href="https://www.uidaho.edu/extension"),
     ]),
     html.Div([html.A("How this works", href="/about"), " · ", html.A("Source on GitHub", href=GITHUB)]),
 ], className="footer")
@@ -204,12 +217,12 @@ def notices(replaced, reset):
     return html.Div([html.P(line, className="caption link-notice") for line in said], role="status") if said else None
 
 
-def week_page(cities, plants, plan, is_phone, notice, can_save):
+def week_page(states, plants, plan, is_phone, notice, can_save):
     return [
         masthead("This week"),
         notice,
         html.Main([
-            lead(cities, plan["city"]),
+            lead(states, plan["city"]),
             html.Section(id="six-weeks", className="section"),
             html.Section(id="year", className="section"),
             picker(plants, plan["plants"], is_phone),

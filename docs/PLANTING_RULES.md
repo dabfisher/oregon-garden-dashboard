@@ -12,6 +12,7 @@ Change this file and `model.py` together.
 - **[OSU soil temperature advice](https://extension.oregonstate.edu/news/patience-pays-when-planting-vegetables-oregon)** and **[OSU EC 1227](https://extension.oregonstate.edu/catalog/ec-1227-grow-your-own-peppers)**, peppers.
 - **[OSU spring bulbs](https://extension.oregonstate.edu/news/plant-spring-blooming-bulbs-fall-years-low-maintenance-color)** and **[EM 9536](https://extension.oregonstate.edu/catalog/em-9536-tips-growing-spring-flowering-bulbs-central-oregon)**, bulbs in Central Oregon. Read through search summaries only.
 - **[OSU EC 871](https://extension.oregonstate.edu/catalog/pub/ec-871-vegetable-gardening-oregon)**, repeat sowings; **[EC 1304](https://extension.oregonstate.edu/catalog/ec-1304-growing-blueberries-your-home-garden)** and **[EC 1306](https://extension.oregonstate.edu/catalog/ec-1306-growing-raspberries-your-home-garden)**, berries. Read through search summaries only.
+- **University of Idaho Extension**, for Kuna only: **[BUL 965](https://www.uidaho.edu/extension/publications/bul-0965)**, Spring Vegetable Planting Guide for Idaho (dates by hardiness zone); the **[Idaho Master Gardener Handbook, chapter 21](https://content-hub.uidaho.edu/api/public/content/e756c11a516e4f969985630dd2388413?v=5dd2bc1a)**, vegetable crops; and **[Fruits, vegetables and herbs](https://www.uidaho.edu/extension/horticulture/landscapes/edible)**. Used to check the dates, not to set the rules.
 
 "Our choice" below means no source gives the number.
 
@@ -40,7 +41,9 @@ Change this file and `model.py` together.
 | Astoria | Mar 19 | Nov 22 | Dec 17 |
 | Bend | May 26 | Sep 27 | Oct 14 |
 | Eugene | Apr 19 | Oct 27 | Nov 12 |
+| Helvetia | Apr 20 | Oct 30 | Nov 20 |
 | Hood River | Apr 17 | Oct 30 | Nov 16 |
+| Kuna | May 3 | Oct 14 | Oct 28 |
 | Medford | Apr 24 | Oct 27 | Nov 8 |
 | Portland | Apr 14 | Oct 31 | Nov 26 |
 
@@ -101,11 +104,12 @@ A window under 7 days is dropped. A plant with none left shows one of two messag
 **"Season too short or cool":**
 - **Astoria (17):** melons, eggplant, okra, sweet potato, lima bean and others. EM 9027 calls those five "not suitable" on the coast.
 - **Bend (9):** Sweet Potato, Habanero, Butternut Squash, Cumin, Watermelon, Honeydew, Ornamental Corn, Luffa, Bitter Melon
-- **Eugene (4):** Sweet Potato, Habanero, Cumin, Luffa
+- **Eugene and Helvetia (4 each):** Sweet Potato, Habanero, Cumin, Luffa
 - **Portland and Hood River (3 each):** Habanero, Cumin, Luffa
 - **Medford (1):** Luffa
+- **Kuna:** none. Its summers are long and hot enough for every warm crop on the list.
 
-Some long or heat-sensitive crops, such as endive, have only a fall window in Bend, Hood River or Medford.
+Some long or heat-sensitive crops, such as endive, have only a fall window in Bend, Hood River or Medford. In Kuna that happens to 18 crops, most lettuce among them (see the spot check).
 
 ## Spot check
 OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 days earlier and later). Bend uses the Central Oregon calendar.
@@ -149,6 +153,27 @@ OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 da
 - **(g)** We wait for soil to cool to 55°F. OSU allows September.
 
 **Biggest mismatch overall, outside the 24 rows: tomatoes in Astoria.** We find no workable window; OSU lists May to June for the coast. The page says "Marginal" (rule 8). Our soil data only reaches 57.5°F there on June 18, too late for a 75-day tomato. OSU also says coastal air and soil may be too cool for warm crops, so varieties and protection matter. Cherry Tomato does get a window.
+
+### Helvetia and Kuna (added 2026-12-24)
+Helvetia is compared with OSU's "western valleys, Portland to Roseburg", as Portland is. Kuna is compared with BUL 965's zone 7 column: the USDA map puts its ZIP code, 83634, in zone 7a. BUL 965 says its dates can be off by 1 to 3 weeks either way. Its dates cover spring only, but it says cool-season crops can be planted again in fall.
+
+| Plant | City | Now | Extension guide | Match |
+|---|---|---|---|---|
+| Tomato | Helvetia | May 23 to Jul 11 | May | Start close, **end late** (a) |
+| Pepper | Helvetia | Jun 1 to Jun 25 | May to Jun | Close |
+| Lettuce | Helvetia | Mar 23 to May 14; Jul 24 to Sep 17 | Apr to Aug (leaf) | **Gap, end late** (c) |
+| Pea | Helvetia | Mar 20 to May 21; Jul 14 to Sep 7 | Feb to May | **Starts late, extra fall window** (d, e) |
+| Garlic | Helvetia | Oct 12 to Dec 8 | Sep to Feb | Starts late, inside the range (g) |
+| Onion | Helvetia | Mar 23 to Jul 29 | Mar to May | Start close, **ends 2 months late** (h) |
+| Tomato | Kuna | May 4 to Jul 17 | May 8 to 29 | Start close, **end late** (a) |
+| Pepper | Kuna | May 11 to Jul 1 | May 15 to Jun 5 | Start close, **end late** (a) |
+| Lettuce | Kuna | Jul 30 to Aug 25 only | Apr 17 to May 15, as transplants; a second planting in fall | **Badly off: no spring window** (i) |
+| Pea | Kuna | Mar 30 to Apr 19; Jul 13 to Aug 15 | Mar 20 to Apr 10; again in fall, no dates | Close |
+| Garlic | Kuna | Oct 17 to Nov 18 | "In fall", no dates | Agrees |
+| Onion | Kuna | Apr 5 to Jul 6 | Apr 3 to 24 | Start close, **ends 10 weeks late** (h) |
+
+- **(h)** Onions need long spring days to make bulbs, and our rules only count days to maturity. The same is true in every city.
+- **(i)** **The worst mismatch in Kuna.** Our lettuce needs to mature before average highs pass 75°F, and Kuna passes that on May 31. That leaves April 5 to 11 to sow it. Rule 8 needs the last day to be at least 7 days after the first, and here it's 6. The Idaho handbook sows lettuce 3 to 4 weeks before the last frost and tells gardeners to pick heat-resistant varieties. The rule leaves 18 crops with only a fall window: five of our six kinds of lettuce, endive, escarole, frisee, radicchio, mache, cauliflower, Napa cabbage, Imperator carrot, two fall radishes and three flowers. Looseleaf Lettuce grows faster, so it does get a spring window, April 5 to 16. OSU's own column for the Snake River valley, just across the border, also plants lettuce in spring (Feb to Apr). **The rule hasn't been changed**; "How this works" says so.
 
 ## Missing data
 Columns that would replace a guess:

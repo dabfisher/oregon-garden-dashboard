@@ -41,17 +41,25 @@ Nothing gets built in this phase until Danny approves a written plan. Draft: [PH
 Decided 2026-12-23:
 - **Warehouse:** BigQuery, on the free sandbox or free tier.
 - **Local and CI engine:** DuckDB stays. The same dbt models run on both (`dbt-duckdb`, `dbt-bigquery`).
-- **More cities:** expanding to about 40 PNW cities happens here, because about 50 MB of history is too big to commit as CSVs.
+- **More cities:** there are 8 now (7 in Oregon, plus Kuna, Idaho). Expanding to about 40 PNW cities happens here, because about 50 MB of history is too big to commit as CSVs.
 - **Soil data:** USDA NRCS SSURGO through Soil Data Access (free, SQL over HTTP). Load map units, components and horizons; show the dominant soils for each city (texture, drainage, pH) and a lookup by address. Strong fit for the dbt models.
 
 Orchestration (Airflow or Dagster) comes after Phase 4.
 
-## Phase 5: premium ideas that need paid AI (not scheduled)
+## Phase 5: Accounts, custom domain and user testing (not scheduled)
+- **Accounts:** real ones, so plans follow people across devices.
+- **Custom domain:** about $10.50 a year for a .com. The onrender.com address can't be renamed, and it keeps working.
+- **User testing:** one round, with real gardeners.
+
+## Phase 6: premium ideas that need paid AI (not scheduled)
+These need Phase 5's accounts first.
 - **Garden imaginator:** take a photo of your space and see AI images of what it could look like, using your bed plan. Rough cost: about $0.03-0.04 per image at Dec 2026 list prices, more to edit a photo; 4 options per use is about $0.15-0.25. Needs accounts and a paid Open-Meteo plan before anything is charged.
 - **AI recipe tool:** pick plants, Claude suggests recipes; needs the paid Claude API, so price it first.
 
 ## Parking lot
 Ideas and known issues that aren't scheduled.
+- **More cities (Boise, Logan, Lehi):** add with Phase 4's expansion.
+- **Spring lettuce in Kuna:** the rules give five of six lettuces and 13 other crops only a fall window there, but University of Idaho Extension plants lettuce in spring. See the Kuna spot check in `PLANTING_RULES.md`.
 - **Full metric option (mm, cm, m²):** only temperatures switch today. Rain stays in inches and beds in feet.
 - **Get your own plan back:** opening a shared link replaces the saved plan. Keep the old one and offer "Go back to my own plan".
 - **Planting data gaps:** add minimum soil temperature and frost hardiness to `plants.csv`, so the rules guess less. See `PLANTING_RULES.md`.
