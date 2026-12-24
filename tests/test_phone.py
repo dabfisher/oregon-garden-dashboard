@@ -479,6 +479,8 @@ def choose_plant(page, name):
     # The search box opens a moment after the click, and letters typed before it are lost
     page.locator(".dash-dropdown-search").fill(name)
     page.locator(".dash-dropdown-option").get_by_text(name, exact=True).click()
+    # With more than one bed, it asks which
+    page.locator("#add-ask button").first.wait_for()
 
 
 def test_several_beds(address, browser):
@@ -489,7 +491,7 @@ def test_several_beds(address, browser):
     page, errors = context.new_page(), []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda message: errors.append(message.text) if "Dash callback" in message.text else None)
-    beds, summary = page.locator(".one-bed"), page.locator("#plan-summary")
+    beds = page.locator(".one-bed")
 
     def saved(test):
         page.wait_for_function(f"(beds => beds && {test})(JSON.parse(localStorage.getItem('garden-plan')).beds)")
@@ -500,7 +502,7 @@ def test_several_beds(address, browser):
     page.goto(f"{address}/planner")
     says("1 bed, 12 squares, 9 free.")
     assert not beds.get_by_role("button", name="Remove").is_visible(), "the only bed can't be removed"
-    assert beds.locator(".total").first.inner_text() == "2", "the squares each plant takes should show at once"
+    page.wait_for_function("document.querySelector('.total').innerText === '2'")  # the squares each plant takes show without a change
 
     page.get_by_role("button", name="Add a bed").click()
     says("2 beds, 44 squares, 41 free.")
@@ -508,7 +510,7 @@ def test_several_beds(address, browser):
     asked = page.locator("#add-ask")
     asked.get_by_role("button", name="Bed 2").click()
     says("2 beds, 44 squares, 40 free.")
-    assert "Dahlia is in Bed 2" in asked.inner_text()
+    asked.get_by_text("Dahlia is in Bed 2").wait_for()
     assert beds.nth(0).locator(".bed-rows li").count() == 2 and beds.nth(1).locator(".bed-rows li").count() == 1
     # A plant already in the first bed can go in the second too, and stays in both
     choose_plant(page, "Lettuce")
@@ -545,7 +547,7 @@ def test_several_beds(address, browser):
 
     # By water: lettuce needs the most, and starts by the water in the south
     first = beds.nth(0)
-    assert "mixes plants" in first.locator(".bed-mixed").inner_text()
+    first.locator(".bed-mixed").get_by_text("mixes plants").wait_for()
     assert not first.locator(".water-edge").is_visible()
     first.get_by_text("Water need").click()
     first.locator(".block[data-plant=Lettuce][data-row='2']").wait_for()
@@ -556,7 +558,7 @@ def test_several_beds(address, browser):
     # Remove it, put it back as it was, and reload
     second.get_by_role("button", name="Remove").click()
     says("1 bed, 12 squares, 9 free.")
-    assert "lists it with a count of 0" in page.locator("#beds-said").inner_text()
+    page.locator("#beds-said").get_by_text("lists it with a count of 0").wait_for()
     assert first.locator(".bed-rows li").count() == 3
     page.get_by_role("button", name="Undo").click()
     says("2 beds, 36 squares, 30 free, 1 path square.")
@@ -624,7 +626,6 @@ def test_undoing_a_removed_bed(address, browser):
 
     # The name is shown as it is when a plant asks which bed
     choose_plant(page, "Dahlia")
-    page.locator("#add-ask button").first.wait_for()
     assert page.locator("#add-ask button").all_inner_texts() == ["Dan$'s %PLANT%", "$$ bed"]
 
     # The starter plants move to the next bed as they were
