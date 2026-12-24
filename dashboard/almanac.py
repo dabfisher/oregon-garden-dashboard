@@ -182,10 +182,10 @@ def no_fall_freeze(city, years, without):
 def frost_sentence(frost, today):
     """frost is what helpers.frost gives, with the city's name first."""
     city, safe, fall, years, without = frost
-    if fall is None and today >= safe:
+    if fall is None and today >= safe and today.month < 12:
         few = no_fall_freeze(city, years, without)
         return (few if today.month > 8 else f"Spring frost has usually passed. {few}"), True
-    if today < safe or today >= fall:
+    if today < safe or fall is None or today >= fall:
         return f"Frost stays likely until about {long_day(safe)}.", True
     return f"Spring frost has usually passed, and the first fall freeze averages {long_day(fall)}.", True
 
