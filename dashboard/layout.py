@@ -255,7 +255,7 @@ def planner_page(plan, spaces, replaced, can_save):
                 ], className="note"),
             ], className="lead with-note"),
             html.Section([
-                html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")]),
+                html.Div([html.Div(id="bed"), html.P(id="bed-left-out", className="caption over")], id="bed-side", className="bed-side"),
                 html.Div([
                     html.H2("In this bed"),
                     html.Ol([bed_row(name, bed["counts"].get(name, spaces[name]["start"])) for name in shown], id="bed-rows", className="bed-rows"),

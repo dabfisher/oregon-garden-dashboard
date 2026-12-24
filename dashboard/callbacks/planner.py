@@ -102,6 +102,7 @@ clientside_callback(
     Output("bed-rows", "className"),
     Output("bed-trellis", "children"),
     Output("starter-note", "children"),
+    Output("bed-side", "style"),
     Input("bed-store", "data"),
     Input("selected-plants-store", "data"),
     State("is-phone", "data"),
@@ -128,6 +129,8 @@ def draw_bed(bed, picked, is_phone):
         "bed-rows numbered" if numbered else "bed-rows",
         support_sentence(plan, spaces, bed["mode"]),
         "" if picked else STARTER_NOTE,
+        # About how tall the drawing is with its captions, so a deep bed can stay in view: see .bed-side
+        {"--tall": f"{math.ceil(width * square_size(width, length)) + 130}px"},
     )
 
 
@@ -205,6 +208,11 @@ def left_out_sentence(left_out):
     return " ".join(f"Didn't fit ({reason}): {', '.join(plants)}." for reason, plants in reasons.items())
 
 
+def square_size(width, length):
+    """The most pixels a square takes on the screen."""
+    return min(90, 720 / length, 900 / width)
+
+
 def draw(plan, width, length, names, is_phone):
     """(the drawing, whether it uses numbers). A name that won't fit in its block
     becomes the plant's number in the list. A square of several plants says how many."""
@@ -250,7 +258,7 @@ def draw(plan, width, length, names, is_phone):
     for b in plan["blocks"]:
         in_bed[b["name"]] = in_bed.get(b["name"], 0) + b["plants"]
     summary = ", ".join(amount(n, name) for name, n in in_bed.items()) or "nothing planted"
-    size = {"maxWidth": f"{math.floor(length * min(90, 720 / length, 900 / width))}px"}
+    size = {"maxWidth": f"{math.floor(length * square_size(width, length))}px"}
     drawing = [
         html.Div([html.Span("North, with a trellis" if trellis else "North", className="north"), html.Span(f"{length} ft")], className="bed-edge", style=size),
         html.Div(free + blocks, className="bed-grid" + (" small" if square < 24 else ""), role="img",

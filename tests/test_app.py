@@ -335,7 +335,7 @@ def test_blocked_storage_is_admitted(client):
 # ── Planner ───────────────────────────────────────────────────────────────────
 def draw(picked=(), width=4, length=8, counts=None, is_phone=False, mode="out"):
     from dashboard.callbacks.planner import draw_bed
-    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters"]
+    keys = ["squares", "fit", "class", "bed", "left_out", "free", "rows_class", "trellis", "starters", "style"]
     result = dict(zip(keys, draw_bed({"width": width, "length": length, "mode": mode, "counts": counts or {}},
                                      list(picked), is_phone)))
     return {**result, "bed": [part.to_plotly_json() for part in result["bed"]]}
@@ -410,6 +410,12 @@ def test_free_standing_lifts_the_trellis_limit(client):
 ])
 def test_grow_up_says_which_limit_was_reached(client, picked, width, length, counts, fit):
     assert draw(picked, width, length, counts, mode="up")["fit"] == fit
+
+
+def test_the_bed_stays_beside_a_long_list(client):
+    """tests/test_phone.py scrolls a real page. This is the height it works from."""
+    assert draw()["style"] == {"--tall": "490px"}
+    assert draw(width=20, length=20)["style"] == {"--tall": "850px"}
 
 
 def test_corn_starts_as_a_block(client):

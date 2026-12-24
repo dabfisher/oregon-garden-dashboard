@@ -226,6 +226,12 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .about .steps li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 24px; max-width: none; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule-light); }
 .intro { font-size: 24px; margin-top: 28px; }
 
+/* A long list of plants scrolls past the bed, which stays in view. One taller than the
+   window rests on its bottom edge instead, or its south rows would never be seen. */
+@media (min-width: 1041px) {
+    .bed-side { position: sticky; top: min(24px, calc(100vh - var(--tall, 0px))); }
+}
+
 /* Tablets: ten days don't fit beside the rain bars */
 @media (max-width: 1040px) {
     .masthead-date { width: 100%; } /* or the theme runs out of room beside the tabs */
