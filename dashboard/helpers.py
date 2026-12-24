@@ -34,12 +34,12 @@ def week_rain(con, city, monday):
 
 
 def rain_weeks(con, city, today):
-    """[(Monday, inches, irrigation status), ...]: up to five full weeks, ending with
+    """[(Monday, inches, irrigation status), ...]: the last five full weeks, ending with
     this one. The briefing and the rain chart both use these, so they always agree.
 
     Only full weeks: a part week always looks dry, so it would say "water" whatever
-    the weather. This week counts, because the forecast completes it. The forecast
-    keeps 30 past days, so from Thursday to Sunday only four weeks are full.
+    the weather. This week counts, because the forecast completes it. The ingest
+    pulls 34 past days so there are always five; an old saved forecast can have fewer.
     The start date keeps an old saved forecast from posing as recent weeks."""
     monday = today - timedelta(days=today.weekday())
     return con.execute("""

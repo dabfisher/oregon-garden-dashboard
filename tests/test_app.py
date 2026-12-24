@@ -795,7 +795,7 @@ def test_partly_old_forecast_gives_no_rain_total(client, monkeypatch):
 
 def test_briefing_and_rain_chart_cover_the_same_weeks(client, monkeypatch, tmp_path):
     """The briefing once counted days the chart left out. Each pretend day gets the
-    forecast it would have: 30 past days and 10 to come."""
+    forecast it would have, going by the ingest script. Always five weeks, whatever the day."""
     import shutil
     import duckdb
     from dashboard import helpers
@@ -804,36 +804,34 @@ def test_briefing_and_rain_chart_cover_the_same_weeks(client, monkeypatch, tmp_p
     shutil.copy("data/weather.db", db)
     monkeypatch.setattr(helpers, "get_con", lambda: duckdb.connect(db))
     wednesday = next(d for d in (date(THIS_YEAR, 12, 1) + timedelta(days=n) for n in range(7)) if d.weekday() == 2)
-    # Wednesday, Thursday (the oldest week drops out), Sunday, and Monday (a new week)
-    for today, count, first in [(wednesday, 5, -30), (wednesday + timedelta(days=1), 4, -24),
-                                (wednesday + timedelta(days=4), 4, -27), (wednesday + timedelta(days=5), 5, -28)]:
+    past = int(re.search(r"past_days=(\d+)", (ROOT / "scripts" / "ingest_forecast.py").read_text(encoding="utf-8"))[1])
+    # Wednesday to the next Tuesday, so the window rolls over on the Monday
+    for today in [wednesday + timedelta(days=n) for n in range(7)]:
         con = duckdb.connect(db)
         con.execute("DELETE FROM six_weeks_weather")
         con.execute("DELETE FROM irrigation_tracker")
         # A different amount each day, so a day too many or too few changes the total
         con.execute("""INSERT INTO six_weeks_weather BY NAME
             SELECT 'Portland' AS city, ?::DATE + n::INTEGER AS date, 50 AS temp_max, 40 AS temp_min,
-                   0.1 + 0.013 * (n + 30) AS precipitation FROM range(-30, 10) t(n)""", [today])
+                   0.1 + 0.013 * (n + 40) AS precipitation FROM range(?, 10) t(n)""", [today, -past])
         con.execute("""INSERT INTO irrigation_tracker BY NAME
             SELECT city, DATE_TRUNC('week', date) AS week_start, SUM(precipitation) AS total_rainfall,
                    'No irrigation needed' AS irrigation_status FROM six_weeks_weather GROUP BY ALL""")
         con.close()
         pretend(monkeypatch, today)
         monday = today - timedelta(days=today.weekday())
-        start = monday - timedelta(weeks=count - 1)
-        assert start == today + timedelta(days=first)
-        days = [n for n in range(-30, 10) if start <= today + timedelta(days=n) < monday + timedelta(days=7)]
-        total = sum(0.1 + 0.013 * (n + 30) for n in days)
+        start = monday - timedelta(weeks=4)
+        days = [n for n in range(-past, 10) if start <= today + timedelta(days=n) < monday + timedelta(days=7)]
+        total = sum(0.1 + 0.013 * (n + 40) for n in days)
 
-        word = {4: "four", 5: "five"}[count]
         briefing = text_of(run_callbacks(client, "Portland", [], only="briefing.children")["briefing.children"])
-        assert f"{total:.1f} inches of rain in the {word} weeks since {start:%B} {start.day}" in briefing, today
+        assert f"{total:.1f} inches of rain in the five weeks since {start:%B} {start.day}" in briefing, today
         title, _, bars, labels = run_callbacks(client, "Portland", [], only="rain.children")["rain.children"]
-        assert text_of(title) == f"Rain, last {word} weeks"
+        assert text_of(title) == "Rain, last five weeks"
         starts = [text_of(label["props"]["children"][0]) for label in labels["props"]["children"]]
-        assert starts == [short_day(start + timedelta(weeks=n)) for n in range(count)]
+        assert starts == [short_day(start + timedelta(weeks=n)) for n in range(5)]
         inches = [float(text_of(bar["props"]["children"][0])) for bar in bars["props"]["children"][1:]]
-        assert abs(sum(inches) - total) <= 0.05 * count + 0.001  # each bar is rounded
+        assert abs(sum(inches) - total) <= 0.251  # each bar is rounded
 
 
 # ── Sun and soil ──────────────────────────────────────────────────────────────

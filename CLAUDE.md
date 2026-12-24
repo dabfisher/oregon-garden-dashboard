@@ -30,7 +30,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 **Tests:** `pip install -r requirements-dev.txt` and `python -m playwright install firefox webkit` (once), then `python scripts/model.py`, then `pytest`. GitHub Actions runs the same steps on every push and pull request.
 
 ## Folder map
-- `scripts/ingest_forecast.py`: Open-Meteo, 30 past days + 10 forecast days. Also rebuilds the weather and irrigation tables.
+- `scripts/ingest_forecast.py`: Open-Meteo, 34 past days (five full weeks of rain, even on a Sunday) + 10 forecast days. Also rebuilds the weather and irrigation tables.
 - `scripts/ingest_historical.py`: Open-Meteo archive since 1940. Slow; rarely needed.
 - `scripts/ingest_sun.py`: SunriseSunset.io, current year. Slow; rarely needed.
 - `scripts/model.py`: all DuckDB models.

@@ -15,9 +15,9 @@
 
 **Freeze note:** the safe date and the fall average use the last 30 years. The spring average uses 10, because `model.py` has no 30-year one, and the note says so. The briefing and the year band now use the 30-year fall date too. In Astoria, 14 of 30 falls had no freeze by December 31; the model counts those as December 31.
 
-**Rain:** the briefing and the chart now read the same weeks, up to five full ones ending with this one.
+**Rain:** the briefing and the chart now read the same five full weeks, ending with this one. The ingest pulls 34 past days instead of 30 so there are always five (Danny approved the ingest change).
 
-**Decision needed:** always show five weeks? The forecast keeps 30 past days, so Thursday to Sunday only four are full. (a) Change `past_days` to 34 in `ingest_forecast.py` (pick; the ingest was off limits in this pull request). (b) Leave it at four or five.
+**Decision needed:** none.
 
 **Risks:** a link made between the spacing change and this one, growing out with its own counts, looks the same as an old one, so its counts are reset too. 76 of 284 spacings are estimates. No gardener has reviewed the spacing or the planting rules.
 
