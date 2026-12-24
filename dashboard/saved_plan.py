@@ -35,7 +35,7 @@ def clean(saved, cities, plant_ids):
         "bed": {
             "width": whole(bed.get("width"), 1, MAX_WIDTH) or 4,
             "length": whole(bed.get("length"), 1, MAX_LENGTH) or 8,
-            "mode": "up" if bed.get("mode") == "up" else "out",
+            "mode": bed["mode"] if bed.get("mode") in ("up", "free") else "out",
             # The browser leaves out a count that is still the plant's starting one
             "counts": {name: n for name, n in counts.items() if n is not None},
         },
@@ -56,8 +56,8 @@ def to_link(plan, plant_ids):
         parts.append(f"plants={','.join(str(i) for i in sorted(plant_ids[p] for p in plan['plants']))}")
     bed = plan["bed"]
     parts.append(f"bed={bed['width']}x{bed['length']}")
-    if bed["mode"] == "up":
-        parts.append("grow=up")
+    if bed["mode"] != "out":
+        parts.append(f"grow={bed['mode']}")
     shown = plants_shown(plan["plants"])
     counts = sorted((plant_ids[p], n) for p, n in bed["counts"].items() if p in shown)
     if counts:

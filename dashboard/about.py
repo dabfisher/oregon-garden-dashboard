@@ -34,7 +34,7 @@ BODY = f"""
 <section>
 <h2>The planner</h2>
 <p><a href="/planner">The Planner tab</a> draws a bed in squares, one foot on each side, and tells you whether your plants fit. A square holds several small plants, such as 16 carrots, and a big plant takes several squares. Part of a square counts as a whole one.</p>
-<p>It has two modes. <strong>Grow out</strong> gives each plant the room it needs with no support, so vines sprawl. <strong>Grow up</strong> puts climbers such as cucumbers, pole beans and staked tomatoes on a trellis along the north edge, where they take less room and shade the rest less. Everything else keeps the same spacing. When the trellis is full, the page says so.</p>
+<p>It has three modes. <strong>Grow out</strong> gives each plant the room it needs with no support, so vines sprawl. <strong>Grow up, on a trellis</strong> puts climbers such as cucumbers, pole beans and tomatoes along the north edge, where they take less room and shade the rest less. When the trellis is full, the page says so. <strong>Grow up, free-standing</strong> gives them the same tight spacing on their own stakes or cages, anywhere in the bed. Everything else keeps the same spacing.</p>
 <p>The spacing comes from university Extension charts and guides where I could find one, and from the plant's size where I couldn't. <a href="{SPACING}">The spacing notes</a> list every source and the numbers I trust least. The drawing is one layout that works, not the only one.</p>
 </section>
 

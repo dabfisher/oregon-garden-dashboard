@@ -240,7 +240,7 @@ def test_link_is_short_and_readable():
     assert "&bed=4x8&grow=up&n=" in to_link(plan, PLANT_IDS)
 
 
-@pytest.mark.parametrize("plants, mode", [([], "out"), (["Tomato"], "up"), (sorted(PLANT_IDS), "up")])
+@pytest.mark.parametrize("plants, mode", [([], "out"), (["Tomato"], "up"), (sorted(PLANT_IDS), "free")])
 @pytest.mark.parametrize("city", CITIES)
 def test_link_brings_the_plan_back(client, city, plants, mode):
     from dashboard.saved_plan import to_link
@@ -318,7 +318,7 @@ def test_planner_says_what_fits(client, picked, width, length, counts, fit, fits
     assert bool(bed["left_out"]) != fits
 
 
-@pytest.mark.parametrize("mode, free", [("out", 1), ("up", 7)])
+@pytest.mark.parametrize("mode, free", [("out", 1), ("up", 7), ("free", 7)])
 def test_the_starter_plants_fit_the_starter_bed(client, mode, free):
     """The first thing a newcomer sees should be a bed that works."""
     drawn = draw(mode=mode)
@@ -335,6 +335,15 @@ def test_grow_up_puts_climbers_on_a_trellis(client):
     assert draw(["Lettuce"], mode="up")["trellis"] == "Nothing in this bed is on a trellis."
     full = draw(["Tomato"], 4, 4, {"Tomato": 6}, mode="up")
     assert full["fit"] == "The trellis is full, with no room for tomato. 12 squares are free in the rest of the bed."
+
+
+def test_free_standing_lifts_the_trellis_limit(client):
+    counts = {"Tomato": 10}
+    up, free = draw(["Tomato"], counts=counts, mode="up"), draw(["Tomato"], counts=counts, mode="free")
+    assert "The trellis is full" in up["fit"]
+    assert free["fit"] == "Your picks fit, with 22 squares free."
+    assert "stakes, cages or poles: tomato." in free["trellis"] and "trellis" not in str(free["bed"])
+    assert "needs a stake" in draw(["Lettuce"], mode="free")["trellis"]
 
 
 @pytest.mark.parametrize("picked, width, length, counts, fit", [

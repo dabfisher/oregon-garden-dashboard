@@ -118,21 +118,22 @@ A wrong count copied from a chart can still slip through unless it's one of the 
 
 # Grow up: review
 
-Pull request 2 of 3, 2026-12-23. The planner now uses the sourced spacing, and "Grow up" puts climbers on a trellis.
+Pull request 2 of 3, 2026-12-23. The planner now uses the sourced spacing, and "Grow up" puts climbers on a trellis, or on their own stakes and cages.
 
 | | Desktop | Phone |
 |---|---|---|
 | Starter plants, Grow out | [picture](images/grow-up/out-desktop.png) | [picture](images/grow-up/out-phone.png) |
 | Starter plants, Grow up | [picture](images/grow-up/up-desktop.png) | [picture](images/grow-up/up-phone.png) |
 | Vines, Grow out | [picture](images/grow-up/vines-out-desktop.png) | [picture](images/grow-up/vines-out-phone.png) |
-| The same plants, Grow up | [picture](images/grow-up/vines-up-desktop.png) | [picture](images/grow-up/vines-up-phone.png) |
+| The same plants, on a trellis | [picture](images/grow-up/vines-up-desktop.png) | [picture](images/grow-up/vines-up-phone.png) |
+| Free-standing, with 10 tomatoes | [picture](images/grow-up/free-desktop.png) | [picture](images/grow-up/free-phone.png) |
 
 ## Check it in 5 minutes
 1. Run the app and open `/planner`. The 20 starter plants fit, with 1 square free. Before, they were over by 15.
-2. Click "Grow up". Cucumber, tomato and pea move to the north row under a green line, and 7 squares are free. The counts don't change.
+2. Click "Grow up: on a trellis". Cucumber, tomato and pea move to the north row under a green line, and 7 squares are free. The counts don't change.
 3. Change carrots to 40. They take 3 squares, marked 16, 16 and 8.
-4. Set carrots back to 16 and tomato to 10. The page says the trellis is full.
-5. Reload: the mode is still "Grow up". Copy the link and open it in a private window: the same bed appears.
+4. Set carrots back to 16 and tomato to 10. The page says the trellis is full. Click "Grow up: free-standing": all 10 fit, and the green line goes.
+5. Reload: the mode is still "Grow up: free-standing". Copy the link and open it in a private window: the same bed appears.
 
 ## How it works
 - **A count is now plants, not squares.** Each plant starts with enough to fill its space once, such as 16 carrots or 1 tomato.
@@ -141,7 +142,7 @@ Pull request 2 of 3, 2026-12-23. The planner now uses the sourced spacing, and "
 - **On a trellis, a plant takes one row only.** The trellis is as long as the bed, and extra climbers are left out and named.
 
 ## Not sure about
-- **Tomatoes share the trellis,** though many people stake them anywhere. That keeps tall plants north, but limits a 4 by 8 bed to 8.
+- **Free-standing applies to every climber in the bed.** You can't put cucumbers on the trellis and stake the tomatoes in the same plan.
 - **Sweet corn starts as one square of 4.** It pollinates better in a bigger block, and the planner doesn't say so.
 - **On a phone, small squares show a number and not the count.** The list below has it.
 - **The CSV export's "Sq Ft"** now uses the new spacing too: one plant's space, grown out, before rounding up to whole squares.
