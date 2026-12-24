@@ -40,6 +40,18 @@ def test_index_lists_every_guide_once():
     assert "There's no guide at that address" in words(layout.guides_page(missing=True))
 
 
+def test_twenty_guides_at_most():
+    """A new guide takes a planned one's place, so its title comes off the planned list."""
+    later = shelf.planned()
+    assert len(GUIDES) + len(later) <= shelf.MOST
+    assert {group for group, _ in later} <= set(shelf.GROUPS)
+    titles = [title for _, title in later]
+    assert len(set(titles)) == len(titles) and not {g["title"] for g in GUIDES} & set(titles)
+    page = layout.guides_page()
+    assert all(title in words(page) for title in titles)
+    assert not any(f"A(children='{title}'" in str(page) for title in titles), "a planned guide is not a link"
+
+
 def test_links_between_pages_work():
     here = {"/", "/planner", "/guides", "/about", "/#rain", *(f"/guides/{g['slug']}" for g in GUIDES)}
     for guide in GUIDES:

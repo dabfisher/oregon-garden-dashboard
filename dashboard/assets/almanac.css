@@ -245,7 +245,7 @@ body .dash-dropdown-option[aria-selected="true"], body .dash-dropdown-option:has
 .guide-text strong { font-weight: 500; }
 .guide-text table { width: 100%; margin-top: 16px; border-collapse: collapse; border-top: 1px solid var(--ink); font: 14px/1.45 var(--sans); }
 .guide-text th, .guide-text td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule-light); text-align: left; vertical-align: top; }
-.guide-text th, .guide-text td:first-child { font-weight: 600; }
+.guide-text th, .guide-text td strong { font-weight: 600; }
 .guide-text blockquote { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule); font: 13px/1.55 var(--sans); color: var(--muted); }
 .guide-text blockquote p { margin: 0; }
 .guide-text blockquote p + p { margin-top: 10px; }

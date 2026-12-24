@@ -37,6 +37,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `scripts/check_spacing.py`: checks `data/plant_spacing.csv` and prints a summary.
 - `dashboard/theme.py`: colors, fonts and shared chart style. `assets/almanac.css`: all the styles. `page.py`: the HTML shell, and the script that sets light or dark before anything is drawn. `layout.py`: what's on each tab. `about.py`: the "How this works" page at `/about`. `helpers.py`: database connection and time formatting.
 - `dashboard/saved_plan.py`: checks the saved city, plants and bed, and reads and writes shared links. Raise its `VERSION` when what's saved changes meaning. No Dash code. The browser keeps the plan in local storage under `garden-plan`.
+- `content/guides/`: the guides, in Markdown, and `planned.txt`. `dashboard/guides.py` reads them. No Dash code.
 - `dashboard/planner.py`: lays plants out in a bed of 1-foot squares, from the counts in `plant_spacing`. No Dash code.
 - `dashboard/planting_status.py`: works out each plant's status for a given day. `dashboard/almanac.py`: turns statuses and dates into the page's sentences and lists. No Dash code in either.
 - `dashboard/callbacks/`: one file per part of the page: `open_page.py` (builds the open tab, and saves), `briefing.py`, `six_weeks.py`, `year.py`, `plants.py`, `weather.py`, `sun_soil.py`, `planner.py`, `theme.py` (recolors the charts). `app.py` must import each one, or its callbacks don't run.
@@ -46,6 +47,7 @@ python dashboard/app.py             # http://127.0.0.1:8050
 - `tests/test_cities.py`: checks on `data/cities.csv`.
 - `tests/test_app.py`: the page loads and every callback works for every city, on desktop and phone, and the design rules below hold. No network.
 - `tests/test_phone.py`: opens each tab 375px wide in Chromium (the installed Chrome or Edge), Firefox and WebKit (Safari's engine); nothing may scroll sideways or be under 12px. Also checks that a plan is saved, comes back, and reaches a second open tab, and that the bed stays in view on a desktop. It isn't a real phone.
+- `tests/test_guides.py`: every guide renders, is in the index, and has sources and a date; 20 guides at most.
 - `tests/test_planner.py`: the bed layout for made-up plants and beds.
 - `tests/test_planting_status.py`: the "what to plant" status for made-up plants and dates.
 - `tests/test_ingest.py`: partial pulls are rejected. Uses fake API replies, no network.
@@ -65,6 +67,11 @@ The page should read like a good garden almanac: calm, exact, and the answer fir
 - **Charts:** no gridlines or legends; label the line itself. If plain HTML can show it (bars, rulers, numbers), don't use a chart.
 - **Layout:** 720px reading column in a 1120px page, with a margin column for "why" notes. One column below 768px, with no sideways scroll.
 - **Words:** plain sentences. Say so when there's nothing to do or no data; never leave a blank.
+
+## Guides
+- One Markdown file in `content/guides/` is one guide, and the index builds itself. `dashboard/guides.py` explains the format. Titles still to be written are in `planned.txt`.
+- **20 guides at most, finished and planned together.** A new guide replaces a planned one; the list doesn't grow.
+- 600 to 900 words, the short answer first. OSU Extension first, then other universities. Read every page you cite, list it under Sources, and set the `checked` date. No number or claim without a source; if sources disagree, say so.
 
 ## Conventions
 - Small commits with `feat:`, `fix:`, `docs:` or `chore:` prefixes.
