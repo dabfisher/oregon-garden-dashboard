@@ -55,7 +55,7 @@ BODY = f"""
 <ul>
 <li>No gardener or Extension expert has reviewed the rules. Treat the dates as a starting point.</li>
 <li>Astoria is the weakest city. The rules find no good window for some crops that OSU says can grow on the coast, such as most tomatoes. Those are marked "Marginal".</li>
-<li>In Kuna, lettuce and 17 other cool-weather crops get only a fall window, because the rules say summer heat arrives too soon. University of Idaho Extension plants lettuce in spring too, from mid-April to mid-May.</li>
+<li>In Kuna, most lettuce and 13 other cool-weather crops get only a fall window, because the rules say summer heat arrives too soon. University of Idaho Extension plants lettuce in spring too, from mid-April to mid-May. Looseleaf lettuce is the one kind that gets a spring window here.</li>
 <li>Some last planting dates run later than OSU's. Portland carrots and onions are the clearest cases.</li>
 <li>Your garden isn't the weather model. A frost pocket, a slope or a south wall can shift dates by a week or more.</li>
 <li>The planner only looks at space and height, and about a quarter of its spacing numbers are my estimates. It doesn't know which plants grow well together, or whether two could share a spot at different times of year.</li>

@@ -186,8 +186,11 @@ def test_soil_line_stays_in_the_year_chart(client, city):
     assert len(heights) > 70 and min(heights) > 1 and max(heights) < 99
 
 
-def test_nothing_says_kuna_is_in_oregon(client):
-    """The site's name stays "Oregon", and so do the credits. Nothing else on Kuna's page may."""
+def test_nothing_says_kuna_is_in_oregon(client, monkeypatch):
+    """The site's name stays "Oregon", and so do the credits. Nothing else on Kuna's page may.
+    In January, when Oregon's cities say that winter rain waters the beds."""
+    pretend(monkeypatch, date(THIS_YEAR, 1, 15))
+    assert "Winter rain covers it" in text_of(run_callbacks(client, "Bend", [], only="six-weeks.children")["six-weeks.children"])
     results = run_callbacks(client, "Kuna", [])
     for part, value in results.items():
         if part != "page.children":

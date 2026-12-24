@@ -109,7 +109,7 @@ A window under 7 days is dropped. A plant with none left shows one of two messag
 - **Medford (1):** Luffa
 - **Kuna:** none. Its summers are long and hot enough for every warm crop on the list.
 
-Some long or heat-sensitive crops, such as endive, have only a fall window in Bend, Hood River or Medford. In Kuna that happens to 18 crops, lettuce among them (see the spot check).
+Some long or heat-sensitive crops, such as endive, have only a fall window in Bend, Hood River or Medford. In Kuna that happens to 18 crops, most lettuce among them (see the spot check).
 
 ## Spot check
 OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 days earlier and later). Bend uses the Central Oregon calendar.
@@ -155,7 +155,7 @@ OSU regions: Portland and Medford use "western valleys" (Medford can run 7-10 da
 **Biggest mismatch overall, outside the 24 rows: tomatoes in Astoria.** We find no workable window; OSU lists May to June for the coast. The page says "Marginal" (rule 8). Our soil data only reaches 57.5°F there on June 18, too late for a 75-day tomato. OSU also says coastal air and soil may be too cool for warm crops, so varieties and protection matter. Cherry Tomato does get a window.
 
 ### Helvetia and Kuna (added 2026-12-24)
-Helvetia is compared with OSU's "western valleys, Portland to Roseburg", as Portland is. Kuna is compared with BUL 965's zone 7 column: the USDA map puts its ZIP code, 83634, in zone 7a. BUL 965 says its dates can be off by 1 to 3 weeks either way. It covers spring only.
+Helvetia is compared with OSU's "western valleys, Portland to Roseburg", as Portland is. Kuna is compared with BUL 965's zone 7 column: the USDA map puts its ZIP code, 83634, in zone 7a. BUL 965 says its dates can be off by 1 to 3 weeks either way. Its dates cover spring only, but it says cool-season crops can be planted again in fall.
 
 | Plant | City | Now | Extension guide | Match |
 |---|---|---|---|---|
@@ -168,12 +168,12 @@ Helvetia is compared with OSU's "western valleys, Portland to Roseburg", as Port
 | Tomato | Kuna | May 4 to Jul 17 | May 8 to 29 | Start close, **end late** (a) |
 | Pepper | Kuna | May 11 to Jul 1 | May 15 to Jun 5 | Start close, **end late** (a) |
 | Lettuce | Kuna | Jul 30 to Aug 25 only | Apr 17 to May 15, as transplants; a second planting in fall | **Badly off: no spring window** (i) |
-| Pea | Kuna | Mar 30 to Apr 19; Jul 13 to Aug 15 | Mar 20 to Apr 10 | Spring close, **extra fall window** (d) |
+| Pea | Kuna | Mar 30 to Apr 19; Jul 13 to Aug 15 | Mar 20 to Apr 10; again in fall, no dates | Close |
 | Garlic | Kuna | Oct 17 to Nov 18 | "In fall", no dates | Agrees |
 | Onion | Kuna | Apr 5 to Jul 6 | Apr 3 to 24 | Start close, **ends 10 weeks late** (h) |
 
 - **(h)** Onions need long spring days to make bulbs, and our rules only count days to maturity. The same is true in every city.
-- **(i)** **The worst mismatch in Kuna.** Our lettuce needs to mature before average highs pass 75°F, and Kuna passes that on May 31. That leaves April 5 to 11 to sow it, and rule 8 drops a window under 7 days. The Idaho handbook sows lettuce 3 to 4 weeks before the last frost and tells gardeners to pick heat-resistant varieties. It hits 18 crops: five kinds of lettuce, endive, escarole, frisee, radicchio, mache, cauliflower, Napa cabbage, Imperator carrot, two fall radishes and three flowers. OSU's own column for the Snake River valley, just across the border, also plants lettuce in spring (Feb to Apr). **The rule hasn't been changed**; "How this works" says so.
+- **(i)** **The worst mismatch in Kuna.** Our lettuce needs to mature before average highs pass 75°F, and Kuna passes that on May 31. That leaves April 5 to 11 to sow it. Rule 8 needs the last day to be at least 7 days after the first, and here it's 6. The Idaho handbook sows lettuce 3 to 4 weeks before the last frost and tells gardeners to pick heat-resistant varieties. The rule leaves 18 crops with only a fall window: five of our six kinds of lettuce, endive, escarole, frisee, radicchio, mache, cauliflower, Napa cabbage, Imperator carrot, two fall radishes and three flowers. Looseleaf Lettuce grows faster, so it does get a spring window, April 5 to 16. OSU's own column for the Snake River valley, just across the border, also plants lettuce in spring (Feb to Apr). **The rule hasn't been changed**; "How this works" says so.
 
 ## Missing data
 Columns that would replace a guess:
