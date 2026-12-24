@@ -110,7 +110,7 @@ def test_five_zucchini_fit_if_one_is_turned():
 
 def test_nothing_in_the_bed():
     for plants in ([], [(TOMATO, 0)]):
-        assert bed(4, 8, *plants) == {"blocks": [], "left_out": [], "free": 32, "over": 0, "loose": []}
+        assert bed(4, 8, *plants) == {"blocks": [], "left_out": [], "free": 32, "over": 0, "loose": [], "grouped": True}
 
 
 def test_one_square_bed():
