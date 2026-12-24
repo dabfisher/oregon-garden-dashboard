@@ -1,0 +1,285 @@
+plant_id,water_need,source,source_url,confidence,notes
+1,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: tolerates drought once it has had water early in the season. UMass still counts 24 inches a season.
+2,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,1 to 2 inches a week. Too much or too little drops flowers.
+3,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: squash and melons have deep roots and tolerate drought after early watering.
+4,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+5,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,"OSU: beans are adapted to drought. Utah State still gives 1 to 1.5 inches a week, most of all in flower."
+6,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A corn. OSU says sweet corn has shallow roots and needs frequent watering.
+7,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: regular water.
+8,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+9,high,"UMass Extension, Irrigating vegetable crops",https://www.umass.edu/agriculture-food-environment/vegetable/fact-sheets/irrigating-vegetable-crops,sourced,"UMass: shallow roots, so it does best with frequent watering all season."
+10,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,"OSU: shallow roots, so it needs frequent watering."
+11,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+12,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"Regular watering, but only half an inch to an inch a week."
+13,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+14,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+15,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+16,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+17,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+18,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 1.5 inches a week from spring, and little or none in fall and winter."
+19,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,Utah State: shallow roots and sensitive to drought. Keep the soil evenly moist.
+20,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+21,low,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,Utah State calls it quite drought tolerant.
+22,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: squash and melons have deep roots and tolerate drought after early watering.
+23,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+24,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+25,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,1 to 1.5 inches a week. UC says it doesn't like to dry out; Utah State says it needs little once established.
+26,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: doesn't like to dry out.
+27,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: regular water.
+28,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: low water. Let it dry out between waterings.
+29,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: low water. Let it dry out between waterings.
+30,medium,OSU Extension EC 1307,https://extension.oregonstate.edu/catalog/ec-1307-growing-strawberries-your-home-garden,sourced,OSU: 1 to 1.5 inches a week.
+31,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"A type of tomato, which OSU says tolerates drought after early watering."
+32,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"A type of tomato, which OSU says tolerates drought after early watering."
+33,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"A type of tomato, which OSU says tolerates drought after early watering."
+34,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,1 to 2 inches a week. Too much or too little drops flowers.
+35,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A pepper: 1 to 2 inches a week, kept steady."
+36,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A pepper: 1 to 2 inches a week, kept steady."
+37,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A pepper: 1 to 2 inches a week, kept steady."
+38,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A pepper: 1 to 2 inches a week, kept steady."
+39,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A pepper: 1 to 2 inches a week, kept steady."
+40,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: squash and melons have deep roots and tolerate drought after early watering.
+41,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+42,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+43,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+44,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+45,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+46,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A squash. OSU says squash has deep roots and tolerates drought after early watering.
+47,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+48,low,,,estimated,"OSU names it beside the black-eyed pea, but isn't clear that it means water."
+49,medium,,,estimated,A warm-season crop with ordinary needs.
+50,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A bean. OSU says beans are adapted to drought.
+51,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,"OSU: beans are adapted to drought. Utah State still gives 1 to 1.5 inches a week, most of all in flower."
+52,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,"OSU: beans are adapted to drought. Utah State still gives 1 to 1.5 inches a week, most of all in flower."
+53,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A pea. OSU says peas aren't drought-resistant.
+54,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A pea. OSU says peas aren't drought-resistant.
+55,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A pea. OSU says peas aren't drought-resistant.
+56,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+57,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+58,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+59,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+60,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+61,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+62,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+63,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+64,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"1 to 2 inches a week, kept steady."
+65,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"The same species as celery, which Utah State says can't take any water stress."
+66,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"Utah State: a small, shallow root system, and any stress makes the stalks stringy."
+67,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: moderate water.
+68,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"Utah State: shallow roots, so regular water is critical."
+69,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,An onion. Utah State says onions have shallow roots and are sensitive to drought.
+70,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,An onion. Utah State says onions have shallow roots and are sensitive to drought.
+71,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it moderate water use.
+72,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: low water. Let it dry out between waterings.
+73,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: low water. Let it dry out between waterings.
+74,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: doesn't like to dry out.
+75,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: doesn't like to dry out.
+76,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: low water. Let it dry out between waterings.
+77,high,,,estimated,Wilts or bolts quickly in dry soil.
+78,high,Missouri Extension G6470,https://extension.missouri.edu/publications/g6470,sourced,Missouri: thrives in fairly moist soil.
+79,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: low water. Let it dry out between waterings.
+80,medium,,,estimated,An herb with ordinary needs.
+81,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,On Colorado State's list of plants for dry gardens.
+82,medium,,,estimated,An herb with ordinary needs.
+83,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: regular water.
+84,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: moderate water.
+85,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+86,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: moderate water.
+87,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: moderate water.
+88,high,,,estimated,Wilts or bolts quickly in dry soil.
+89,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+90,low,,,estimated,A dry-climate or drought-hardy herb.
+91,medium,,,estimated,An herb with ordinary needs.
+92,medium,,,estimated,An herb with ordinary needs.
+93,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: moderate water.
+94,medium,,,estimated,An herb with ordinary needs.
+95,medium,,,estimated,An herb with ordinary needs.
+96,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,The same plant as cilantro: 1 to 1.5 inches a week.
+97,low,,,estimated,A dry-climate or drought-hardy herb.
+98,low,,,estimated,A dry-climate or drought-hardy herb.
+99,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: regular water.
+100,medium,OSU Extension EC 1306,https://extension.oregonstate.edu/catalog/ec-1306-growing-raspberries-your-home-garden,sourced,OSU: 1 to 1.5 inches a week.
+101,high,OSU Extension EC 1304,https://extension.oregonstate.edu/catalog/ec-1304-growing-blueberries-your-home-garden,sourced,"OSU: shallow roots, and 1.5 to 3 inches a week."
+102,medium,OSU Extension EC 1303,https://extension.oregonstate.edu/catalog/ec-1303-growing-blackberries-your-home-garden,sourced,OSU: 1 to 1.5 inches a week.
+103,medium,,,estimated,A berry bush with ordinary needs.
+104,medium,,,estimated,A berry bush with ordinary needs.
+105,medium,,,estimated,A berry bush with ordinary needs.
+106,medium,OSU Extension EC 1303,https://extension.oregonstate.edu/catalog/ec-1303-growing-blackberries-your-home-garden,derived,A blackberry or blackberry cross: OSU gives blackberries 1 to 1.5 inches a week.
+107,medium,OSU Extension EC 1303,https://extension.oregonstate.edu/catalog/ec-1303-growing-blackberries-your-home-garden,derived,A blackberry or blackberry cross: OSU gives blackberries 1 to 1.5 inches a week.
+108,medium,OSU Extension EC 1303,https://extension.oregonstate.edu/catalog/ec-1303-growing-blackberries-your-home-garden,derived,A blackberry or blackberry cross: OSU gives blackberries 1 to 1.5 inches a week.
+109,low,OSU Extension EC 1639,https://extension.oregonstate.edu/catalog/ec-1639-growing-table-grapes,sourced,OSU: grown without watering on clay loam in the Willamette Valley. Sandy soil needs some.
+110,low,,,estimated,A tough shrub that gets by on little once established.
+111,medium,,,estimated,A berry bush with ordinary needs.
+112,low,,,estimated,A tough shrub that gets by on little once established.
+113,medium,,,estimated,A berry bush with ordinary needs.
+114,medium,,,estimated,A berry bush with ordinary needs.
+115,medium,OSU Extension EC 1303,https://extension.oregonstate.edu/catalog/ec-1303-growing-blackberries-your-home-garden,derived,A blackberry or blackberry cross: OSU gives blackberries 1 to 1.5 inches a week.
+116,high,,,estimated,Grows in wet ground in the wild.
+117,medium,,,estimated,A berry bush with ordinary needs.
+118,high,,,estimated,Grows in wet ground in the wild.
+119,medium,,,estimated,A berry bush with ordinary needs.
+120,medium,OSU Extension EC 1307,https://extension.oregonstate.edu/catalog/ec-1307-growing-strawberries-your-home-garden,derived,A strawberry: OSU gives strawberries 1 to 1.5 inches a week.
+121,medium,OSU Extension EC 1307,https://extension.oregonstate.edu/catalog/ec-1307-growing-strawberries-your-home-garden,sourced,OSU: 1 to 1.5 inches a week.
+122,medium,OSU Extension EC 1307,https://extension.oregonstate.edu/catalog/ec-1307-growing-strawberries-your-home-garden,sourced,OSU: 1 to 1.5 inches a week.
+123,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: tolerates drought once it has had water early in the season. UMass still counts 24 inches a season.
+124,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: squash and melons have deep roots and tolerate drought after early watering.
+125,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: squash and melons have deep roots and tolerate drought after early watering.
+126,low,,,estimated,Deep roots.
+127,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: half an inch to an inch a week beyond rain.
+128,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: half an inch to an inch a week beyond rain.
+129,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State gives half an inch to an inch a week; UC lists it with herbs that need regular water.
+130,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: a quarter to half an inch a week beyond rain.
+131,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: a quarter to half an inch a week beyond rain.
+132,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: moderate water.
+133,medium,,,estimated,A garden flower with ordinary needs.
+134,medium,,,estimated,A garden flower with ordinary needs.
+135,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,derived,OSU rates the Oriental poppy low water use.
+136,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: 1 to 1.5 inches a week beyond rain. UMass calls it drought tolerant.
+137,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,derived,A small pansy: Colorado State gives pansies 1 to 1.5 inches a week beyond rain.
+138,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: 1 to 1.5 inches a week beyond rain.
+139,medium,,,estimated,A garden flower with ordinary needs.
+140,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: a quarter to half an inch a week beyond rain.
+141,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: 1 to 1.5 inches a week beyond rain.
+142,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: 1 to 1.5 inches a week beyond rain.
+143,low,"UMass Extension, Drought tolerant annuals and perennials",https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/drought-tolerant-annuals-perennials,sourced,UMass lists wax begonia as drought tolerant. Other begonias need more.
+144,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: a quarter to half an inch a week beyond rain.
+145,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: 1 to 1.5 inches a week beyond rain. UMass calls it drought tolerant.
+146,high,,,estimated,Likes damp soil and wilts without it.
+147,medium,,,estimated,A garden flower with ordinary needs.
+148,medium,,,estimated,A garden flower with ordinary needs.
+149,high,,,estimated,Likes damp soil and wilts without it.
+150,medium,,,estimated,A garden flower with ordinary needs.
+151,medium,"UMass Extension, Drought tolerant annuals and perennials",https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/drought-tolerant-annuals-perennials,sourced,"UMass calls it drought tolerant. Missouri says it wants moist soil, so it sits in between."
+152,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,On Colorado State's list of plants for dry gardens.
+153,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+154,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+155,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it moderate water use.
+156,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+157,high,"Iowa State Extension, Growing astilbe",https://yardandgarden.extension.iastate.edu/how-to/growing-astilbe-iowa,sourced,"Iowa State: must have moist soil, and the leaves brown quickly in dry soil."
+158,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it moderate water use.
+159,high,,,estimated,Likes damp soil and wilts without it.
+160,low,"UMass Extension, Drought tolerant annuals and perennials",https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/drought-tolerant-annuals-perennials,sourced,On UMass's drought tolerant list.
+161,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+162,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+163,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+164,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it moderate water use.
+165,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+166,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+167,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+168,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+169,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+170,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: regular water. UMass calls it drought tolerant.
+171,low,"UMass Extension, Drought tolerant annuals and perennials",https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/drought-tolerant-annuals-perennials,sourced,On UMass's drought tolerant list.
+172,low,"UMass Extension, Drought tolerant annuals and perennials",https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/drought-tolerant-annuals-perennials,sourced,On UMass's drought tolerant list.
+173,medium,,,estimated,A garden flower with ordinary needs.
+174,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+175,medium,,,estimated,A garden flower with ordinary needs.
+176,medium,,,estimated,A garden flower with ordinary needs.
+177,low,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,sourced,Colorado State: half an inch to an inch a week beyond rain.
+178,medium,,,estimated,A garden flower with ordinary needs.
+179,medium,,,estimated,A garden flower with ordinary needs.
+180,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+181,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it moderate water use.
+182,low,,,estimated,A bulb that rests dry in summer.
+183,low,Missouri Extension G6610,https://extension.missouri.edu/publications/g6610,sourced,"Missouri: water in fall and spring, but keep it fairly dry in summer."
+184,low,,,estimated,A bulb that rests dry in summer.
+185,low,,,estimated,A bulb that rests dry in summer.
+186,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it moderate water use.
+187,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+188,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,sourced,OSU rates it low water use.
+189,low,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,derived,A lily. OSU rates garden lilies low water use.
+190,low,,,estimated,A bulb that rests dry in summer.
+191,low,,,estimated,A bulb that rests dry in summer.
+192,medium,,,estimated,A garden flower with ordinary needs.
+193,medium,,,estimated,A garden flower with ordinary needs.
+194,medium,,,estimated,A garden flower with ordinary needs.
+195,low,,,estimated,A bulb that rests dry in summer.
+196,low,,,estimated,A bulb that rests dry in summer.
+197,low,,,estimated,A bulb that rests dry in summer.
+198,low,"UMass Extension, Drought tolerant annuals and perennials",https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/drought-tolerant-annuals-perennials,sourced,On UMass's drought tolerant list.
+199,medium,,,estimated,A garden flower with ordinary needs.
+200,low,,,estimated,A bulb that rests dry in summer.
+201,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,"OSU: shallow roots, so it needs frequent watering."
+202,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"Utah State: regular and ample water, 1.5 to 2.5 inches a week."
+203,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A corn. OSU says sweet corn has shallow roots and needs frequent watering.
+204,low,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"Once established, one deep watering every 3 weeks."
+205,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,"Utah State: shallow roots, likes moist soil and doesn't tolerate hot, dry conditions."
+206,low,,,estimated,A deep-rooted or dry-climate plant.
+207,medium,,,estimated,"Large leaves wilt in heat, but the crown survives dry spells."
+208,medium,,,estimated,A leafy green with ordinary needs.
+209,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A chicory: 1 to 2 inches a week, in evenly moist soil."
+210,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A chicory: 1 to 2 inches a week, in evenly moist soil."
+211,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A chicory: 1 to 2 inches a week, in evenly moist soil."
+212,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A chicory: 1 to 2 inches a week, in evenly moist soil."
+213,medium,,,estimated,A leafy green with ordinary needs.
+214,medium,,,estimated,A leafy green with ordinary needs.
+215,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+216,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+217,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+218,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+219,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,sourced,OSU: a cool-season crop that isn't drought-resistant.
+220,low,,,estimated,A deep-rooted or dry-climate plant.
+221,low,,,estimated,A deep-rooted or dry-climate plant.
+222,low,,,estimated,A deep-rooted or dry-climate plant.
+223,low,,,estimated,A deep-rooted or dry-climate plant.
+224,low,,,estimated,A deep-rooted or dry-climate plant.
+225,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"The same plant as borage, which UC gives moderate water."
+226,medium,"Colorado State Extension, Xeriscaping: perennials and annuals",https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/,derived,"The same plant as nasturtium: Colorado State gives half an inch to an inch a week, and UC says regular water."
+227,high,,,estimated,Wilts or bolts quickly in dry soil.
+228,high,,,estimated,Wilts or bolts quickly in dry soil.
+229,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A basil, which UC gives regular water."
+230,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A basil, which UC gives regular water."
+231,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A basil, which UC gives regular water."
+232,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A basil, which UC gives regular water."
+233,medium,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,sourced,UC: regular water.
+234,low,,,estimated,A dry-climate or drought-hardy herb.
+235,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A kind of oregano or tarragon, which UC says to let dry out between waterings."
+236,low,,,estimated,A dry-climate or drought-hardy herb.
+237,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A mint, which UC says doesn't like to dry out."
+238,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A mint, which UC says doesn't like to dry out."
+239,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A mint, which UC says doesn't like to dry out."
+240,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A mint, which UC says doesn't like to dry out."
+241,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A mint, which UC says doesn't like to dry out."
+242,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A mint, which UC says doesn't like to dry out."
+243,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A kind of oregano or tarragon, which UC says to let dry out between waterings."
+244,low,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A kind of oregano or tarragon, which UC says to let dry out between waterings."
+245,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A parsley, which UC says doesn't like to dry out."
+246,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A parsley, which UC says doesn't like to dry out."
+247,high,"UC Master Gardeners, Herbs in your garden",https://class.ucanr.edu/sites/default/files/2021-04/348683.pdf,derived,"A parsley, which UC says doesn't like to dry out."
+248,high,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"The same species as celery, which Utah State says can't take any water stress."
+249,medium,OSU Extension plant profiles: perennials,https://extension.oregonstate.edu/gallery/fire-resistant-plant-profiles-perennials,derived,"A close relative of chives, which OSU rates moderate."
+250,low,,,estimated,A dry-climate or drought-hardy herb.
+251,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A radish: regular watering, but only half an inch to an inch a week."
+252,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A radish: regular watering, but only half an inch to an inch a week."
+253,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A radish: regular watering, but only half an inch to an inch a week."
+254,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A radish: regular watering, but only half an inch to an inch a week."
+255,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of beet: 1 to 2 inches a week, kept steady."
+256,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of beet: 1 to 2 inches a week, kept steady."
+257,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of beet: 1 to 2 inches a week, kept steady."
+258,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of carrot: 1 to 2 inches a week, kept steady."
+259,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of carrot: 1 to 2 inches a week, kept steady."
+260,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of carrot: 1 to 2 inches a week, kept steady."
+261,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of carrot: 1 to 2 inches a week, kept steady."
+262,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of carrot: 1 to 2 inches a week, kept steady."
+263,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A kind of carrot: 1 to 2 inches a week, kept steady."
+264,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A chard: 1 to 2 inches a week, kept steady."
+265,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+266,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+267,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+268,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"In the cabbage family, which OSU says isn't drought-resistant."
+269,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A lettuce. OSU says lettuce has shallow roots and needs frequent watering.
+270,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A lettuce. OSU says lettuce has shallow roots and needs frequent watering.
+271,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A lettuce. OSU says lettuce has shallow roots and needs frequent watering.
+272,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A lettuce. OSU says lettuce has shallow roots and needs frequent watering.
+273,high,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A lettuce. OSU says lettuce has shallow roots and needs frequent watering.
+274,high,,,estimated,A tropical vine from wet places.
+275,low,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,Utah State calls it heat and drought tolerant.
+276,low,,,estimated,A deep-rooted or dry-climate plant.
+277,medium,,,estimated,A leafy green with ordinary needs.
+278,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,derived,"A close relative of the tomatillo, which Utah State calls moderately drought tolerant."
+279,medium,"Utah State Extension, Water recommendations for vegetables",https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables.pdf,sourced,Utah State calls it moderately drought tolerant.
+280,medium,,,estimated,A warm-season crop with ordinary needs.
+281,medium,,,estimated,A warm-season crop with ordinary needs.
+282,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,A bean. OSU says beans are adapted to drought.
+283,medium,,,estimated,A warm-season crop with ordinary needs.
+284,low,"OSU Extension, Grow drought-tolerant vegetables",https://extension.oregonstate.edu/news/grow-drought-tolerant-vegetables-save-water-garden,derived,"The same species as the black-eyed pea, which OSU says needs little water."

@@ -1,4 +1,4 @@
-"""Checks on data/plant_spacing.csv, and that the checks catch bad rows."""
+"""Checks on data/plant_spacing.csv and data/plant_water.csv, and that the checks catch bad rows."""
 
 import sys
 from pathlib import Path
@@ -9,9 +9,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from check_spacing import biggest_changes, problems
+from check_spacing import biggest_changes, problems, water_problems
 
 SPACING = pd.read_csv(ROOT / "data" / "plant_spacing.csv")
+WATER = pd.read_csv(ROOT / "data" / "plant_water.csv")
 PLANTS = pd.read_csv(ROOT / "data" / "plants.csv")
 
 
@@ -95,3 +96,42 @@ def test_the_database_has_the_spacing():
     con.close()
     assert rows == matched == len(PLANTS)
     assert blanks == SPACING["vertical_per_sq_ft"].isna().sum()  # still blank, not zero
+
+
+def test_the_water_table_is_sound():
+    assert water_problems(WATER, PLANTS) == []
+
+
+@pytest.mark.parametrize("plant_id, column, value, said", [
+    (1, "water_need", "wet", "isn't low, medium or high"),
+    (1, "water_need", None, "isn't low, medium or high"),
+    (1, "source_url", None, "no source_url"),
+    (1, "source_url", "https://example.com", "has 2 addresses"),
+    (48, "source_url", "https://example.com", "estimated, but names a source"),
+    (1, "confidence", "guess", "unknown confidence"),
+    (1, "notes", None, "no note"),
+    (1, "plant_id", 2, "listed twice"),
+    (1, "plant_id", 9999, "no water row: plant_id 1"),
+])
+def test_bad_water_rows_are_caught(plant_id, column, value, said):
+    bad = WATER.copy()
+    bad.loc[bad["plant_id"] == plant_id, column] = value
+    assert any(said in problem for problem in water_problems(bad, PLANTS))
+
+
+@pytest.mark.parametrize("need, names", [
+    ("low", ["Tomato", "Bush Bean", "Zucchini", "Watermelon", "Rosemary", "Lavender", "Asparagus", "Grape", "Zinnia"]),
+    ("medium", ["Carrot", "Pepper", "Cucumber", "Potato", "Basil", "Garlic", "Strawberry", "Raspberry", "Hosta"]),
+    ("high", ["Lettuce", "Sweet Corn", "Broccoli", "Kale", "Pea", "Onion", "Celery", "Spinach", "Mint", "Blueberry"]),
+])
+def test_well_known_water_needs(need, names):
+    """Read from the sources by hand, so a shifted row can't slip in."""
+    by_name = WATER.merge(PLANTS[["plant_id", "common_name"]]).set_index("common_name")["water_need"]
+    assert {name: by_name[name] for name in names} == dict.fromkeys(names, need)
+
+
+def test_the_database_has_the_water_needs():
+    con = duckdb.connect(str(ROOT / "data" / "weather.db"), read_only=True)
+    matched, needs = con.execute("SELECT COUNT(p.plant_id), LIST(DISTINCT water_need ORDER BY water_need) FROM plant_water JOIN plants p USING (plant_id)").fetchone()
+    con.close()
+    assert matched == len(PLANTS) and needs == ["high", "low", "medium"]
