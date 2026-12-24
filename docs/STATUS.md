@@ -7,7 +7,7 @@
 **Celsius:** °F · °C at the top of every page, saved and shared with the plan (version 3). `units.py` converts for display only; the data stays in °F. The brief named a `field-notes` branch, which doesn't exist, so only the guides use its temperature format.
 **Skipped:** nothing.
 
-**Tested:** 439 checks pass, 2 skipped by design. The browser tests ran in Chromium, Firefox and WebKit. **WebKit is Safari's engine, not a real phone:** nobody has checked an actual iPhone or Android yet.
+**Tested:** 440 checks pass, 2 skipped by design. The browser tests ran in Chromium, Firefox and WebKit. **WebKit is Safari's engine, not a real phone:** nobody has checked an actual iPhone or Android yet.
 
 **Fixes worth an interview story**
 - Plans were saved without a version, so when a count changed from squares to plants, old plans quietly meant something else. Now each has a version, old counts are reset, and the page says so once.
