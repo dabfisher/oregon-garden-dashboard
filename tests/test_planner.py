@@ -157,16 +157,25 @@ def test_a_full_trellis():
         "needs 6 feet of trellis, and the bed is 4 long")
 
 
-def test_every_plant_fits_somewhere_in_both_modes():
+def test_free_standing_climbers_can_go_anywhere():
+    cucumber = ("Cucumber", spaces(0.444, 1)["free"], False)
+    plan = bed(4, 4, (cucumber, 6), (LETTUCE, 1))
+    assert (plan["free"], plan["left_out"]) == (9, [])  # a trellis would hold only 4
+    assert rows_of(plan, "Cucumber") == [0, 0, 0, 0, 1, 1]  # still north of the lettuce
+    assert not any(b["trellis"] for b in plan["blocks"])
+
+
+def test_every_plant_fits_somewhere_in_every_mode():
     for p in PLANTS.itertuples():
         both = spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft)
-        assert squares_for(both["up"], both["start"]) <= squares_for(both["out"], both["start"]), p.common_name
-        for mode in ("out", "up"):
+        for mode in ("up", "free"):
+            assert squares_for(both[mode], both["start"]) <= squares_for(both["out"], both["start"]), p.common_name
+        for mode in ("out", "up", "free"):
             assert plan_bed(20, 40, [(p.common_name, both[mode], p.needs_support, both["start"])])["left_out"] == []
     assert TALL <= set(PLANTS["common_name"])
 
 
-@pytest.mark.parametrize("mode", ["out", "up"])
+@pytest.mark.parametrize("mode", ["out", "up", "free"])
 @pytest.mark.parametrize("count", [1, 999])
 def test_the_biggest_bed_is_quick(count, mode):
     plants = [((p.common_name, spaces(p.ground_per_sq_ft, None if pd.isna(p.vertical_per_sq_ft) else p.vertical_per_sq_ft)[mode],

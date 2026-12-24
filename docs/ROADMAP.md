@@ -31,7 +31,7 @@ Same data and planting logic, new layout and style. What changed and how to chec
 ## Planner and saving (done)
 Tabs, a plan saved in the browser, shared links, and a bed planner. What changed and how to check it: [PLANNER_REVIEW.md](PLANNER_REVIEW.md).
 - [x] Spacing from named sources: [SPACING.md](SPACING.md).
-- [x] "Grow up": climbers on a trellis along the north edge, saved and shared with the bed.
+- [x] "Grow up": climbers on a trellis along the north edge, or free-standing on stakes and cages. Saved and shared with the bed.
 - [x] Dark mode: Auto, Light or Dark, in the masthead.
 
 ## Phase 4: BigQuery + dbt (PLAN ONLY, about March 2027)

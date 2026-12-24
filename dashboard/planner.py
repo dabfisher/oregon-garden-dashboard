@@ -26,9 +26,14 @@ def space(per_sq_ft, trellis=False):
 
 def spaces(ground, vertical):
     """A plant's space in each mode, and the count it starts with: one full block, grown out.
-    The start is the same in both modes, so switching never changes what's in the bed."""
-    out = space(ground)
-    return {"out": out, "up": space(vertical, trellis=True) if vertical else out, "start": out["per"]}
+    The start is the same in every mode, so switching never changes what's in the bed.
+    out: no supports. up: climbers on a trellis along the north edge. free: climbers on
+    their own stakes or cages, anywhere in the bed."""
+    out = {**space(ground), "supported": False}
+    if not vertical:
+        return {"out": out, "up": out, "free": out, "start": out["per"]}
+    return {"out": out, "up": {**space(vertical, trellis=True), "supported": True},
+            "free": {**space(vertical), "supported": True}, "start": out["per"]}
 
 
 def squares_for(space, count):
@@ -47,7 +52,7 @@ def plan_bed(width, length, wanted):
     filling from the west end, and then ignoring height, and keeps the fullest layout.
     """
     def height(plant):
-        return 0 if plant[0] in TALL else 1 if plant[2] else 2
+        return 0 if plant[0] in TALL else 1 if plant[2] or plant[1].get("supported") else 2
 
     def size(plant):
         return plant[1]["across"] * plant[1]["deep"]

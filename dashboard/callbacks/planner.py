@@ -121,15 +121,20 @@ def draw_bed(bed, picked, is_phone):
         left_out_sentence(plan["left_out"]),
         str(plan["free"]),
         "bed-rows numbered" if numbered else "bed-rows",
-        trellis_sentence(plan) if bed["mode"] == "up" else "",
+        support_sentence(plan, spaces, bed["mode"]),
     )
 
 
-def trellis_sentence(plan):
-    on_it = list(dict.fromkeys(b["name"] for b in plan["blocks"] if b["trellis"]))
-    if not on_it:
-        return "Nothing in this bed is on a trellis."
-    return f"The green line along the north edge is a trellis. On it: {name_list(on_it)}."
+def support_sentence(plan, spaces, mode):
+    """Which plants are held up, for the margin note."""
+    if mode == "out":
+        return ""
+    held = list(dict.fromkeys(b["name"] for b in plan["blocks"] if spaces[b["name"]][mode]["supported"]))
+    if mode == "up":
+        return (f"The green line along the north edge is a trellis. On it: {name_list(held)}." if held
+                else "Nothing in this bed is on a trellis.")
+    return (f"On their own stakes, cages or poles: {name_list(held)}. They can stand anywhere, but go north when they fit." if held
+            else "Nothing in this bed needs a stake or cage.")
 
 
 def fit_sentence(plan, who):

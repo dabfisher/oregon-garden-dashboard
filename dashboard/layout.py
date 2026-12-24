@@ -241,7 +241,8 @@ def planner_page(plan, spaces, replaced, can_save):
                     dcc.RadioItems(
                         id="spacing", value=bed["mode"], className="spacing",
                         options=[{"label": "Grow out: no supports", "value": "out"},
-                                 {"label": "Grow up: climbers on a trellis", "value": "up"}],
+                                 {"label": "Grow up: on a trellis", "value": "up"},
+                                 {"label": "Grow up: free-standing", "value": "free"}],
                     ),
                 ]),
                 html.Aside([
