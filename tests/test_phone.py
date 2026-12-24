@@ -474,6 +474,13 @@ def test_moving_plants(address, browser):
     assert errors == []
 
 
+def choose_plant(page, name):
+    page.locator("#add-plant").click()
+    # The search box opens a moment after the click, and letters typed before it are lost
+    page.locator(".dash-dropdown-search").fill(name)
+    page.locator(".dash-dropdown-option").get_by_text(name, exact=True).click()
+
+
 def test_several_beds(address, browser):
     """Add and remove a bed, mark squares by tap and key, arrange by water, reload, and a second tab."""
     context = browser.new_context(viewport={"width": 1280, "height": 900})
@@ -490,11 +497,6 @@ def test_several_beds(address, browser):
     def says(text):
         page.wait_for_function("text => document.querySelector('#plan-summary')?.innerText === text", arg=text)
 
-    def add(name):
-        page.locator("#add-plant").click()
-        page.keyboard.type(name)
-        page.locator(".dash-dropdown-option").get_by_text(name, exact=True).click()
-
     page.goto(f"{address}/planner")
     says("1 bed, 12 squares, 9 free.")
     assert not beds.get_by_role("button", name="Remove").is_visible(), "the only bed can't be removed"
@@ -502,14 +504,14 @@ def test_several_beds(address, browser):
 
     page.get_by_role("button", name="Add a bed").click()
     says("2 beds, 44 squares, 41 free.")
-    add("Dahlia")
+    choose_plant(page, "Dahlia")
     asked = page.locator("#add-ask")
     asked.get_by_role("button", name="Bed 2").click()
     says("2 beds, 44 squares, 40 free.")
     assert "Dahlia is in Bed 2" in asked.inner_text()
     assert beds.nth(0).locator(".bed-rows li").count() == 2 and beds.nth(1).locator(".bed-rows li").count() == 1
     # A plant already in the first bed can go in the second too, and stays in both
-    add("Lettuce")
+    choose_plant(page, "Lettuce")
     assert asked.get_by_role("button").all_inner_texts() == ["Bed 2"]
     asked.get_by_role("button", name="Bed 2").click()
     says("2 beds, 44 squares, 39 free.")
@@ -621,9 +623,7 @@ def test_undoing_a_removed_bed(address, browser):
         assert rows(number) == before[number] and rows(1 - number) == {**before[1 - number], plant: "2"}
 
     # The name is shown as it is when a plant asks which bed
-    page.locator("#add-plant").click()
-    page.keyboard.type("Dahlia")
-    page.locator(".dash-dropdown-option").get_by_text("Dahlia", exact=True).click()
+    choose_plant(page, "Dahlia")
     page.locator("#add-ask button").first.wait_for()
     assert page.locator("#add-ask button").all_inner_texts() == ["Dan$'s %PLANT%", "$$ bed"]
 

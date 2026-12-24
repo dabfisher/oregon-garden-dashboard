@@ -6,7 +6,7 @@
 **Saved plans are version 5.** Older plans and links open as one bed. A link over 3,000 characters isn't offered, and the page says so.
 **Water needs:** 121 sourced, 89 derived, 74 estimated (`docs/WATER.md`).
 
-**Tested:** 598 checks pass, 2 skipped by design, in Chromium, Firefox and WebKit. **WebKit is Safari's engine, not a real phone.** The reviewer found 9 problems, all fixed. The worst: undoing a removed bed could lose a plant added since.
+**Tested:** 604 checks pass, 2 skipped by design, in Chromium, Firefox and WebKit. **WebKit is Safari's engine, not a real phone.** The reviewer found 9 problems, all fixed. The worst: undoing a removed bed could lose a plant added since.
 
 **Decision needed:** lettuce in Kuna. The rules give most lettuce only a fall window there, and University of Idaho Extension also plants it in spring. Details: `docs/PLANTING_RULES.md`.
 - Raise the heat limit for heat-resistant lettuce (moves lettuce dates in every city). **My pick**, after checking all 8 cities.
